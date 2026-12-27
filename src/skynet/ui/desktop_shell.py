@@ -25,14 +25,26 @@ try:
 except ImportError:  # pragma: no cover
     winreg = None  # type: ignore[assignment]
 
-from PySide6.QtCore import QObject, QRect, QTimer, Signal
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QObject, QRect, QSize, QTimer, Qt, Signal
+from PySide6.QtGui import QActionGroup
+from PySide6.QtWidgets import (
+    QApplication,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMenu,
+    QPushButton,
+    QSystemTrayIcon,
+    QVBoxLayout,
+    QWidget,
+)
 
 from skynet.indication import Core, Mic, VoiceState
 from .compact import EDGE_PAD, ORB_COLLAPSED_SIDE
 from .coordinator import DesktopShellCoordinator
 from .hotkey import GlobalHotkeyManager
-from .icons import load_app_icon
+from .icons import load_app_icon, make_icon
+from .theme import DESKTOP_QSS, style_dark_menu
 from .pages import (
     APP_VERSION,
     AUTOSAVE_RECORDING_SPOKEN,
@@ -1940,6 +1952,90 @@ class _SkynetResourceSampler:
         }
 
 
+class SkynetToast(QWidget):
+    """Non-blocking dark-glass mini-toast (0 keyboard/game focus steal, auto-hides in 4.5 s)."""
+
+    DEFAULT_DURATION_MS = 4500
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setObjectName("SkynetToast")
+        self.setWindowFlags(Qt.ToolTip | Qt.FramelessWindowHint | Qt.WindowDoesNotAcceptFocus)
+        self.setAttribute(Qt.WA_ShowWithoutActivating, True)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.setFocusPolicy(Qt.NoFocus)
+        self.setStyleSheet(DESKTOP_QSS)
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(0)
+
+        self.frame = QFrame(self)
+        self.frame.setObjectName("SkynetToastFrame")
+        fl = QVBoxLayout(self.frame)
+        fl.setContentsMargins(13, 10, 11, 10)
+        fl.setSpacing(4)
+
+        head = QHBoxLayout()
+        head.setContentsMargins(0, 0, 0, 0)
+        head.setSpacing(8)
+        self.title_label = QLabel("SkynetVS", self.frame)
+        self.title_label.setTextFormat(Qt.PlainText)
+        self.title_label.setStyleSheet("color:#8ef5e4;font-size:12px;font-weight:700;")
+        self.btn_close = QPushButton("", self.frame)
+        self.btn_close.setObjectName("IconBtn")
+        self.btn_close.setFixedSize(20, 20)
+        self.btn_close.setIconSize(QSize(11, 11))
+        self.btn_close.setIcon(make_icon("close", 11, "#9eb8b4"))
+        self.btn_close.setFocusPolicy(Qt.NoFocus)
+        self.btn_close.setCursor(Qt.PointingHandCursor)
+        self.btn_close.clicked.connect(self.hide)
+        head.addWidget(self.title_label, 1)
+        head.addWidget(self.btn_close)
+        fl.addLayout(head)
+
+        self.body_label = QLabel("", self.frame)
+        self.body_label.setTextFormat(Qt.PlainText)
+        self.body_label.setWordWrap(True)
+        self.body_label.setStyleSheet("color:#eaf4f2;font-size:12px;")
+        fl.addWidget(self.body_label)
+
+        outer.addWidget(self.frame)
+        self.setFixedWidth(328)
+
+        self._hide_timer = QTimer(self)
+        self._hide_timer.setSingleShot(True)
+        self._hide_timer.timeout.connect(self.hide)
+
+    def show_message(
+        self,
+        title: str,
+        message: str,
+        *,
+        workarea: QRect | None = None,
+        duration_ms: int = DEFAULT_DURATION_MS,
+    ) -> None:
+        self.title_label.setText(str(title or "SkynetVS").strip() or "SkynetVS")
+        self.body_label.setText(str(message or "").strip())
+        self.adjustSize()
+        wa = workarea
+        if wa is None or wa.isNull():
+            screen = QApplication.primaryScreen()
+            wa = QRect(screen.availableGeometry()) if screen is not None else QRect(0, 0, 1536, 816)
+        pad = 14
+        x = max(wa.left() + pad, wa.right() - self.width() - pad + 1)
+        y = max(wa.top() + pad, wa.bottom() - self.height() - pad + 1)
+        self.move(x, y)
+        self.show()
+        self.raise_()
+        self._hide_timer.start(max(500, int(duration_ms)))
+
+    def mousePressEvent(self, event) -> None:
+        self._hide_timer.stop()
+        self.hide()
+        event.accept()
+
+
 class ProductionDesktopShell(DesktopShellCoordinator):
     """Full Desktop 3.2 shell running on top of a real skynet.desk.Desktop controller."""
 
@@ -1963,6 +2059,15 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._update_turn_perf = None
         self._last_gaming_guard_check: float = 0.0
         self._last_gaming_guard_parked: bool = False
+        self._last_vad_prewarm_ts: float = -1e9
+        self._last_ttfa_observed_val: float | None = None
+        self._last_ttfa_observed_at: float = 0.0
+        self._classic_tray_menu: QMenu | None = None
+        self._modern_tray_menu: QMenu | None = None
+        self._tray_actions: dict[str, object] = {}
+        self._tray_hooked: bool = False
+        self._classic_tray_show_message = None
+        self._toast: SkynetToast | None = None
         self._hardware_tier: int = 3
         self._hardware_tier_label: str = "tier3_flagship"
         self._power_status: dict[str, object] = {
@@ -2200,6 +2305,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.expanded.setWindowIcon(desktop.windowIcon())
             self.compact.setWindowIcon(desktop.windowIcon())
         self.expanded._close_handler = self._on_expanded_close
+        self.expanded._smoke_mode = bool(getattr(desktop, "smoke", False))
 
         # Wire real page signals
         self.expanded.switch_to_classic_requested.connect(desktop.open_classic_ui)
@@ -2453,6 +2559,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         raw_pwr = getattr(self, "_power_status", None)
         pwr = raw_pwr if isinstance(raw_pwr, dict) else {}
         bat_pct = pwr.get("battery_percent")
+        cur_ttfa = get_last_turn_ttfa_ms()
+        now_m = time.monotonic()
+        if cur_ttfa is None:
+            self._last_ttfa_observed_val = None
+            self._last_ttfa_observed_at = 0.0
+            ttfa_age_s = None
+        else:
+            if self._last_ttfa_observed_val != cur_ttfa or self._last_ttfa_observed_at <= 0.0:
+                self._last_ttfa_observed_val = cur_ttfa
+                self._last_ttfa_observed_at = now_m
+            ttfa_age_s = max(0.0, now_m - self._last_ttfa_observed_at)
         snap = StageTelemetrySnapshot(
             cpu_percent=float(res["cpu_percent"]),
             ram_total_mb=float(res["ram_total_mb"]),
@@ -2464,7 +2581,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             tts_vram_mb=round(tts_vram, 1),
             gpu_mode=gpu_mode,
             stack_label=stack_label,
-            last_turn_ttfa_ms=get_last_turn_ttfa_ms(),
+            last_turn_ttfa_ms=cur_ttfa,
+            last_turn_ttfa_age_s=ttfa_age_s,
             tunnel_label=tunnel_lbl,
             pc_cpu_name=cpu_brand,
             pc_cpu_percent=float(pc.get("pc_cpu_percent") or 0.0),
@@ -2970,6 +3088,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 "[ЗАПИСЬ]",
                 f"остановка и финализация · статус={rec_st} · автосохранение={saved_path.name}",
             )
+            if not self.desktop.smoke:
+                self.show_toast("SkynetVS", f"Запись сохранена: {saved_path.name}")
         elif rec_st:
             skynet_voice.trace_log("[ЗАПИСЬ]", f"остановка и финализация · статус={rec_st}")
         outcome = self.commands.interpret_raw(display_result, fallback_command=cmd)
@@ -4620,7 +4740,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._voice_update_state = ""
             msg = "Не удалось проверить обновления."
             self.state.last_result_text = msg
-            self.state.add_journal(cmd, "Ошибка обновления", "warn", msg, source=source)
+            self.state.update_pending_journal_or_add(cmd, "Ошибка обновления", "warn", msg, source=source)
             if in_queue:
                 self._stop_queue_on_failure(cmd, msg)
                 return
@@ -4633,7 +4753,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._voice_update_state = ""
             msg = f"Установлена актуальная версия {cur_ver}."
             self.state.last_result_text = msg
-            self.state.add_journal(cmd, "Актуальная версия", "ok", msg, source=source)
+            self.state.update_pending_journal_or_add(cmd, "Актуальная версия", "ok", msg, source=source)
             if in_queue:
                 self._on_queue_step_succeeded(cmd, skill="VOICE_UPDATE_CHECK", message=msg)
                 return
@@ -4648,7 +4768,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._voice_update_state = ""
             msg = f"Доступно обновление {rel.version} (установка слота доступна в установленном режиме Lab)."
             self.state.last_result_text = msg
-            self.state.add_journal(cmd, "Доступно обновление", "info", msg, source=source)
+            self.state.update_pending_journal_or_add(cmd, "Доступно обновление", "info", msg, source=source)
             if in_queue:
                 self._on_queue_step_succeeded(cmd, skill="VOICE_UPDATE_CHECK", message=msg)
                 return
@@ -6512,6 +6632,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             idle_sec = 1200
         if idle_sec in (30, 60):
             return False
+        if bool(getattr(self, "_last_gaming_guard_parked", False)):
+            return False
         if bool(getattr(self, "_on_battery", False)):
             return False
         if int(getattr(self, "_hw_tier", 0)) < 3:
@@ -6524,6 +6646,38 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return bool(eng.prewarm_async())
         except Exception:
             return False
+
+    def _maybe_prewarm_tts_on_vad_onset(self, *, now: float | None = None) -> bool:
+        """Early non-blocking TTS prewarm on live speech onset in continuous Mic.ADDRESS standby."""
+        if self.state.voice_state.mic != Mic.ADDRESS:
+            return False
+        if bool(getattr(self, "_last_gaming_guard_parked", False)):
+            return False
+        if bool(getattr(self, "_on_battery", False)):
+            return False
+        if int(getattr(self, "_hw_tier", 0)) < 3:
+            return False
+        lvl = float(getattr(self.state, "mic_level", 0.0) or 0.0)
+        db = float(getattr(self.state, "mic_db", -60.0) or -60.0)
+        if not (lvl >= 0.08 or db >= -34.0):
+            return False
+        now_m = time.monotonic() if now is None else float(now)
+        if (now_m - self._last_vad_prewarm_ts) < 25.0:
+            return False
+        speech = getattr(self.desktop, "speech", None)
+        if speech is None:
+            return False
+        existing_eng = getattr(speech, "_local_neural_engine", None)
+        if existing_eng is not None:
+            daemon = getattr(existing_eng, "daemon", None)
+            if daemon is not None and callable(getattr(daemon, "is_gpu_active", None)):
+                try:
+                    if daemon.is_gpu_active():
+                        return False
+                except Exception:
+                    pass
+        self._last_vad_prewarm_ts = now_m
+        return self._maybe_prewarm_tts_smart(reason="vad_speech_onset")
 
     def _poll_live_dictation_stream(self) -> bool:
         d = self.desktop
@@ -6629,6 +6783,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._maybe_prewarm_tts_smart(
                 reason="mic_address" if cur_mic == Mic.ADDRESS else "mic_command"
             )
+        elif cur_mic == Mic.ADDRESS:
+            self._maybe_prewarm_tts_on_vad_onset()
         if hasattr(self, "_stage_telemetry_timer"):
             want_tel = self._should_poll_stage_telemetry()
             if want_tel != self._stage_telemetry_timer.isActive():
@@ -6850,8 +7006,166 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if not d.exiting:
             d.exit()
 
+    def show_toast(self, title: str, message: str, *, duration_ms: int = SkynetToast.DEFAULT_DURATION_MS) -> SkynetToast:
+        """Display the branded dark-glass non-blocking mini-toast without stealing keyboard/game focus."""
+        if self._toast is None:
+            self._toast = SkynetToast(None)
+        self._toast.show_message(title, message, workarea=self._workarea, duration_ms=duration_ms)
+        return self._toast
+
+    def _on_tray_show_message(self, title: str, msg: str, *args, **kwargs) -> None:
+        if self._active and not self.desktop.smoke:
+            self.show_toast(str(title or "SkynetVS"), str(msg or ""))
+            return
+        orig = self._classic_tray_show_message
+        if callable(orig):
+            orig(title, msg, *args, **kwargs)
+
+    def _on_tray_activated(self, reason) -> None:
+        if reason in (
+            QSystemTrayIcon.ActivationReason.Trigger,
+            QSystemTrayIcon.ActivationReason.DoubleClick,
+        ):
+            self.desktop.reveal()
+
+    def _tray_open_main(self) -> None:
+        if self.state.surface == SurfaceMode.EXPANDED:
+            self.desktop.reveal()
+        else:
+            self.open_expanded("commands")
+
+    def _tray_toggle_surface(self) -> None:
+        if self.state.surface == SurfaceMode.COMPACT:
+            self.open_expanded("commands")
+        else:
+            self.return_to_compact(collapse_to_orb=True)
+
+    def build_tray_context_menu(self) -> QMenu:
+        """Build the branded dark-glass system tray context menu (synced on aboutToShow)."""
+        menu = QMenu(None)
+        self._tray_actions.clear()
+
+        act_open = menu.addAction(make_icon("expand", 14, "#c9e2de"), "Открыть SkynetVS")
+        act_open.triggered.connect(lambda _c=False: self._tray_open_main())
+
+        act_ptt = menu.addAction(make_icon("mic", 14, "#7ef5e2"), "Сказать команду (Push-to-Talk)")
+        act_ptt.triggered.connect(lambda _c=False: self._on_global_hotkey())
+
+        act_mic = menu.addAction("Дежурный микрофон")
+        act_mic.setCheckable(True)
+        act_mic.triggered.connect(lambda _c=False: self.request_toggle_voice())
+
+        spoken_menu = menu.addMenu("Озвучивание ответов")
+        spoken_group = QActionGroup(spoken_menu)
+        spoken_group.setExclusive(True)
+        spoken_actions: dict[str, object] = {}
+        for label, mode in (
+            ("Всегда", "always"),
+            ("Только на голос", "voice_only"),
+            ("Выключено", "off"),
+        ):
+            act = spoken_menu.addAction(label)
+            act.setCheckable(True)
+            act.setData(mode)
+            spoken_group.addAction(act)
+            act.triggered.connect(lambda _c=False, m=mode: self.set_spoken_mode(m))
+            spoken_actions[mode] = act
+
+        act_surface = menu.addAction(make_icon("sphere", 14, "#c9e2de"), "Свернуть в 3D-сферу")
+        act_surface.triggered.connect(lambda _c=False: self._tray_toggle_surface())
+
+        act_stop_rec = menu.addAction(make_icon("stop", 13, "#ffc5cc"), "Остановить запись")
+        act_stop_rec.triggered.connect(lambda _c=False: self.stop_recording_modern())
+
+        menu.addSeparator()
+
+        act_exit = menu.addAction("Выход")
+        act_exit.triggered.connect(lambda _c=False: self.request_exit())
+
+        self._tray_actions = {
+            "open": act_open,
+            "ptt": act_ptt,
+            "mic": act_mic,
+            "spoken_menu": spoken_menu,
+            "spoken_actions": spoken_actions,
+            "surface": act_surface,
+            "stop_rec": act_stop_rec,
+            "exit": act_exit,
+        }
+        menu.aboutToShow.connect(self._refresh_tray_context_menu)
+        self._refresh_tray_context_menu()
+        return style_dark_menu(menu)
+
+    def _refresh_tray_context_menu(self) -> None:
+        acts = self._tray_actions
+        if not acts:
+            return
+        act_mic = acts.get("mic")
+        if act_mic is not None:
+            act_mic.blockSignals(True)
+            try:
+                act_mic.setChecked(bool(self.state.voice_allowed))
+            finally:
+                act_mic.blockSignals(False)
+        cur_spoken = str(getattr(self.state, "spoken_mode", "off") or "off")
+        for mode, act in (acts.get("spoken_actions") or {}).items():
+            act.blockSignals(True)
+            try:
+                act.setChecked(mode == cur_spoken)
+            finally:
+                act.blockSignals(False)
+        act_surface = acts.get("surface")
+        if act_surface is not None:
+            if self.state.surface == SurfaceMode.COMPACT:
+                act_surface.setText("Полное окно")
+                act_surface.setIcon(make_icon("expand", 14, "#c9e2de"))
+            else:
+                act_surface.setText("Свернуть в 3D-сферу")
+                act_surface.setIcon(make_icon("sphere", 14, "#c9e2de"))
+        act_stop_rec = acts.get("stop_rec")
+        if act_stop_rec is not None:
+            act_stop_rec.setVisible(bool(self.state.recording_active))
+
+    def _install_modern_tray(self) -> None:
+        tray = getattr(self.desktop, "tray", None)
+        if tray is None:
+            return
+        if not self._tray_hooked:
+            self._classic_tray_menu = tray.contextMenu()
+            try:
+                tray.activated.disconnect()
+            except (TypeError, RuntimeError):
+                pass
+            tray.activated.connect(self._on_tray_activated)
+            if self._modern_tray_menu is None:
+                self._modern_tray_menu = self.build_tray_context_menu()
+            tray.setContextMenu(self._modern_tray_menu)
+            if self._classic_tray_show_message is None:
+                self._classic_tray_show_message = tray.showMessage
+            tray.showMessage = self._on_tray_show_message
+            self._tray_hooked = True
+        else:
+            if self._modern_tray_menu is not None:
+                tray.setContextMenu(self._modern_tray_menu)
+            self._refresh_tray_context_menu()
+
+    def _restore_classic_tray(self) -> None:
+        tray = getattr(self.desktop, "tray", None)
+        if not self._tray_hooked or tray is None:
+            return
+        try:
+            tray.activated.disconnect(self._on_tray_activated)
+        except (TypeError, RuntimeError):
+            pass
+        tray.activated.connect(lambda _reason=None, d=self.desktop: d.reveal())
+        tray.setContextMenu(self._classic_tray_menu)
+        if self._classic_tray_show_message is not None:
+            tray.showMessage = self._classic_tray_show_message
+        self._tray_hooked = False
+
     def activate(self, *, surface: SurfaceMode = SurfaceMode.EXPANDED, page: str = "commands") -> None:
         self._active = True
+        self._install_modern_tray()
         self._configure_local_neural_speech()
         self.state.spoken_mode = self.desktop.get_spoken_mode()
         self.state.global_hotkey = bool(self.desktop.options.get("global_hotkey", True))
@@ -6929,6 +7243,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
     def deactivate_to_classic(self) -> None:
         self._active = False
+        self._restore_classic_tray()
+        if self._toast is not None:
+            self._toast.hide()
         if hasattr(self.desktop.speech, "close_dictation_session"):
             self.desktop.speech.close_dictation_session()
         self.desktop.options.pop("local_neural_tts", None)
@@ -6960,6 +7277,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         self._shut_down = True
         self._active = False
+        self._restore_classic_tray()
+        if self._toast is not None:
+            self._toast.hide()
+            self._toast.deleteLater()
+            self._toast = None
+        if self._modern_tray_menu is not None:
+            self._modern_tray_menu.deleteLater()
+            self._modern_tray_menu = None
         try:
             from skynet import voice as skynet_voice
             from skynet.lab_release import VERSION as _REL_VER

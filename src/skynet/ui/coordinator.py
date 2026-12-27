@@ -81,7 +81,7 @@ class DesktopShellCoordinator(QObject):
         # Strictly ONE native Orb widget shared across compact & expanded views!
         self.orb = Orb(side=68, state=self.state.voice_state, backend=orb_backend, animated=animated)
         self.compact = CompactCompanion()
-        self.expanded = ExpandedWindow()
+        self.expanded = ExpandedWindow(animated=animated)
         self.compact.set_workarea(self._workarea)
         self.expanded.set_workarea(self._workarea)
 
@@ -814,7 +814,7 @@ class DesktopShellCoordinator(QObject):
                 f"skill={outcome.decision.skill} · code={outcome.decision.code} · "
                 f"until={int(outcome.decision.until)}"
             )
-            self.state.add_journal(
+            self.state.update_pending_journal_or_add(
                 command, "Ожидает решения", "warn", outcome.decision.target_full, source=source
             )
         elif outcome.kind == "clarification" and outcome.clarification is not None:
@@ -825,13 +825,13 @@ class DesktopShellCoordinator(QObject):
             self.state.last_diagnostic_summary = (
                 f"clarification={outcome.clarification.code} · until={int(outcome.clarification.until)}"
             )
-            self.state.add_journal(command, "Уточнение", "warn", outcome.message, source=source)
+            self.state.update_pending_journal_or_add(command, "Уточнение", "warn", outcome.message, source=source)
         elif outcome.kind == "completed":
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (
                 f"status={raw.get('status', 'OK')} · skill={raw.get('skill', '-')}"
             )
-            self.state.add_journal(
+            self.state.update_pending_journal_or_add(
                 command,
                 "Выполнено",
                 "ok",
@@ -844,19 +844,19 @@ class DesktopShellCoordinator(QObject):
             self.state.last_diagnostic_summary = (
                 f"status=WAITING · code={raw.get('code', '-')}"
             )
-            self.state.add_journal(command, "Ожидание ответа", "warn", outcome.message, source=source)
+            self.state.update_pending_journal_or_add(command, "Ожидание ответа", "warn", outcome.message, source=source)
         elif outcome.kind == "submitted":
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (
                 f"status=SUBMITTED · skill={raw.get('skill', '-')}"
             )
-            self.state.add_journal(command, "Передано Windows", "warn", outcome.message, source=source)
+            self.state.update_pending_journal_or_add(command, "Передано Windows", "warn", outcome.message, source=source)
         elif outcome.kind == "unknown":
             self.state.last_result_text = outcome.message
             self.state.last_diagnostic_summary = (
                 f"status=UNKNOWN · code={raw.get('code', '-')}"
             )
-            self.state.add_journal(
+            self.state.update_pending_journal_or_add(
                 command, "Результат не подтверждён", "err", outcome.message, source=source
             )
         else:
@@ -864,7 +864,7 @@ class DesktopShellCoordinator(QObject):
             self.state.last_diagnostic_summary = (
                 f"status={raw.get('status', 'DENIED')} · code={raw.get('code', '-')}"
             )
-            self.state.add_journal(command, "Отклонено", "err", outcome.message, source=source)
+            self.state.update_pending_journal_or_add(command, "Отклонено", "err", outcome.message, source=source)
             if independent and raw.get("status") == "DENIED" and raw.get("code") == "unsupported":
                 self.state.teachable_phrase = self._is_phrase_teachable(command)
         self._on_outcome_consumed(command, outcome, source=source)

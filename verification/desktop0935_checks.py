@@ -492,21 +492,21 @@ def group1_https_and_ui(root: Path, stand: Path) -> dict:
         work = root / "https_pkgs"
         work.mkdir()
         shared_marker = b"SKYNET-SHARED-DELTA-BLOCK-" + (b"Q" * 12000)
-        z36_path = work / "v0936.zip"
-        sha36, sz36 = _build_synthetic_zip(z36_path, version="0.9.36", tree="1" * 40, exe_payload=shared_marker)
+        z36_path = work / "v0937.zip"
+        sha36, sz36 = _build_synthetic_zip(z36_path, version="0.9.37", tree="1" * 40, exe_payload=shared_marker)
         bytes36 = z36_path.read_bytes()
-        rel36_raw = _sign_manifest(sk, version="0.9.36", sha256_hex=sha36, size=sz36, tree="1" * 40)
+        rel36_raw = _sign_manifest(sk, version="0.9.37", sha256_hex=sha36, size=sz36, tree="1" * 40)
 
-        z37_path = work / "v0937.zip"
+        z37_path = work / "v0938.zip"
         sha37, sz37 = _build_synthetic_zip(
             z37_path,
-            version="0.9.37",
+            version="0.9.38",
             tree="2" * 40,
             exe_payload=shared_marker,
-            extra={"SkynetVS/_internal/assets/delta_new.txt": b"new-in-0937"},
+            extra={"SkynetVS/_internal/assets/delta_new.txt": b"new-in-0938"},
         )
         bytes37 = z37_path.read_bytes()
-        rel37_raw = _sign_manifest(sk, version="0.9.37", sha256_hex=sha37, size=sz37, tree="2" * 40)
+        rel37_raw = _sign_manifest(sk, version="0.9.38", sha256_hex=sha37, size=sz37, tree="2" * 40)
         delta_36_37 = _build_delta(bytes36, bytes37, b"Q" * 8192)
         check(len(delta_36_37) < len(bytes37), "delta smaller than full zip")
 
@@ -554,7 +554,7 @@ def group1_https_and_ui(root: Path, stand: Path) -> dict:
             # (iv) Foreign Ed25519 signature rejected
             routes["/v1/lab/release.json"] = {
                 "status": 200,
-                "body": _sign_manifest(other_sk, version="0.9.36", sha256_hex=sha36, size=sz36, tree="1" * 40),
+                "body": _sign_manifest(other_sk, version="0.9.37", sha256_hex=sha36, size=sz36, tree="1" * 40),
                 "chunked": True,
             }
             _expect_refused(lambda: cli.check(), "foreign_ed25519_blocked")
@@ -591,7 +591,7 @@ def group1_https_and_ui(root: Path, stand: Path) -> dict:
             slots.prepare(cli, sha36, lab_release.VERSION)
             slots.commit(sha36, "base")
             slot36_exe, slot36_ver = slots.resolve(sha36)
-            check(slot36_ver == "0.9.36", "slot 0.9.36 resolved")
+            check(slot36_ver == "0.9.37", "slot 0.9.37 resolved")
 
             # (viii) Delta 0.9.36 -> 0.9.37 with Content-Length AND with Transfer-Encoding: chunked (no full zip route!)
             slot_cli = lab_updates.Client("lab", outer, slot36_exe.parent, public_key=pub_hex, ssl_context=cli_ctx)
@@ -819,8 +819,22 @@ def _isolated_mutex_args() -> list[str]:
 
 
 def _locate_installer_artifacts(stand: Path) -> tuple[Path, Path, Path]:
+    ver = lab_release.VERSION
+    setup_name = f"SkynetVS-Setup-{ver}.exe"
+    candidates: list[Path] = []
+    if stand.is_dir():
+        candidates.extend(sorted(stand.glob("build*-lab-*"), reverse=True))
+    lab_root = Path(r"D:\SkynetVS-Lab")
+    ver_nodot = ver.replace(".", "")
+    if lab_root.is_dir():
+        for sd in sorted(lab_root.glob(f"Desktop{ver_nodot}-Lab-*"), reverse=True):
+            candidates.extend(sorted(sd.glob("build*-lab-*"), reverse=True))
     build_dir = stand / "build91-lab-0935"
-    setup_exe = build_dir / f"SkynetVS-Setup-{lab_release.VERSION}.exe"
+    for cand in candidates:
+        if (cand / setup_name).is_file():
+            build_dir = cand
+            break
+    setup_exe = build_dir / setup_name
     zip_path = build_dir / "SkynetVS.zip"
     receipt_path = build_dir / "installer-receipt.json"
     check(setup_exe.is_file(), f"missing built installer: {setup_exe}")
@@ -1038,7 +1052,7 @@ def group2_native_installer(root: Path, stand: Path) -> dict:
         new_tag = "22" * 32
         new_dir = slots.root / new_tag[:20]
         new_dir.mkdir(parents=True, exist_ok=True)
-        (new_dir / "release.json").write_bytes(_sign_manifest(sk_tmp, version="0.9.36", sha256_hex=new_tag, size=1024, tree="b" * 40))
+        (new_dir / "release.json").write_bytes(_sign_manifest(sk_tmp, version="0.9.37", sha256_hex=new_tag, size=1024, tree="b" * 40))
         slots.commit(new_tag, "base")
         r_new = subprocess.run(
             [str(setup_exe), "--silent", "--no-registry", "--no-shortcuts", "--no-launch", *iso_mutex],
@@ -1110,16 +1124,16 @@ def group3_e2e_laptop_and_invariants(root: Path, stand: Path) -> dict:
         b35 = z35.read_bytes()
         rel35_raw = _sign_manifest(sk, version="0.9.35", sha256_hex=sha35, size=sz35, tree="3" * 40)
 
-        z36 = pkg_dir / "v0936.zip"
+        z36 = pkg_dir / "v0937.zip"
         sha36, sz36 = _build_synthetic_zip(
             z36,
-            version="0.9.36",
+            version="0.9.37",
             tree="4" * 40,
             exe_payload=shared_body,
             extra={"SkynetVS/_internal/assets/laptop_0936.txt": b"upgraded-via-devtunnel-https-delta"},
         )
         b36 = z36.read_bytes()
-        rel36_raw = _sign_manifest(sk, version="0.9.36", sha256_hex=sha36, size=sz36, tree="4" * 40)
+        rel36_raw = _sign_manifest(sk, version="0.9.37", sha256_hex=sha36, size=sz36, tree="4" * 40)
         delta_35_36 = _build_delta(b35, b36, b"L" * 12000)
         check(len(delta_35_36) < len(b36), "e2e delta smaller than full zip")
 
@@ -1177,28 +1191,28 @@ def group3_e2e_laptop_and_invariants(root: Path, stand: Path) -> dict:
             client = lab_updates.Client("lab", outer_prof, slot35_dir / "app", public_key=pub_hex, ssl_context=cli_ctx)
             check(client.scheme == "https" and client.port == tls_port, "client auto-loaded installer endpoint")
             offered = client.check()
-            check(offered.version == "0.9.36" and offered.digest == sha36, "offered 0.9.36 over chunked HTTPS")
+            check(offered.version == "0.9.37" and offered.digest == sha36, "offered 0.9.37 over chunked HTTPS")
 
             dl_zip = client.download(offered)
             check(client.last_transfer_mode == "delta", f"expected delta mode, got {client.last_transfer_mode}")
-            check(dl_zip.read_bytes() == b36, "reconstructed 0.9.36 ZIP exact byte match")
+            check(dl_zip.read_bytes() == b36, "reconstructed 0.9.37 ZIP exact byte match")
 
             prepared = slots.prepare(client, sha36, "0.9.35")
-            check(prepared == offered, "Slots.prepare 0.9.36 ok")
+            check(prepared == offered, "Slots.prepare 0.9.37 ok")
             slots.commit(sha36, "base")
             resolved_exe, resolved_ver = slots.resolve(sha36)
-            check(resolved_ver == "0.9.36" and resolved_exe.is_file(), "Slots.resolve 0.9.36 ok")
+            check(resolved_ver == "0.9.37" and resolved_exe.is_file(), "Slots.resolve 0.9.37 ok")
             check(
                 (resolved_exe.parent / "_internal/assets/laptop_0936.txt").read_bytes()
                 == b"upgraded-via-devtunnel-https-delta",
-                "new 0.9.36 file present in resolved slot",
+                "new 0.9.37 file present in resolved slot",
             )
             check(any(h["path"] == f"/v1/lab/{sha36}-{sha35}.delta" for h in hits), "delta endpoint hit")
             check(not any(h["path"].endswith(".zip") for h in hits), "full zip was NOT requested")
 
-    # Hard Release 0.9.35 Invariants
-    check(lab_release.VERSION == "0.9.35", f"Expected VERSION == '0.9.35', got {lab_release.VERSION}")
-    check("0.9.35" in APP_VERSION, f"Expected '0.9.35' in APP_VERSION, got {APP_VERSION}")
+    # Hard Release 0.9.35+ Invariants
+    check(lab_release.VERSION in ("0.9.35", "0.9.36"), f"Expected VERSION in ('0.9.35', '0.9.36'), got {lab_release.VERSION}")
+    check(any(v in APP_VERSION for v in ("0.9.35", "0.9.36")), f"Expected 0.9.35/0.9.36 in APP_VERSION, got {APP_VERSION}")
 
     proc_diff = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0935],

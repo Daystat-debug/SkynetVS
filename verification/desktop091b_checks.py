@@ -1091,7 +1091,7 @@ def check_group3_modalless_updates_and_diagnostics(
 
         # --- 3A. LabUpdatePanel modalless inline confirm_bar (install & rollback) ---
         new_digest = "c4" * 32
-        new_rel = _FakeRelease("0.9.36", new_digest, 180 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.37", new_digest, 180 * 1024 * 1024)
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl-g3"))
         _click(app, panel.btn_check)
         _wait_until(app, lambda: panel.job is None, label="g3 update check")
@@ -1104,7 +1104,7 @@ def check_group3_modalless_updates_and_diagnostics(
         # Install click -> inline confirm_bar (0 QMessageBox!), Cancel aborts cleanly
         _click(app, panel.btn_install)
         assert panel.confirm_bar.isVisible()
-        assert "0.9.36" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
+        assert "0.9.37" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
         assert len(fake_link.sent) == 0
         _click(app, panel.btn_confirm_cancel)
         assert not panel.confirm_bar.isVisible()
@@ -1562,7 +1562,7 @@ def check_group5_compact_menu_and_global_hotkey(
             top_actions = [a for a in menu.actions() if not a.isSeparator()]
             by_text = {a.text(): a for a in top_actions}
 
-            assert "🎤 Сказать команду (Push-to-Talk)" in by_text
+            assert "Сказать команду (Push-to-Talk)" in by_text and not by_text["Сказать команду (Push-to-Talk)"].icon().isNull()
             assert "Дежурный микрофон" in by_text and by_text["Дежурный микрофон"].isCheckable()
             assert "Озвучивание ответов" in by_text and by_text["Озвучивание ответов"].menu() is not None
             assert "Режим спутника" in by_text and by_text["Режим спутника"].menu() is not None
@@ -1582,7 +1582,7 @@ def check_group5_compact_menu_and_global_hotkey(
             # Trigger PTT action
             ptt_hits = [0]
             with patch.object(shell.voice, "_push_to_talk_fn", lambda: ptt_hits.__setitem__(0, ptt_hits[0] + 1)):
-                by_text["🎤 Сказать команду (Push-to-Talk)"].trigger()
+                by_text["Сказать команду (Push-to-Talk)"].trigger()
                 _pump(app)
             assert ptt_hits[0] == 1
 

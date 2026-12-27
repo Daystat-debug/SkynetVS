@@ -17,17 +17,44 @@ Design & honesty rules:
 """
 from __future__ import annotations
 
+import ctypes
 from math import cos, pi, radians, sin, sqrt
+import sys
 
-from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QFontMetrics, QKeySequence, QPainter, QPainterPath, QPen, QPolygonF, QRadialGradient, QShortcut
+from PySide6.QtCore import (
+    QEasingCurve,
+    QEvent,
+    QPoint,
+    QPointF,
+    QRect,
+    QRectF,
+    QSize,
+    QVariantAnimation,
+    Qt,
+    Signal,
+)
+from PySide6.QtGui import (
+    QColor,
+    QFontMetrics,
+    QKeySequence,
+    QLinearGradient,
+    QPainter,
+    QPainterPath,
+    QPen,
+    QPolygonF,
+    QRadialGradient,
+    QShortcut,
+)
 from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
     QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
     QLayout,
     QLineEdit,
+    QMenu,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
@@ -46,10 +73,17 @@ from .state import (
     CORE_LABELS,
     MIC_LABELS,
     UIState,
+    format_decision_target_text,
     format_placeholder,
     format_voice_warning,
+    humanize_seconds_text,
 )
-from .theme import DESKTOP_QSS
+from .theme import (
+    DESKTOP_QSS,
+    apply_pointing_hand_cursors,
+    install_ru_context_menu_tree,
+    style_dark_menu,
+)
 
 _QUICK_ACTION_ICONS: dict[str, str] = {
     "ack_due": "check",
@@ -72,6 +106,73 @@ def _format_ai_mem_compact(mb: float) -> str:
     if val >= 1024.0:
         return f"ИИ {val / 1024.0:.1f} ГБ"
     return f"ИИ {val:.0f} МБ"
+
+
+def _format_ttfa_human(ms: float) -> str:
+    val = max(0.0, float(ms))
+    if val < 1000.0:
+        return f"{val:.0f} мс"
+    return f"{val / 1000.0:.1f}".replace(".", ",") + " с"
+
+
+def apply_win11_dwm_frame(widget: QWidget, *, smoke: bool = False) -> bool:
+    """Apply seamless Windows 11 dark DWM titlebar/frame attributes safely (no-op on offscreen/smoke)."""
+    if smoke or sys.platform != "win32":
+        return False
+    app = QApplication.instance()
+    if app is None or app.platformName().lower() != "windows":
+        return False
+    try:
+        hwnd = int(widget.winId())
+    except Exception:
+        return False
+    if hwnd <= 0:
+        return False
+    try:
+        dwmapi = ctypes.windll.dwmapi
+        fn = dwmapi.DwmSetWindowAttribute
+        fn.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32]
+        fn.restype = ctypes.c_long
+    except Exception:
+        return False
+    applied_any = False
+    for attr_id, c_val in (
+        (20, ctypes.c_int(1)),              # DWMWA_USE_IMMERSIVE_DARK_MODE
+        (35, ctypes.c_uint32(0x001E130B)),  # DWMWA_CAPTION_COLOR (#0b131e -> COLORREF)
+        (36, ctypes.c_uint32(0x00F2F4EA)),  # DWMWA_TEXT_COLOR (#eaf4f2 -> COLORREF)
+        (33, ctypes.c_int(2)),              # DWMWA_WINDOW_CORNER_PREFERENCE = DWMWCP_ROUND
+    ):
+        try:
+            hr = int(fn(ctypes.c_void_p(hwnd), ctypes.c_uint32(attr_id), ctypes.byref(c_val), ctypes.sizeof(c_val)))
+            if hr == 0:
+                applied_any = True
+        except Exception:
+            continue
+    return applied_any
+
+
+class _DrawerShadowStrip(QWidget):
+    """Non-interactive translucent gradient shadow strip separating StageDrawer from Core Stage."""
+
+    SHADOW_W = 22
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.setAutoFillBackground(False)
+        self.hide()
+
+    def paintEvent(self, event) -> None:
+        w, h = float(self.width()), float(self.height())
+        if w <= 0.0 or h <= 0.0:
+            return
+        with QPainter(self) as p:
+            grad = QLinearGradient(0.0, 0.0, w, 0.0)
+            grad.setColorAt(0.0, QColor(2, 6, 12, 0))
+            grad.setColorAt(0.55, QColor(2, 6, 12, 58))
+            grad.setColorAt(1.0, QColor(2, 6, 12, 148))
+            p.fillRect(self.rect(), grad)
 
 
 def _segment_intersects_rect(p1: QPointF, p2: QPointF, rect: QRectF) -> bool:
@@ -366,11 +467,11 @@ class _AttentionScrollArea(QScrollArea):
         if w is not None and w.layout() is not None:
             w.layout().activate()
             vp_w = self.viewport().width()
-            if vp_w > 100 and w.hasHeightForWidth():
-                content_h = w.heightForWidth(vp_w)
-            else:
-                content_h = w.sizeHint().height()
-            h = min(self._max_cap, max(36, content_h + 4))
+            probe_w = vp_w if vp_w > 100 else 620
+            sh_h = w.sizeHint().height()
+            hfw_h = w.heightForWidth(probe_w) if w.hasHeightForWidth() else sh_h
+            content_h = max(sh_h, hfw_h, w.minimumSizeHint().height())
+            h = min(self._max_cap, max(36, content_h + 12))
             return QSize(w.sizeHint().width(), h)
         return super().sizeHint()
 
@@ -660,6 +761,8 @@ class StageDrawer(QFrame):
         bl.addWidget(h_card)
 
         bl.addStretch(1)
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
 
     @property
     def mode(self) -> str:
@@ -802,6 +905,7 @@ class StageDrawer(QFrame):
                 txt_col.addWidget(sub_lbl)
                 btn_repeat = QPushButton("", row)
                 btn_repeat.setObjectName("IconBtn")
+                btn_repeat.setCursor(Qt.PointingHandCursor)
                 btn_repeat.setFixedSize(26, 24)
                 btn_repeat.setIconSize(QSize(13, 13))
                 btn_repeat.setIcon(make_icon("undo", 13, "#9ec4be"))
@@ -845,11 +949,14 @@ class ExpandedWindow(QWidget):
     suggestion_dismiss_requested = Signal()
     quick_action_requested = Signal(str)
 
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, *, animated: bool = True):
         super().__init__(parent)
         self.setObjectName("SkynetExpandedWindow")
-        self.setWindowTitle("SkynetVS · Desktop")
+        self.setWindowTitle("SkynetVS")
         self.setStyleSheet(DESKTOP_QSS)
+        self._animated = bool(animated)
+        self._smoke_mode = False
+        self._dwm_applied_hwnd: int = 0
         self._workarea = QRect(0, 0, 1536, 816)
         self._current_page = "commands"
         self._last_secondary_page = "settings"
@@ -874,6 +981,7 @@ class ExpandedWindow(QWidget):
         self._production_mode = False
         self.sidebar = None
         self._any_attention_cached = False
+        self._compact_orb_for_attention = False
         self._last_low_height: bool | None = None
         self._last_orb_center: tuple[int, int] | None = None
         self._show_stage_hud: bool = True
@@ -932,11 +1040,12 @@ class ExpandedWindow(QWidget):
         self.mic_meter.hide()
         hl.addWidget(self.mic_meter, 0, Qt.AlignVCenter)
 
-        self.decision_pill = QLabel("Ожидает решения", self.header)
+        self.decision_pill = QPushButton("Ожидает решения", self.header)
         self.decision_pill.setObjectName("StatusPill")
-        self.decision_pill.setStyleSheet(
-            "background-color: rgba(240, 179, 71, 40); border: 1px solid rgba(240, 179, 71, 150); color: #ffe0a3;"
-        )
+        self.decision_pill.setProperty("decisionTone", True)
+        self.decision_pill.setCursor(Qt.PointingHandCursor)
+        self.decision_pill.setToolTip("Вернуться на Сцену Ядра к карточке подтверждения")
+        self.decision_pill.clicked.connect(self._on_decision_pill_clicked)
         self.decision_pill.hide()
         hl.addWidget(self.decision_pill, 0, Qt.AlignVCenter)
 
@@ -1002,9 +1111,17 @@ class ExpandedWindow(QWidget):
         self.btn_sections.setObjectName("HeaderIconBtn")
         self.btn_sections.setFixedSize(32, 30)
         self.btn_sections.setIconSize(QSize(15, 15))
-        self.btn_sections.setIcon(make_icon("settings", 15, "#c9e2de"))
-        self.btn_sections.setAccessibleName("Настройки и разделы")
-        self.btn_sections.setToolTip("Настройки и рабочие разделы")
+        self.btn_sections.setIcon(make_icon("sections", 15, "#c9e2de"))
+        self.btn_sections.setAccessibleName("Разделы")
+        self.btn_sections.setToolTip("Рабочие разделы")
+
+        self.btn_settings = QPushButton("", self.header)
+        self.btn_settings.setObjectName("HeaderIconBtn")
+        self.btn_settings.setFixedSize(32, 30)
+        self.btn_settings.setIconSize(QSize(15, 15))
+        self.btn_settings.setIcon(make_icon("settings", 15, "#c9e2de"))
+        self.btn_settings.setAccessibleName("Настройки")
+        self.btn_settings.setToolTip("Настройки")
 
         self.btn_to_compact = QPushButton("", self.header)
         self.btn_to_compact.setObjectName("HeaderIconBtn")
@@ -1027,6 +1144,7 @@ class ExpandedWindow(QWidget):
         hl.addWidget(self.btn_help, 0, Qt.AlignVCenter)
         hl.addWidget(self.btn_drawer, 0, Qt.AlignVCenter)
         hl.addWidget(self.btn_sections, 0, Qt.AlignVCenter)
+        hl.addWidget(self.btn_settings, 0, Qt.AlignVCenter)
         hl.addWidget(self.btn_to_compact, 0, Qt.AlignVCenter)
         root.addWidget(self.header)
 
@@ -1087,8 +1205,13 @@ class ExpandedWindow(QWidget):
         body_lay.addWidget(self.stack, 1)
         root.addWidget(self._body_container, 1)
 
+        self._drawer_shadow = _DrawerShadowStrip(self._body_container)
         self.drawer = StageDrawer(self._body_container)
         self.drawer.hide()
+        self._drawer_anim = QVariantAnimation(self)
+        self._drawer_anim.setDuration(160)
+        self._drawer_anim.setEasingCurve(QEasingCurve.OutCubic)
+        self._drawer_anim.valueChanged.connect(self._on_drawer_anim_value)
         self._body_container.installEventFilter(self)
 
         # Build Core Stage ("commands") + staged placeholders (replaced in production mode)
@@ -1113,6 +1236,7 @@ class ExpandedWindow(QWidget):
         self.btn_help.clicked.connect(self._on_help_btn_clicked)
         self.btn_drawer.clicked.connect(self._on_drawer_btn_clicked)
         self.btn_sections.clicked.connect(self._on_sections_btn_clicked)
+        self.btn_settings.clicked.connect(lambda: self.select_page("settings"))
         self.drawer.close_requested.connect(lambda: self.set_drawer_open(False))
         self.drawer.command_requested.connect(self._on_drawer_command)
         self.drawer.open_reminders_requested.connect(self._on_drawer_open_reminders)
@@ -1121,6 +1245,32 @@ class ExpandedWindow(QWidget):
         self.ptt_shortcut = QShortcut(QKeySequence("Ctrl+Space"), self)
         self.ptt_shortcut.setContext(Qt.WindowShortcut)
         self.ptt_shortcut.activated.connect(self.push_to_talk_requested)
+        self._commands_page.installEventFilter(self)
+        if self.feed_scroll.viewport() is not None:
+            self.feed_scroll.viewport().installEventFilter(self)
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
+
+    def set_animated(self, animated: bool) -> None:
+        self._animated = bool(animated)
+
+    def _apply_win11_dwm_frame(self) -> bool:
+        if self._smoke_mode:
+            return False
+        try:
+            hwnd = int(self.winId())
+        except Exception:
+            return False
+        if hwnd > 0 and hwnd == self._dwm_applied_hwnd:
+            return True
+        ok = apply_win11_dwm_frame(self, smoke=self._smoke_mode)
+        if ok and hwnd > 0:
+            self._dwm_applied_hwnd = hwnd
+        return ok
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._apply_win11_dwm_frame()
 
     @property
     def current_page(self) -> str:
@@ -1136,13 +1286,25 @@ class ExpandedWindow(QWidget):
             self.testAttribute(Qt.WA_Resized) and 0 < self.height() <= 580
         )
 
-    def _apply_height_adaptation(self, *, any_attention: bool | None = None) -> None:
+    def _apply_height_adaptation(
+        self,
+        *,
+        any_attention: bool | None = None,
+        compact_orb_attention: bool | None = None,
+    ) -> None:
         if any_attention is None:
             any_attention = self._any_attention_cached
         else:
             self._any_attention_cached = bool(any_attention)
+        if compact_orb_attention is not None:
+            self._compact_orb_for_attention = bool(compact_orb_attention)
         low = self._is_low_height()
-        stage_side = 168 if low else 270
+        if low:
+            stage_side = 168
+        elif self._compact_orb_for_attention:
+            stage_side = 206
+        else:
+            stage_side = 270
         if self.stage_orb_slot.width() != stage_side or self.stage_orb_slot.height() != stage_side:
             self.stage_orb_slot.setFixedSize(stage_side, stage_side)
         if self._mounted_orb is not None and self._mounted_orb.parent() is self.stage_orb_slot:
@@ -1151,17 +1313,23 @@ class ExpandedWindow(QWidget):
         self._header_layout.setContentsMargins(12 if low else 14, 2 if low else 8, 12 if low else 14, 2 if low else 6)
         self.feed_layout.setContentsMargins(0, 0 if low else 2, 0, 0 if low else 2)
         self.feed_layout.setSpacing(2 if low else 4)
-        self.feed_scroll.set_max_cap(104 if (low and any_attention) else (196 if low else 240))
-        self.attention_zone.set_max_cap(168 if low else 310)
-        self.target_view.setMinimumHeight(38 if low else 48)
-        self.target_view.setMaximumHeight(48 if low else 76)
-        self._cmd_page_layout.setSpacing(3 if low else 6)
+        self.feed_scroll.set_max_cap(
+            104
+            if (low and any_attention)
+            else (128 if self._compact_orb_for_attention else (196 if low else 240))
+        )
+        self.attention_zone.set_max_cap(168 if low else 360)
+        self.target_view.setMinimumHeight(38 if low else 44)
+        self.target_view.setMaximumHeight(48 if low else 82)
+        self._cmd_page_layout.setSpacing(3 if low else (4 if self._compact_orb_for_attention else 6))
         self._sync_cmd_page_margins()
         self._last_low_height = low
 
     def target_orb_size(self) -> int:
         if self._current_page == "commands":
-            return 168 if self._is_low_height() else 270
+            if self._is_low_height():
+                return 168
+            return 206 if self._compact_orb_for_attention else 270
         return 44
 
     def _on_orb_ticked(self, dt: float) -> None:
@@ -1574,11 +1742,40 @@ class ExpandedWindow(QWidget):
         self.drawer.set_mode(want)
         self.set_drawer_open(True)
 
+    def _on_decision_pill_clicked(self) -> None:
+        if self.drawer.isVisible():
+            self.set_drawer_open(False)
+        if self._current_page != "commands":
+            self.select_page("commands")
+
+    def build_sections_menu(self) -> QMenu:
+        """Build a quick dark-glass jump menu across all 7 secondary sections."""
+        menu = QMenu(self)
+        for key, title in (
+            ("reminders", "Напоминания"),
+            ("chat", "Спросить Core"),
+            ("learning", "Обучение"),
+            ("capture", "Окна и запись"),
+            ("tunnels", "Туннели"),
+            ("settings", "Настройки"),
+            ("diagnostics", "Диагностика"),
+        ):
+            act = menu.addAction(title)
+            act.setCheckable(True)
+            act.setChecked(self._current_page == key)
+            act.triggered.connect(lambda _c=False, k=key: self.select_page(k))
+        return style_dark_menu(menu)
+
     def _on_sections_btn_clicked(self) -> None:
         if self._current_page == "commands":
             self.select_page(self._last_secondary_page or "settings")
-        elif self._current_page != "settings":
-            self.select_page("settings")
+        else:
+            menu = self.build_sections_menu()
+            try:
+                pos = self.btn_sections.mapToGlobal(QPoint(0, self.btn_sections.height() + 4))
+                menu.exec(pos)
+            finally:
+                menu.deleteLater()
 
     def _on_drawer_command(self, cmd: str) -> None:
         clean = str(cmd or "").strip()
@@ -1618,8 +1815,21 @@ class ExpandedWindow(QWidget):
         else:
             self.open_drawer_mode("history")
 
+    def _on_drawer_anim_value(self, value) -> None:
+        if not self.drawer.isVisible():
+            return
+        bh = self._body_container.height()
+        dw = self.drawer.width() if self.drawer.width() > 0 else self._drawer_width()
+        x = int(round(float(value)))
+        self.drawer.setGeometry(x, 0, dw, bh)
+        sw = _DrawerShadowStrip.SHADOW_W
+        self._drawer_shadow.setGeometry(x - sw, 0, sw, bh)
+        self._drawer_shadow.raise_()
+        self.drawer.raise_()
+
     def set_drawer_open(self, opened: bool) -> None:
         want = bool(opened)
+        was_open = self.drawer.isVisible()
         mode = self.drawer.mode if want else ""
         for btn, should_check in ((self.btn_drawer, mode == "history"), (self.btn_help, mode == "help")):
             if btn.isChecked() != should_check:
@@ -1628,14 +1838,36 @@ class ExpandedWindow(QWidget):
                     btn.setChecked(should_check)
                 finally:
                     btn.blockSignals(False)
+        self._drawer_anim.stop()
         if want:
-            self._position_drawer()
-            self.drawer.show()
-            self.drawer.raise_()
-            if self.drawer.layout() is not None:
-                self.drawer.layout().activate()
+            bw = self._body_container.width()
+            bh = self._body_container.height()
+            dw = self._drawer_width()
+            target_x = max(0, bw - dw)
+            sw = _DrawerShadowStrip.SHADOW_W
+            if self._animated and (not was_open) and bw > 0 and bh > 0:
+                self.drawer.setGeometry(bw, 0, dw, bh)
+                self._drawer_shadow.setGeometry(bw - sw, 0, sw, bh)
+                self._drawer_shadow.show()
+                self._drawer_shadow.raise_()
+                self.drawer.show()
+                self.drawer.raise_()
+                if self.drawer.layout() is not None:
+                    self.drawer.layout().activate()
+                self._drawer_anim.setStartValue(float(bw))
+                self._drawer_anim.setEndValue(float(target_x))
+                self._drawer_anim.start()
+            else:
+                self._position_drawer()
+                self._drawer_shadow.show()
+                self._drawer_shadow.raise_()
+                self.drawer.show()
+                self.drawer.raise_()
+                if self.drawer.layout() is not None:
+                    self.drawer.layout().activate()
         else:
             self.drawer.hide()
+            self._drawer_shadow.hide()
         self._sync_cmd_page_margins()
         self._sync_stage_hud_layout()
         self.update()
@@ -1647,9 +1879,8 @@ class ExpandedWindow(QWidget):
     def _sync_cmd_page_margins(self) -> None:
         low = self._is_low_height()
         right_pad = 14
-        if self.drawer.isVisible() and self._body_container.width() >= 760:
-            right_pad = 14 + self._drawer_width()
-        self._cmd_page_layout.setContentsMargins(14, 0 if low else 4, right_pad, 4 if low else 14)
+        bot_pad = 4 if low else (8 if self._compact_orb_for_attention else 14)
+        self._cmd_page_layout.setContentsMargins(14, 0 if low else 4, right_pad, bot_pad)
 
     def _position_drawer(self) -> None:
         bw = self._body_container.width()
@@ -1657,9 +1888,16 @@ class ExpandedWindow(QWidget):
         if bw <= 0 or bh <= 0:
             return
         dw = self._drawer_width()
-        self.drawer.setGeometry(max(0, bw - dw), 0, dw, bh)
+        target_x = max(0, bw - dw)
+        sw = _DrawerShadowStrip.SHADOW_W
+        self.drawer.setGeometry(target_x, 0, dw, bh)
+        self._drawer_shadow.setGeometry(target_x - sw, 0, sw, bh)
         if self.drawer.isVisible():
+            self._drawer_shadow.show()
+            self._drawer_shadow.raise_()
             self.drawer.raise_()
+        else:
+            self._drawer_shadow.hide()
         self._sync_cmd_page_margins()
         if self._current_page == "commands":
             self.update()
@@ -1676,9 +1914,52 @@ class ExpandedWindow(QWidget):
             self._last_orb_center = cur
             self.update(self.rect())
 
+    def _point_in_widget(self, win_pt: QPoint, widget: QWidget | None) -> bool:
+        if widget is None or not widget.isVisible():
+            return False
+        tl = widget.mapTo(self, QPoint(0, 0))
+        return QRect(tl, widget.size()).contains(win_pt)
+
+    def _maybe_close_drawer_on_outside_click(self, win_pt: QPoint, clicked_child: QWidget | None) -> None:
+        if not self.drawer.isVisible():
+            return
+        for guard in (self.drawer, self.btn_drawer, self.btn_help, self.stage_timer_pill):
+            if self._point_in_widget(win_pt, guard):
+                return
+        # Never treat clicks on interactive controls, header buttons, or cards as "free Stage area"
+        w = clicked_child
+        while w is not None and w is not self:
+            if isinstance(w, (QAbstractButton, QLineEdit, QPlainTextEdit, StageDrawer)):
+                return
+            if w.objectName() in (
+                "DeskHeader",
+                "StageHudCard",
+                "WelcomeCard",
+                "StageInputCapsule",
+                "DecisionCard",
+                "ClarifyCard",
+                "SuggestionBar",
+                "TeachBar",
+            ):
+                return
+            w = w.parentWidget()
+        self.set_drawer_open(False)
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.LeftButton and self.drawer.isVisible():
+            pt = event.position().toPoint()
+            self._maybe_close_drawer_on_outside_click(pt, self.childAt(pt))
+        super().mousePressEvent(event)
+
     def eventFilter(self, watched, event) -> bool:
         if watched is self._body_container and event.type() == QEvent.Resize:
+            self._drawer_anim.stop()
             self._position_drawer()
+        elif watched in (getattr(self, "_commands_page", None), getattr(self, "feed_scroll", None).viewport() if hasattr(self, "feed_scroll") else None) and event.type() == QEvent.MouseButtonPress:
+            if event.button() == Qt.LeftButton and self.drawer.isVisible():
+                local_pt = event.position().toPoint()
+                win_pt = watched.mapTo(self, local_pt)
+                self._maybe_close_drawer_on_outside_click(win_pt, watched.childAt(local_pt))
         elif hasattr(self, "stage_orb_slot") and watched is self.stage_orb_slot and event.type() in (
             QEvent.Move,
             QEvent.Resize,
@@ -2035,6 +2316,7 @@ class ExpandedWindow(QWidget):
 
         # C. Dynamic Active Attention Zone directly ABOVE the bottom input capsule
         self.attention_zone = _AttentionScrollArea(page)
+        self.attention_scroll = self.attention_zone
         att_host = QWidget(self.attention_zone)
         al = QVBoxLayout(att_host)
         al.setContentsMargins(0, 0, 2, 0)
@@ -2096,8 +2378,8 @@ class ExpandedWindow(QWidget):
         self.decision_card = QFrame(att_host)
         self.decision_card.setObjectName("DecisionCard")
         dl = QVBoxLayout(self.decision_card)
-        dl.setContentsMargins(10, 8, 10, 9)
-        dl.setSpacing(6)
+        dl.setContentsMargins(10, 6, 10, 7)
+        dl.setSpacing(5)
 
         d_head = QHBoxLayout()
         d_title = QLabel("Требуется подтверждение владельца", self.decision_card)
@@ -2441,9 +2723,12 @@ class ExpandedWindow(QWidget):
         self.brand_label.setVisible(is_stage)
         self.brand_sep.setVisible(is_stage)
         self.section_nav_bar.setVisible(not is_stage)
-        self.btn_sections.setProperty("active", not is_stage)
+        self.btn_sections.setProperty("active", (not is_stage) and (key != "settings"))
         self.btn_sections.style().unpolish(self.btn_sections)
         self.btn_sections.style().polish(self.btn_sections)
+        self.btn_settings.setProperty("active", key == "settings")
+        self.btn_settings.style().unpolish(self.btn_settings)
+        self.btn_settings.style().polish(self.btn_settings)
         for k, btn in self._nav_buttons.items():
             btn.setProperty("active", k == key)
             btn.style().unpolish(btn)
@@ -2513,7 +2798,7 @@ class ExpandedWindow(QWidget):
             self._page_indices[key] = self.stack.addWidget(widget)
         self.btn_classic_ui.hide()
         self.sidebar_footer.setText(f"{app_version}\nПрофиль: {profile_label}")
-        self.setWindowTitle(f"{app_version} · {profile_label}")
+        self.setWindowTitle("SkynetVS")
 
     def closeEvent(self, event) -> None:
         if callable(self._close_handler):
@@ -2702,8 +2987,25 @@ class ExpandedWindow(QWidget):
         self.hud_wing_left.setToolTip(ram_tip)
 
         # Card 3: GPU (model in header with QFontMetrics elide + temperature / iGPU; core % + live latency right)
-        has_ttfa = isinstance(ttfa, (int, float)) and float(ttfa) > 0.0
-        ttfa_txt = f"{float(ttfa):.0f} мс" if has_ttfa else "Готов"
+        has_raw_ttfa = isinstance(ttfa, (int, float)) and not isinstance(ttfa, bool) and float(ttfa) > 0.0
+        ttfa_age = getattr(tel, "last_turn_ttfa_age_s", None)
+        is_parked_gpu = gpu_mode in ("parked", "gaming_parked")
+        is_stale_cold = (
+            has_raw_ttfa
+            and float(ttfa) >= 2000.0
+            and isinstance(ttfa_age, (int, float))
+            and not isinstance(ttfa_age, bool)
+            and float(ttfa_age) > 45.0
+        )
+        show_ttfa = has_raw_ttfa and (not is_parked_gpu) and (not is_stale_cold)
+        if show_ttfa:
+            human_ttfa = _format_ttfa_human(float(ttfa))
+            ttfa_txt = human_ttfa
+            gpu_sub_txt = f"отклик {human_ttfa}"
+        else:
+            calm_lbl = "Парк" if (has_raw_ttfa and is_parked_gpu) else "Готов"
+            ttfa_txt = calm_lbl
+            gpu_sub_txt = calm_lbl
         self.hud_stack_label.setText(stack_lbl)
         self.hud_ttfa_value.setText(ttfa_txt)
         self.hud_tunnel_label.setText(tunnel_lbl)
@@ -2730,7 +3032,7 @@ class ExpandedWindow(QWidget):
             fm_gcap = QFontMetrics(self.hud_gpu_cap.font())
             self.hud_gpu_cap.setText(fm_gcap.elidedText(full_gpu_cap, Qt.ElideRight, gpu_avail_w))
             self.hud_gpu_value.setText(f"{gpu_util:.0f}%")
-            self.hud_gpu_name.setText(f"отклик {float(ttfa):.0f} мс" if has_ttfa else "Готов")
+            self.hud_gpu_name.setText(gpu_sub_txt)
             temp_tone = "hot" if temp_hot else "normal"
             self.hud_gpu_bar.setValue(int(round(gpu_util)))
             temp_tip = f" · {int(gpu_temp_c)} °C" if has_gpu_temp else (" · iGPU" if gpu_is_igpu else "")
@@ -2739,7 +3041,7 @@ class ExpandedWindow(QWidget):
             short_stack = stack_lbl.split("·")[0].strip() if stack_lbl else "CPU"
             self.hud_gpu_cap.setText("GPU")
             self.hud_gpu_value.setText("—")
-            self.hud_gpu_name.setText(f"отклик {float(ttfa):.0f} мс" if has_ttfa else short_stack)
+            self.hud_gpu_name.setText(gpu_sub_txt if (show_ttfa or has_raw_ttfa) else short_stack)
             self.hud_gpu_temp.setText("CPU" if gpu_mode == "cpu_only" else "—")
             temp_tone = "normal"
             self.hud_gpu_bar.setValue(0)
@@ -2837,7 +3139,8 @@ class ExpandedWindow(QWidget):
     def apply_state(self, state: UIState) -> None:
         self.card_id = state.card_id()
         vs = state.voice_state
-        self.voice_title.setText(CORE_LABELS[vs.core])
+        calm_standby_address = (vs.core == Core.STANDBY and vs.mic == Mic.ADDRESS)
+        self.voice_title.setText("Дежурный приём" if calm_standby_address else CORE_LABELS[vs.core])
 
         want_style = str(getattr(state, "orb_style", "salvation_ruby") or "salvation_ruby")
         want_wave = bool(getattr(state, "orb_voice_wave", True))
@@ -2893,7 +3196,7 @@ class ExpandedWindow(QWidget):
             self.mic_pill.style().unpolish(self.mic_pill)
             self.mic_pill.style().polish(self.mic_pill)
         mic_visible = vs.mic != Mic.OFF
-        self.mic_pill.setVisible(mic_visible)
+        self.mic_pill.setVisible(mic_visible and not calm_standby_address)
         self.mic_meter.setVisible(mic_visible)
         self.update_mic_level(
             state.mic_level,
@@ -3064,6 +3367,7 @@ class ExpandedWindow(QWidget):
                 for label, val in clar.options:
                     btn = QPushButton(label, self.clarify_opts_box)
                     btn.setObjectName("PrimaryBtn")
+                    btn.setCursor(Qt.PointingHandCursor)
                     btn.setStyleSheet("padding: 5px 12px;")
                     btn.clicked.connect(lambda _c=False, v=val, uid=clar.nonce: self.clarify_option_requested.emit(v, uid))
                     btns_c.append(btn)
@@ -3092,11 +3396,7 @@ class ExpandedWindow(QWidget):
         dec = state.pending_decision if state.has_active_decision() else None
         self.decision_card.setVisible(dec is not None)
         if dec is not None:
-            full_text = (
-                dec.target_full
-                if dec.target_full.startswith(("Сохранить ", "Отменить ", "Заменить "))
-                else f"{dec.action_label}: {dec.target_full}"
-            )
+            full_text = format_decision_target_text(dec.action_label, dec.target_full)
             dec_key = (dec.nonce, dec.action_label, dec.target_full)
             if dec_key != self._rendered_decision_key or self.target_view.toPlainText() != full_text:
                 self._rendered_decision_key = dec_key
@@ -3110,7 +3410,7 @@ class ExpandedWindow(QWidget):
                     f"Полная длина цели: {len(dec.target_full)} симв. (прокрутите поле выше для сверки) · "
                     f"окончание: «…{dec.target_full[-40:]}»"
                 )
-            self.params_label.setText(dec.params_text)
+            self.params_label.setText(humanize_seconds_text(dec.params_text))
             self.btn_approve.setEnabled(not dec.resolved)
             self.btn_reject.setEnabled(not dec.resolved)
             self.btn_edit_in_input.setVisible(True)
@@ -3224,7 +3524,11 @@ class ExpandedWindow(QWidget):
             or (dict_item is not None)
             or show_sug
         )
-        self._apply_height_adaptation(any_attention=any_attention)
+        compact_orb_attention = (dec is not None) or (clar is not None) or (dict_item is not None)
+        self._apply_height_adaptation(
+            any_attention=any_attention,
+            compact_orb_attention=compact_orb_attention,
+        )
         self.attention_zone.setVisible(any_attention)
         att_sig = (
             any_attention,
@@ -3275,6 +3579,7 @@ class ExpandedWindow(QWidget):
                 for aid, label in qa_key:
                     btn = QPushButton(label, self.quick_actions_bar)
                     btn.setObjectName("StageQuickActionBtn")
+                    btn.setCursor(Qt.PointingHandCursor)
                     ico_kind = _QUICK_ACTION_ICONS.get(aid)
                     if ico_kind:
                         btn.setIconSize(QSize(13, 13))
@@ -3464,7 +3769,7 @@ class ExpandedWindow(QWidget):
                 self.reject_requested.emit(self.card_id)
                 event.accept()
                 return
-            if self.drawer.isVisible():
+            if self.drawer.isVisible() and not self.decision_card.isVisible() and not self.clarify_card.isVisible():
                 self.set_drawer_open(False)
                 event.accept()
                 return

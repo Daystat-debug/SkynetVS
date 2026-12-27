@@ -1385,8 +1385,8 @@ def test_group_4_dictation_duck_hold_music_nlu_and_spoken_deny(stand: Path) -> d
 
 
 def test_group_5_release_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35"), f"Expected VERSION in ('0.9.29'..'0.9.35'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35")), f"Expected 0.9.29..0.9.35 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36"), f"Expected VERSION in ('0.9.29'..'0.9.36'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36")), f"Expected 0.9.29..0.9.36 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS],

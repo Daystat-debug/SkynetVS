@@ -2690,9 +2690,10 @@ class Speech:
                     set_active_voice_perf(perf)
                     trace_log("[VOSK]",f"addressed · fallback · dur={dur_fb:.2f} с · «{fb_text}»")
                     return Endpoint(fb_text,finished_ts,dur_fb)
-                return self._addressed_vosk(
-                    chunks,cancel,validate,stop_only=False,choices=choices,max_duration=max_duration,ergonomic=True
-                )
+                if not fb_text and (not seg.pcm or seg.duration_s <= 0.05):
+                    if cancel is not None:
+                        cancel.wait(0.02)
+                continue
             eff_dur = max(seg.duration_s, getattr(seg, "span_s", 0.0))
             cleaned_text = filter_whisper_hallucination_v2(stt_res.text, duration_s=eff_dur) if stt_res.text else ""
             if not cleaned_text:

@@ -20,6 +20,7 @@ SUPPORTED_ICONS: frozenset[str] = frozenset(
         "speaker_off",
         "send",
         "drawer",
+        "sections",
         "settings",
         "sphere",
         "timer",
@@ -156,6 +157,13 @@ def _draw_icon_vector(p: QPainter, kind: str, col: QColor) -> None:
         p.drawLine(QPointF(4.2, 6.6), QPointF(19.8, 6.6))
         p.drawLine(QPointF(4.2, 12.0), QPointF(19.8, 12.0))
         p.drawLine(QPointF(4.2, 17.4), QPointF(14.6, 17.4))
+    elif kind == "sections":
+        p.setPen(_pen(col, 1.75))
+        fill = QColor(col)
+        fill.setAlpha(30)
+        p.setBrush(fill)
+        for rx, ry in ((4.2, 4.2), (13.6, 4.2), (4.2, 13.6), (13.6, 13.6)):
+            p.drawRoundedRect(QRectF(rx, ry, 6.2, 6.2), 1.7, 1.7)
     elif kind == "settings":
         _draw_settings_gear(p, col)
     elif kind == "sphere":

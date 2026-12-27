@@ -647,6 +647,7 @@ class ESpeechDaemonClient:
         self._last_vram_stats: dict = {}
         self._last_wake_ms: float = 0.0
         self._last_was_waking: bool = False
+        self._last_launch_args: list[str] = []
         self._waiters_lock = threading.Lock()
         self._waiters: dict[str, queue.Queue] = {}
         self._closed = False
@@ -882,7 +883,7 @@ class ESpeechDaemonClient:
             self._worker_pid = 0
         self._shutdown_proc(proc, timeout_s=timeout_s)
 
-    def ensure_started(self) -> bool:
+    def ensure_started(self, *, defer_warmup: bool = False, bg_warmup: bool = False) -> bool:
         with self._lock:
             if self._closed:
                 return False
@@ -961,6 +962,11 @@ class ESpeechDaemonClient:
                     "--idle-park-sec",
                     str(self._idle_park_sec),
                 ]
+                if defer_warmup:
+                    daemon_args.append("--defer-warmup")
+                elif bg_warmup:
+                    daemon_args.append("--bg-warmup")
+                self._last_launch_args = list(daemon_args)
                 cmd, hosted = build_engine_launch_cmd(
                     py_exe,
                     daemon_py,
@@ -1114,7 +1120,11 @@ class ESpeechDaemonClient:
                 was_running = self.is_running()
                 was_parked_before = self.is_parked
                 t_start_wake = time.perf_counter()
-                if not self.ensure_started():
+                try:
+                    started = self.ensure_started(defer_warmup=True)
+                except TypeError:
+                    started = self.ensure_started()
+                if not started:
                     raise RuntimeError("espeech_daemon_unavailable")
                 proc_wake_ms = 0.0 if was_running else max(0.0, (time.perf_counter() - t_start_wake) * 1000.0)
                 with self._lock:
@@ -1317,7 +1327,10 @@ class LocalNeuralTtsEngine:
         def _worker() -> None:
             try:
                 if not self.daemon.is_running():
-                    self.daemon.ensure_started()
+                    try:
+                        self.daemon.ensure_started(bg_warmup=True)
+                    except TypeError:
+                        self.daemon.ensure_started()
                 elif self.daemon.is_parked:
                     self.daemon.wake()
             except Exception:

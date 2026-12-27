@@ -45,10 +45,17 @@ from .state import (
     MIC_LABELS,
     UIState,
     format_compact_placeholder,
+    format_decision_target_text,
     format_placeholder,
     format_voice_warning,
+    humanize_seconds_text,
 )
-from .theme import DESKTOP_QSS
+from .theme import (
+    DESKTOP_QSS,
+    apply_pointing_hand_cursors,
+    install_ru_context_menu_tree,
+    style_dark_menu,
+)
 from .card_events import bind_card
 from .icons import make_icon
 
@@ -580,7 +587,7 @@ class CompactCompanion(QWidget):
         self.target_view = QPlainTextEdit(self.decision_card)
         self.target_view.setObjectName("TargetView")
         self.target_view.setReadOnly(True)
-        self.target_view.setMaximumHeight(68)
+        self.target_view.setMaximumHeight(112)
         dcl.addWidget(self.target_view)
 
         self.tail_chip = QLabel("", self.decision_card)
@@ -714,6 +721,9 @@ class CompactCompanion(QWidget):
         self.btn_interrupt.clicked.connect(self.interrupt_requested)
         self.btn_voice.clicked.connect(self.toggle_voice_requested)
         self.btn_stop_rec.clicked.connect(self.stop_recording_requested)
+
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
 
     def _emit_submit(self) -> None:
         txt = self.cmd_input.text().strip()
@@ -1039,14 +1049,14 @@ class CompactCompanion(QWidget):
             }.get(self._tone, (QColor(126, 194, 186, 78), 1.1))
 
             if self._collapsed:
-                p.setBrush(QColor(11, 18, 27, 242))
+                p.setBrush(QColor(11, 18, 27, 250))
                 p.setPen(QPen(border_col, border_w))
                 p.drawRoundedRect(QRectF(1.0, 1.0, w - 2.0, h - 2.0), 16.0, 16.0)
                 return
 
             # Expanded 324 px card: fill -> clipped Mainframe neural pathways -> crisp outer border
             p.setPen(Qt.NoPen)
-            p.setBrush(QColor(11, 18, 27, 242))
+            p.setBrush(QColor(11, 18, 27, 250))
             p.drawRoundedRect(QRectF(1.0, 1.0, w - 2.0, h - 2.0), 16.0, 16.0)
             if self._stage_neural_bg:
                 p.save()
@@ -1125,7 +1135,7 @@ class CompactCompanion(QWidget):
         self.result_view.setMaximumHeight(
             44 if (tight and state.has_active_decision()) else 52 if tight else 88
         )
-        self.target_view.setMaximumHeight(54 if tight else 68)
+        self.target_view.setMaximumHeight(72 if tight else 112)
         self.mic_pill.setText(MIC_LABELS[vs.mic])
         mic_tone = (
             "unknown"
@@ -1173,7 +1183,13 @@ class CompactCompanion(QWidget):
             self.btn_cancel_background.setVisible(False)
             self.btn_cancel_background.setEnabled(False)
 
-        self.result_view.setVisible(expanded)
+        # Decision / Clarification / Dictation state (used to hide stale result_view while acting!)
+        dec = state.pending_decision if state.has_active_decision() else None
+        clar = state.pending_clarification if dec is None else None
+        dict_item = getattr(state, "pending_dictation", None)
+        hide_result_for_action = (dec is not None) or (clar is not None) or (dict_item is not None)
+
+        self.result_view.setVisible(expanded and not hide_result_for_action)
         res_txt = (
             f"Вы: {state.last_user_text}\nСкайнет: {state.last_result_text}"
             if state.last_user_text
@@ -1203,6 +1219,7 @@ class CompactCompanion(QWidget):
                 btns: list[QPushButton] = []
                 for aid, label in qa_key:
                     btn = QPushButton(label, self.quick_actions_bar)
+                    btn.setCursor(Qt.PointingHandCursor)
                     ico_kind = _QUICK_ACTION_ICONS.get(aid)
                     if ico_kind:
                         btn.setIconSize(QSize(12, 12))
@@ -1223,8 +1240,6 @@ class CompactCompanion(QWidget):
         self.quick_actions_bar.setVisible(expanded and bool(qa_key))
 
         # Decision or Clarification block
-        dec = state.pending_decision if state.has_active_decision() else None
-        clar = state.pending_clarification if dec is None else None
         self.decision_card.setVisible(expanded and (dec is not None or clar is not None))
 
         # Inline voice suggestion bar
@@ -1289,11 +1304,7 @@ class CompactCompanion(QWidget):
         if dec is not None:
             self.decision_card.setObjectName("DecisionCard")
             self.decision_title.setText("Подтверждение действия")
-            full_text = (
-                dec.target_full
-                if dec.target_full.startswith(("Сохранить ", "Отменить ", "Заменить "))
-                else f"{dec.action_label}: {dec.target_full}"
-            )
+            full_text = format_decision_target_text(dec.action_label, dec.target_full)
             dec_key = (dec.nonce, dec.action_label, dec.target_full)
             if dec_key != self._rendered_decision_key or self.target_view.toPlainText() != full_text:
                 self._rendered_decision_key = dec_key
@@ -1311,7 +1322,7 @@ class CompactCompanion(QWidget):
             self.btn_dismiss_clarify.setVisible(False)
             self.btn_reject.setEnabled(not dec.resolved)
             self.tail_chip.setVisible(False)
-            self.params_label.setText(dec.params_text)
+            self.params_label.setText(humanize_seconds_text(dec.params_text))
         elif clar is not None:
             self._rendered_decision_key = None
             self.decision_card.setObjectName("ClarifyCard")
@@ -1333,7 +1344,6 @@ class CompactCompanion(QWidget):
             self.btn_edit_in_input.setEnabled(False)
 
         # Inline dictation preview card (never clobber user edits on 40 ms ticks!)
-        dict_item = getattr(state, "pending_dictation", None)
         self.dictation_card.setVisible(expanded and dict_item is not None)
         if dict_item is not None:
             uid = str(getattr(dict_item, "uid", "") or "")
@@ -1433,7 +1443,7 @@ class CompactCompanion(QWidget):
                     )
                     self.btn_full_decision.setObjectName("PrimaryBtn")
                 else:
-                    self.params_label.setText(dec.params_text)
+                    self.params_label.setText(humanize_seconds_text(dec.params_text))
                     self.btn_full_decision.setObjectName("")
                 self.btn_full_decision.style().unpolish(self.btn_full_decision)
                 self.btn_full_decision.style().polish(self.btn_full_decision)
@@ -1512,10 +1522,9 @@ class CompactCompanion(QWidget):
     def build_context_menu(self) -> QMenu:
         """Build the styled context menu for the compact sphere and card header."""
         menu = QMenu(self)
-        menu.setStyleSheet(DESKTOP_QSS)
         state = self._last_state
 
-        act_ptt = menu.addAction("🎤 Сказать команду (Push-to-Talk)")
+        act_ptt = menu.addAction(make_icon("mic", 14, "#7ef5e2"), "Сказать команду (Push-to-Talk)")
         act_ptt.triggered.connect(lambda _c=False: self.push_to_talk_requested.emit())
 
         act_mic = menu.addAction("Дежурный микрофон")
@@ -1524,7 +1533,6 @@ class CompactCompanion(QWidget):
         act_mic.triggered.connect(lambda _c=False: self.toggle_voice_requested.emit())
 
         spoken_menu = menu.addMenu("Озвучивание ответов")
-        spoken_menu.setStyleSheet(DESKTOP_QSS)
         spoken_group = QActionGroup(spoken_menu)
         spoken_group.setExclusive(True)
         cur_spoken = str(getattr(state, "spoken_mode", "off") or "off") if state is not None else "off"
@@ -1541,7 +1549,6 @@ class CompactCompanion(QWidget):
             act.triggered.connect(lambda _c=False, m=mode: self.spoken_mode_selected.emit(m))
 
         behavior_menu = menu.addMenu("Режим спутника")
-        behavior_menu.setStyleSheet(DESKTOP_QSS)
         behavior_group = QActionGroup(behavior_menu)
         behavior_group.setExclusive(True)
         cur_behavior = state.behavior.value if state is not None else "B"
@@ -1570,7 +1577,7 @@ class CompactCompanion(QWidget):
         act_exit = menu.addAction("Выход")
         act_exit.triggered.connect(lambda _c=False: self.exit_requested.emit())
 
-        return menu
+        return style_dark_menu(menu)
 
     def contextMenuEvent(self, event) -> None:
         if not self._collapsed:

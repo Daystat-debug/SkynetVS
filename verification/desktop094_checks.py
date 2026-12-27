@@ -588,6 +588,7 @@ def check_group3_live_speech_pulsation_and_r40(
             RawOutputStream=lambda **kw: _TrackingRawOutputStream(sink=sink, on_write=_on_write, **kw)
         )
         desk.options["voice"] = "edge"
+        desk.options["local_neural_tts"] = False
         desk.options["gain"] = 85
         desk.set_spoken_mode("always")
 

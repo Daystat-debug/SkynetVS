@@ -13,7 +13,7 @@ from .motion import DEFAULT_ORB_STYLE, Motion
 from .volume import Volume
 from .layers import constellation, wave, core_marks, ring, warning
 
-SIZES = (38, 42, 44, 56, 68, 78, 84, 96, 102, 168, 270)
+SIZES = (38, 42, 44, 56, 68, 78, 84, 96, 102, 168, 206, 270)
 
 
 class Orb(QWidget):
@@ -147,7 +147,7 @@ class Orb(QWidget):
 
     def paintEvent(self, event):
         side = self.width()
-        hero, tiny, small = side in (168, 270), side == 38, side <= 56
+        hero, tiny, small = side in (168, 206, 270), side == 38, side <= 56
         large = hero or tiny
         r = side*(.30 if hero else .28 if tiny else .295)
         diameter = r*2/.72

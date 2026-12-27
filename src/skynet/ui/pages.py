@@ -19,7 +19,21 @@ import time
 from typing import Callable
 
 from PySide6 import __version__ as PYSIDE_VERSION
-from PySide6.QtCore import QEvent, QPersistentModelIndex, QPoint, QProcess, QRect, QSize, QTimer, Qt, Signal
+from PySide6.QtCore import (
+    QEasingCurve,
+    QEvent,
+    QPersistentModelIndex,
+    QPoint,
+    QPointF,
+    QProcess,
+    QRect,
+    QRectF,
+    QSize,
+    QTimer,
+    QVariantAnimation,
+    Qt,
+    Signal,
+)
 from PySide6.QtGui import QColor, QImage, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QApplication,
@@ -40,6 +54,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
+    QSlider,
     QSpinBox,
     QStackedWidget,
     QStyle,
@@ -80,6 +95,7 @@ from skynet.lab_release import VERSION as LAB_RELEASE_VERSION
 from .compact import MicLevelMeter
 from .icons import make_icon
 from .state import CORE_LABELS, MIC_LABELS, UIState, format_voice_warning
+from .theme import apply_pointing_hand_cursors, install_ru_context_menu_tree
 
 APP_VERSION = f"SkynetVS Desktop {LAB_RELEASE_VERSION} Lab"
 
@@ -119,45 +135,167 @@ def _card(parent: QWidget, *, spacing: int = 8) -> tuple[QFrame, QVBoxLayout]:
 
 
 class _WheelSafeComboBox(QComboBox):
-    """QComboBox ignoring wheel events when closed so parent QScrollArea scrolls cleanly."""
+    """QComboBox ignoring wheel events when closed and rendering a crisp vector chevron down."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFocusPolicy(Qt.StrongFocus)
+        self.setCursor(Qt.PointingHandCursor)
 
     def wheelEvent(self, event) -> None:
         event.ignore()
 
-
-class _ThemedCheckBox(QCheckBox):
-    """QCheckBox drawing a crisp antialiased vector checkmark over the QSS-styled ::indicator."""
-
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
-        if not self.isChecked():
+        w, h = float(self.width()), float(self.height())
+        if w < 28.0 or h < 14.0:
             return
-        opt = QStyleOptionButton()
-        self.initStyleOption(opt)
-        rect = self.style().subElementRect(QStyle.SE_CheckBoxIndicator, opt, self)
-        if rect.width() <= 0 or rect.height() <= 0:
-            return
-        x = float(rect.x())
-        y = float(rect.y())
-        w = float(rect.width())
-        h = float(rect.height())
-        col = QColor("#041915" if self.isEnabled() else "#5d7e79")
-        pen = QPen(col, 2.2)
+        cx = w - 13.5
+        cy = h * 0.5
+        col = QColor("#9ec4be" if self.isEnabled() else "#556866")
+        pen = QPen(col, 1.75)
         pen.setCapStyle(Qt.RoundCap)
         pen.setJoinStyle(Qt.RoundJoin)
         path = QPainterPath()
-        path.moveTo(x + w * 0.22, y + h * 0.52)
-        path.lineTo(x + w * 0.44, y + h * 0.74)
-        path.lineTo(x + w * 0.79, y + h * 0.29)
+        path.moveTo(cx - 4.0, cy - 1.8)
+        path.lineTo(cx, cy + 2.3)
+        path.lineTo(cx + 4.0, cy - 1.8)
         with QPainter(self) as p:
             p.setRenderHint(QPainter.Antialiasing, True)
             p.setPen(pen)
             p.setBrush(Qt.NoBrush)
             p.drawPath(path)
+
+
+class _ThemedCheckBox(QCheckBox):
+    """Modern smooth 36x20 px capsule toggle switch inheriting QCheckBox for full API compatibility."""
+
+    TRACK_W = 36
+    TRACK_H = 20
+    GAP = 8
+
+    def __init__(self, text: str = "", parent=None):
+        super().__init__(text, parent)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+        self._knob_pos: float = 1.0 if self.isChecked() else 0.0
+        self._hovered: bool = False
+        self._anim = QVariantAnimation(self)
+        self._anim.setDuration(120)
+        self._anim.setEasingCurve(QEasingCurve.OutCubic)
+        self._anim.valueChanged.connect(self._on_anim_val)
+        self.toggled.connect(self._on_checked_changed)
+
+    def _on_anim_val(self, val) -> None:
+        self._knob_pos = max(0.0, min(1.0, float(val)))
+        self.update()
+
+    def _on_checked_changed(self, checked: bool) -> None:
+        target = 1.0 if checked else 0.0
+        self._anim.stop()
+        if self.isVisible():
+            self._anim.setStartValue(self._knob_pos)
+            self._anim.setEndValue(target)
+            self._anim.start()
+        else:
+            self._knob_pos = target
+            self.update()
+
+    def checkStateSet(self) -> None:
+        super().checkStateSet()
+        target = 1.0 if self.isChecked() else 0.0
+        if not self.isVisible():
+            self._anim.stop()
+            self._knob_pos = target
+
+    def enterEvent(self, event) -> None:
+        self._hovered = True
+        self.update()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event) -> None:
+        self._hovered = False
+        self.update()
+        super().leaveEvent(event)
+
+    def hitButton(self, pos: QPoint) -> bool:
+        return self.rect().contains(pos)
+
+    def sizeHint(self) -> QSize:
+        fm = self.fontMetrics()
+        txt = self.text()
+        h = max(self.TRACK_H + 4, fm.height() + 4)
+        w = self.TRACK_W + (self.GAP + fm.horizontalAdvance(txt) + 6 if txt else 4)
+        return QSize(w, h)
+
+    def minimumSizeHint(self) -> QSize:
+        fm = self.fontMetrics()
+        txt = self.text()
+        h = max(self.TRACK_H + 4, fm.height() + 4)
+        if not txt:
+            return QSize(self.TRACK_W + 4, h)
+        w = self.TRACK_W + self.GAP + min(fm.horizontalAdvance(txt) + 6, 160)
+        return QSize(w, h)
+
+    def paintEvent(self, event) -> None:
+        h = float(self.height())
+        w = float(self.width())
+        ty = max(1.0, (h - float(self.TRACK_H)) * 0.5)
+        track_rect = QRectF(0.5, ty, float(self.TRACK_W), float(self.TRACK_H))
+        pos = self._knob_pos if self._anim.state() == QVariantAnimation.Running else (1.0 if self.isChecked() else 0.0)
+        enabled = self.isEnabled()
+
+        if not enabled:
+            track_fill = QColor("#123632" if self.isChecked() else "#0a1119")
+            track_border = QColor("#244c47" if self.isChecked() else "#223438")
+            knob_fill = QColor("#678580")
+            text_col = QColor("#5d706e")
+        else:
+            if pos >= 0.5:
+                track_fill = QColor("#32cdb3" if self._hovered else "#22b89e")
+                track_border = QColor("#74f5df" if self._hovered else "#4ae0c6")
+                knob_fill = QColor("#ffffff")
+            else:
+                track_fill = QColor("#16283a" if self._hovered else "#0f1b28")
+                track_border = QColor("#5eead4" if self._hovered else "#3e6e73")
+                knob_fill = QColor("#c9e4df" if self._hovered else "#8fb0ac")
+            text_col = QColor("#eff9f7" if self._hovered else "#dcebe8")
+
+        knob_d = 14.0
+        knob_x = 3.5 + (float(self.TRACK_W) - knob_d - 6.0) * pos
+        knob_y = ty + (float(self.TRACK_H) - knob_d) * 0.5
+
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing, True)
+            p.setPen(QPen(track_border, 1.25))
+            p.setBrush(track_fill)
+            p.drawRoundedRect(track_rect, float(self.TRACK_H) * 0.5, float(self.TRACK_H) * 0.5)
+
+            p.setPen(Qt.NoPen)
+            p.setBrush(knob_fill)
+            p.drawEllipse(QRectF(knob_x, knob_y, knob_d, knob_d))
+
+            txt = self.text()
+            if txt:
+                tx = self.TRACK_W + self.GAP
+                avail_w = max(8, int(w) - tx - 2)
+                fm = self.fontMetrics()
+                drawn = fm.elidedText(txt, Qt.ElideRight, avail_w)
+                p.setPen(text_col)
+                p.setFont(self.font())
+                p.drawText(QRect(tx, 0, avail_w, int(h)), Qt.AlignLeft | Qt.AlignVCenter, drawn)
+
+
+class _WheelSafeSlider(QSlider):
+    """QSlider ignoring wheel events so parent QScrollArea scrolls cleanly."""
+
+    def __init__(self, orientation=Qt.Horizontal, parent=None):
+        super().__init__(orientation, parent)
+        self.setFocusPolicy(Qt.StrongFocus)
+        self.setCursor(Qt.PointingHandCursor)
+
+    def wheelEvent(self, event) -> None:
+        event.ignore()
 
 
 class _WheelSafeSpinBox(QSpinBox):
@@ -314,8 +452,8 @@ class RemindersPage(QWidget):
         outer.addWidget(scroll)
 
         root = QVBoxLayout(body)
-        root.setContentsMargins(16, 12, 16, 12)
-        root.setSpacing(10)
+        root.setContentsMargins(14, 10, 14, 10)
+        root.setSpacing(7)
 
         head = QHBoxLayout()
         title = QLabel("Напоминания и таймер", body)
@@ -327,7 +465,8 @@ class RemindersPage(QWidget):
         root.addLayout(head)
 
         # UI 2.0 Timer Card
-        t_card, tl = _card(body, spacing=8)
+        t_card, tl = _card(body, spacing=6)
+        tl.setContentsMargins(12, 8, 12, 8)
         t_top = QHBoxLayout()
         t_top.setSpacing(12)
         hero_col = QVBoxLayout()
@@ -394,7 +533,8 @@ class RemindersPage(QWidget):
         root.addWidget(t_card)
 
         # Quick Reminder Creation Panel
-        c_card, cl = _card(body, spacing=7)
+        c_card, cl = _card(body, spacing=6)
+        cl.setContentsMargins(12, 8, 12, 8)
         c_cap = QLabel("БЫСТРОЕ НАПОМИНАНИЕ", c_card)
         c_cap.setObjectName("SectionCap")
         cl.addWidget(c_cap)
@@ -429,20 +569,35 @@ class RemindersPage(QWidget):
         root.addWidget(c_card)
 
         # Reminders & notifications card
-        r_card, rl = _card(body, spacing=8)
+        r_card, rl = _card(body, spacing=6)
+        rl.setContentsMargins(12, 8, 12, 8)
         self.search_input = QLineEdit(r_card)
         self.search_input.setPlaceholderText("Найти напоминание по тексту или дате…")
         self.search_input.setClearButtonEnabled(True)
         self.search_input.textChanged.connect(self._apply_filter)
         rl.addWidget(self.search_input)
 
+        self.empty_state_label = QLabel(
+            "Нет активных напоминаний — скажите: «Скайнет, напомни…»",
+            r_card,
+        )
+        self.empty_state_label.setObjectName("MutedNote")
+        self.empty_state_label.setAlignment(Qt.AlignCenter)
+        self.empty_state_label.setWordWrap(True)
+        self.empty_state_label.setStyleSheet(
+            "color:#86a7a2;font-size:12.5px;padding:14px 10px;background:rgba(8,14,21,150);"
+            "border:1px dashed rgba(136,196,188,42);border-radius:8px;"
+        )
+        rl.addWidget(self.empty_state_label)
+
         self.list_widget = QListWidget(r_card)
         self.list_widget.setWordWrap(True)
         self.list_widget.setSpacing(4)
-        self.list_widget.setMinimumHeight(140)
+        self.list_widget.setMinimumHeight(96)
         self.list_widget.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.list_widget.currentRowChanged.connect(self._sync_selection)
         self.list_widget.viewport().installEventFilter(self)
+        self.list_widget.hide()
         rl.addWidget(self.list_widget, 1)
 
         # Inline Undo bar for in-place deletion
@@ -473,7 +628,7 @@ class RemindersPage(QWidget):
         self.note_label.setStyleSheet("color:#8df5e5;font-size:12px;")
         rl.addWidget(self.note_label)
 
-        btn_row = QHBoxLayout()
+        btn_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
         self.btn_mark_read = QPushButton("Прочитано", r_card)
         self.btn_mark_read.setObjectName("PrimaryBtn")
         self.btn_mark_all = QPushButton("Нет новых", r_card)
@@ -483,7 +638,6 @@ class RemindersPage(QWidget):
         btn_row.addWidget(self.btn_mark_read)
         btn_row.addWidget(self.btn_mark_all)
         btn_row.addWidget(self.btn_remove)
-        btn_row.addStretch(1)
         btn_row.addWidget(self.btn_refresh)
         rl.addLayout(btn_row)
         root.addWidget(r_card, 1)
@@ -499,6 +653,8 @@ class RemindersPage(QWidget):
         self._tick_timer.timeout.connect(self._refresh_timer_only)
 
         self._sync_selection()
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
@@ -754,6 +910,7 @@ class RemindersPage(QWidget):
         if r.status == "due":
             btn_read = QPushButton("Прочитано", card)
             btn_read.setObjectName("PrimaryBtn")
+            btn_read.setCursor(Qt.PointingHandCursor)
             btn_read.setIconSize(QSize(12, 12))
             btn_read.setIcon(make_icon("check", 12, "#041614"))
             btn_read.setStyleSheet("padding: 3px 9px; font-size: 11.5px;")
@@ -764,6 +921,7 @@ class RemindersPage(QWidget):
         if not r.timer:
             btn_del = QPushButton("Удалить", card)
             btn_del.setObjectName("DangerBtn")
+            btn_del.setCursor(Qt.PointingHandCursor)
             btn_del.setIconSize(QSize(12, 12))
             btn_del.setIcon(make_icon("trash", 12, "#ffc5cc"))
             btn_del.setStyleSheet("padding: 3px 9px; font-size: 11.5px;")
@@ -880,6 +1038,9 @@ class RemindersPage(QWidget):
                 if selected == r:
                     self.list_widget.setCurrentItem(item)
         self._apply_filter()
+        has_items = self.list_widget.count() > 0
+        self.list_widget.setVisible(has_items)
+        self.empty_state_label.setVisible(not has_items)
         self.summary_label.setText(
             f"Новых {counts['due']}  ·  Запланировано {counts['waiting']}  ·  Прочитано {counts['read']}"
         )
@@ -1027,16 +1188,44 @@ class CoreChatPage(QWidget):
         self.messages = QListWidget(self)
         self.messages.setWordWrap(True)
         self.messages.setSpacing(6)
+        self.messages.setMinimumHeight(78)
         self.messages.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.messages.setStyleSheet(
-            "QListWidget { background-color: #080e15; border: 1px solid rgba(136, 196, 188, 48); "
+            "QListWidget { background-color: #080e15; border: 1px solid rgba(136, 196, 188, 36); "
             "border-radius: 10px; padding: 6px; }"
-            "QListWidget::item { padding: 3px 4px; background: transparent; border: 1px solid transparent; border-radius: 10px; }"
-            "QListWidget::item:selected { background-color: rgba(74, 224, 202, 16); "
-            "border: 1px solid rgba(74, 224, 202, 62); }"
+            "QListWidget::item { padding: 2px 2px; background: transparent; border: none; border-radius: 10px; }"
+            "QListWidget::item:selected { background-color: rgba(74, 224, 202, 10); border: none; }"
         )
         self.messages.currentItemChanged.connect(self._show_details)
         self.messages.viewport().installEventFilter(self)
+
+        # Welcome clickable example chips when current dialog is empty
+        self.empty_welcome_card = QFrame(self)
+        self.empty_welcome_card.setObjectName("PanelCard")
+        ewl = QVBoxLayout(self.empty_welcome_card)
+        ewl.setContentsMargins(10, 7, 10, 7)
+        ewl.setSpacing(5)
+        ew_lbl = QLabel("Начните диалог с доказательным ядром или выберите пример вопроса:", self.empty_welcome_card)
+        ew_lbl.setObjectName("MutedNote")
+        ew_lbl.setWordWrap(True)
+        ew_lbl.setMinimumWidth(0)
+        ew_lbl.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        ewl.addWidget(ew_lbl)
+        ew_chips = _CompactFlowLayout(h_spacing=6, v_spacing=6)
+        self.chat_example_buttons: list[QPushButton] = []
+        for sample_q in (
+            "Что умеет доказательное ядро?",
+            "Как работают подтверждения действий?",
+            "Как настроить голосовой режим?",
+        ):
+            chip = QPushButton(sample_q, self.empty_welcome_card)
+            chip.setObjectName("ExampleChip")
+            chip.setCursor(Qt.PointingHandCursor)
+            chip.clicked.connect(lambda _c=False, q=sample_q: self._fill_example_question(q))
+            ew_chips.addWidget(chip)
+            self.chat_example_buttons.append(chip)
+        ewl.addLayout(ew_chips)
+        root.addWidget(self.empty_welcome_card)
         root.addWidget(self.messages, 3)
 
         self.toggle_details = QPushButton("Доказательство и сертификат", self)
@@ -1046,6 +1235,8 @@ class CoreChatPage(QWidget):
         root.addWidget(self.toggle_details, 0, Qt.AlignLeft)
 
         self.tabs = QTabWidget(self)
+        self.tabs.setMinimumHeight(105)
+        self.tabs.setMaximumHeight(175)
         self.pages: list[QPlainTextEdit] = []
         for tab_title in ("Интерпретация", "Канонический вопрос", "Предпосылки", "Доказательство"):
             view = QPlainTextEdit(self.tabs)
@@ -1054,7 +1245,7 @@ class CoreChatPage(QWidget):
             self.pages.append(view)
         self.tabs.hide()
         self.toggle_details.toggled.connect(self._on_details_toggled)
-        root.addWidget(self.tabs, 2)
+        root.addWidget(self.tabs, 1)
 
         self.unsent_bar = QFrame(self)
         self.unsent_bar.setStyleSheet(
@@ -1102,6 +1293,19 @@ class CoreChatPage(QWidget):
         self.dialogs.currentIndexChanged.connect(self._select_dialog)
         self._shortcut = QShortcut(QKeySequence("Ctrl+Return"), self.input)
         self._shortcut.activated.connect(self.submit)
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
+
+    def _fill_example_question(self, text: str) -> None:
+        if self._archived():
+            return
+        self.input.setPlainText(text)
+        self.input.moveCursor(QTextCursor.End)
+        self.input.setFocus()
+
+    def _sync_empty_welcome(self) -> None:
+        show_empty = (self.messages.count() == 0) and (not self._archived())
+        self.empty_welcome_card.setVisible(show_empty)
 
     def _on_rows_removed(self, _parent, first: int, last: int) -> None:
         if self._reloading_dialogs:
@@ -1306,6 +1510,7 @@ class CoreChatPage(QWidget):
                     select=False,
                 )
             self.messages.setCurrentRow(self.messages.count() - 1)
+            self._sync_empty_welcome()
             self.status_label.setText("Архив только для чтения. Ответы не проверялись повторно.")
             return
         for row in self.db.execute(
@@ -1313,6 +1518,7 @@ class CoreChatPage(QWidget):
             (cur_id,),
         ):
             self._add_message(*row)
+        self._sync_empty_welcome()
         self.status_label.setText(
             self.runtime_error or ("Ожидается ответ на уточнение" if self.pending else "Готов к вопросу")
         )
@@ -1323,6 +1529,8 @@ class CoreChatPage(QWidget):
         self.toggle_details.setIcon(
             make_icon("chevron_down" if checked else "chevron_right", 13, "#9af8e8" if checked else "#d6ebe7")
         )
+        self._relayout_bubbles()
+        QTimer.singleShot(0, self._relayout_bubbles)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
@@ -1418,6 +1626,7 @@ class CoreChatPage(QWidget):
         k_cap.setStyleSheet("color:#9ab3ae;font-size:11px;font-weight:600;border:none;background:transparent;")
         btn_copy = QPushButton("Копировать ответ", core_frame)
         btn_copy.setFocusPolicy(Qt.NoFocus)
+        btn_copy.setCursor(Qt.PointingHandCursor)
         btn_copy.setMinimumHeight(24)
         btn_copy.setStyleSheet("padding: 3px 9px; font-size: 11px;")
 
@@ -1478,6 +1687,7 @@ class CoreChatPage(QWidget):
         self.messages.addItem(item)
         self.messages.setItemWidget(item, bubble)
         self._size_bubble_item(item, bubble)
+        self._sync_empty_welcome()
         QTimer.singleShot(0, self._relayout_bubbles)
         if select:
             self.messages.setCurrentItem(item)
@@ -1763,8 +1973,32 @@ class LearningPage(QWidget):
         banner.setMinimumWidth(0)
         root.addWidget(banner)
 
+        # Compact 4-pill segmented filter bar ("Все" active by default — all cards visible on open!)
+        seg_row = _CompactFlowLayout(h_spacing=6, v_spacing=6)
+        self._section_filter = "all"
+        self.filter_buttons: dict[str, QPushButton] = {}
+        self._filter_group = QButtonGroup(self)
+        self._filter_group.setExclusive(True)
+        for f_key, f_label in (
+            ("all", "Все"),
+            ("scenarios", "Сценарии-макросы"),
+            ("phrases", "Личные фразы и имена"),
+            ("queue", "Очередь и экспорт"),
+        ):
+            pill = QPushButton(f_label, body)
+            pill.setObjectName("SegmentPill")
+            pill.setCheckable(True)
+            pill.setChecked(f_key == "all")
+            pill.setCursor(Qt.PointingHandCursor)
+            pill.clicked.connect(lambda _c=False, k=f_key: self.set_section_filter(k))
+            self._filter_group.addButton(pill)
+            self.filter_buttons[f_key] = pill
+            seg_row.addWidget(pill)
+        root.addLayout(seg_row)
+
         # Short names card
         alias_card, al = _card(body, spacing=8)
+        self._alias_card = alias_card
         al_cap = QLabel("КОРОТКИЕ ИМЕНА (ПРИЛОЖЕНИЯ И ДЛИТЕЛЬНОСТИ)", alias_card)
         al_cap.setObjectName("SectionCap")
         al_cap.setWordWrap(True)
@@ -1807,6 +2041,7 @@ class LearningPage(QWidget):
 
         # Personal phrases card
         ph_card, pl = _card(body, spacing=8)
+        self._ph_card = ph_card
         pl_cap = QLabel("ЛИЧНЫЕ ФРАЗЫ (2–16 РУССКИХ СЛОВ)", ph_card)
         pl_cap.setObjectName("SectionCap")
         pl_cap.setWordWrap(True)
@@ -1863,6 +2098,7 @@ class LearningPage(QWidget):
 
         # Examples queue card
         q_card, ql = _card(body, spacing=8)
+        self._q_card = q_card
         ql_cap = QLabel("ОЧЕРЕДЬ ПРИМЕРОВ ПРИВЕТСТВИЙ (НЕАКТИВНЫ ДО ПОДТВЕРЖДЕНИЯ)", q_card)
         ql_cap.setObjectName("SectionCap")
         ql_cap.setWordWrap(True)
@@ -1883,6 +2119,7 @@ class LearningPage(QWidget):
 
         # Saved bindings card
         f_card, fl = _card(body, spacing=8)
+        self._f_card = f_card
         fl_cap = QLabel("СОХРАНЁННЫЕ ПРИВЯЗКИ", f_card)
         fl_cap.setObjectName("SectionCap")
         fl_cap.setWordWrap(True)
@@ -1904,14 +2141,15 @@ class LearningPage(QWidget):
 
         # Personal voice scenarios card (macros 2-10 steps, UI 3.0, zero modal dialogs)
         sc_card, scl = _card(body, spacing=8)
+        self._sc_card = sc_card
         sc_cap = QLabel("ЛИЧНЫЕ ГОЛОСОВЫЕ СЦЕНАРИИ (МАКРОСЫ 2–10 ШАГОВ)", sc_card)
         sc_cap.setObjectName("SectionCap")
         sc_cap.setWordWrap(True)
         sc_cap.setMinimumWidth(0)
         scl.addWidget(sc_cap)
         sc_hint = QLabel(
-            "Хранятся в runtime-папке профиля (вне foundation-*) и сохраняются при обновлениях Lab. "
-            "Каждый шаг проверяется через NLU v2; опасные действия Уровня 2 всегда требуют подтверждения ASK.",
+            "Сценарии хранятся в вашем профиле и сохраняются при обновлениях. "
+            "Каждый шаг проверяется перед запуском; важные системные действия всегда требуют подтверждения.",
             sc_card,
         )
         sc_hint.setObjectName("MutedNote")
@@ -1976,6 +2214,7 @@ class LearningPage(QWidget):
 
         # Approved lessons export bridge card (.exe -> JSON)
         ex_card, exl = _card(body, spacing=8)
+        self._ex_card = ex_card
         ex_card.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         ex_cap = QLabel("МОСТ ЭКСПОРТА ОДОБРЕННЫХ УРОКОВ В JSON (ДЛЯ ДООБУЧЕНИЯ NLU V2)", ex_card)
         ex_cap.setObjectName("SectionCap")
@@ -1993,8 +2232,8 @@ class LearningPage(QWidget):
         self.export_summary_label.setStyleSheet("color:#d6f5ef;font-size:12.5px;font-weight:600;")
         exl.addWidget(self.export_summary_label)
         ex_hint = QLabel(
-            "Отзыв любой привязки кнопкой «Отозвать и удалить» в 1 клик немедленно исключает её из экспорта "
-            "и помечает ID в revoked_ids. Пути ФС, имя пользователя, история чата, напоминания, логи и "
+            "Отзыв любой привязки кнопкой «Отозвать и удалить» сразу исключает её из экспорта "
+            "и фиксирует отмену. Личные пути, имя пользователя, история чата, напоминания, журналы и "
             "неразобранная очередь примеров не экспортируются.",
             ex_card,
         )
@@ -2035,6 +2274,22 @@ class LearningPage(QWidget):
         self.btn_delete_scenario.clicked.connect(self.delete_selected_scenario)
         self.btn_export_lessons.clicked.connect(self.export_approved_lessons)
         self.btn_open_exports_dir.clicked.connect(self.open_exports_folder)
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
+
+    def set_section_filter(self, key: str) -> None:
+        want = key if key in self.filter_buttons else "all"
+        self._section_filter = want
+        btn = self.filter_buttons.get(want)
+        if btn is not None and not btn.isChecked():
+            btn.setChecked(True)
+        show_all = want == "all"
+        self._alias_card.setVisible(show_all or want == "phrases")
+        self._ph_card.setVisible(show_all or want == "phrases")
+        self._f_card.setVisible(show_all or want == "phrases")
+        self._sc_card.setVisible(show_all or want == "scenarios")
+        self._q_card.setVisible(show_all or want == "queue")
+        self._ex_card.setVisible(show_all or want == "queue")
 
     def _reset_meaning(self) -> None:
         self.meaning_combo.setCurrentIndex(0)
@@ -2064,6 +2319,8 @@ class LearningPage(QWidget):
 
     def fill_lesson(self, text: str) -> None:
         """Populate phrase lesson strictly WITHOUT pre-selecting meaning (voice-dialogue-media.md 33-34)."""
+        if self._section_filter not in ("all", "phrases"):
+            self.set_section_filter("phrases")
         clean = phrase_key(text) or text.strip()
         self.phrase_input.setText(clean)
         self.meaning_combo.setCurrentIndex(0)
@@ -2667,102 +2924,7 @@ class WindowsRecordingPage(QWidget):
         title.setMinimumWidth(0)
         root.addWidget(title)
 
-        # Target window & dictation card
-        w_card, wl = _card(body, spacing=8)
-        w_cap = QLabel("ЦЕЛЕВОЕ ОКНО И ДИКТОВКА", w_card)
-        w_cap.setObjectName("SectionCap")
-        w_cap.setWordWrap(True)
-        w_cap.setMinimumWidth(0)
-        wl.addWidget(w_cap)
-        wl_note = QLabel(
-            "Выберите окно для снимка, закрытия или диктовки. Выбор поля и переключение страниц "
-            "не включают микрофон и не запускают захват.",
-            w_card,
-        )
-        wl_note.setObjectName("MutedNote")
-        wl_note.setWordWrap(True)
-        wl_note.setMinimumWidth(0)
-        wl.addWidget(wl_note)
-
-        t_row = QHBoxLayout()
-        t_row.setSpacing(8)
-        self.targets_combo = _WheelSafeComboBox(w_card)
-        self.targets_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.targets_combo.setMinimumContentsLength(14)
-        self.targets_combo.setMinimumWidth(0)
-        self.btn_refresh_windows = QPushButton("Обновить окна", w_card)
-        t_row.addWidget(self.targets_combo, 1)
-        t_row.addWidget(self.btn_refresh_windows)
-        wl.addLayout(t_row)
-
-        self.fields_combo = _WheelSafeComboBox(w_card)
-        self.fields_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.fields_combo.setMinimumContentsLength(14)
-        self.fields_combo.setMinimumWidth(0)
-        self.fields_combo.addItem("Выберите поле для ввода", None)
-        wl.addWidget(self.fields_combo)
-
-        self.program_note = QLabel("Дополнительная программа не выбрана.", w_card)
-        self.program_note.setObjectName("MutedNote")
-        self.program_note.setTextFormat(Qt.PlainText)
-        self.program_note.setWordWrap(True)
-        self.program_note.setMinimumWidth(0)
-        wl.addWidget(self.program_note)
-
-        p_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
-        self.btn_pin_prog = QPushButton("Дать имя программе…", w_card)
-        self.btn_forget_prog = QPushButton("Забыть программу", w_card)
-        self.btn_dict_on = QPushButton("Включить диктовку", w_card)
-        self.btn_dict_off = QPushButton("Выключить диктовку", w_card)
-        p_row.addWidget(self.btn_pin_prog)
-        p_row.addWidget(self.btn_forget_prog)
-        p_row.addWidget(self.btn_dict_on)
-        p_row.addWidget(self.btn_dict_off)
-        wl.addLayout(p_row)
-
-        # Inline modalless program binding panel (hidden by default)
-        self.pin_panel = QFrame(w_card)
-        self.pin_panel.setObjectName("DecisionCard")
-        pin_lay = QVBoxLayout(self.pin_panel)
-        pin_lay.setContentsMargins(10, 7, 10, 7)
-        pin_lay.setSpacing(6)
-        pin_in_row = QHBoxLayout()
-        pin_in_row.setSpacing(8)
-        self.pin_name_input = QLineEdit(self.pin_panel)
-        self.pin_name_input.setMinimumWidth(0)
-        self.pin_name_input.setPlaceholderText("Одно русское слово (3–24 буквы), например «маяк»")
-        self.btn_pin_check = QPushButton("Проверить программу", self.pin_panel)
-        self.btn_pin_confirm = QPushButton("Связать до выхода", self.pin_panel)
-        self.btn_pin_confirm.setObjectName("ApproveBtn")
-        self.btn_pin_confirm.setEnabled(False)
-        self.btn_pin_cancel = QPushButton("Отмена", self.pin_panel)
-        pin_in_row.addWidget(self.pin_name_input, 1)
-        pin_in_row.addWidget(self.btn_pin_check)
-        pin_in_row.addWidget(self.btn_pin_confirm)
-        pin_in_row.addWidget(self.btn_pin_cancel)
-        self.pin_preview_label = QLabel("", self.pin_panel)
-        self.pin_preview_label.setTextFormat(Qt.PlainText)
-        self.pin_preview_label.setWordWrap(True)
-        self.pin_preview_label.setMinimumWidth(0)
-        self.pin_preview_label.setStyleSheet("color:#ffe3a8;font-size:11.5px;")
-        pin_lay.addLayout(pin_in_row)
-        pin_lay.addWidget(self.pin_preview_label)
-        self.pin_panel.hide()
-        wl.addWidget(self.pin_panel)
-
-        self.chk_screens = _ThemedCheckBox("Разрешить снимки экранов до выхода из помощника", w_card)
-        wl.addWidget(self.chk_screens)
-        s_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
-        self.btn_shot_win = QPushButton("Снимок окна", w_card)
-        self.btn_shot_main = QPushButton("Основной экран", w_card)
-        self.btn_shot_all = QPushButton("Все экраны", w_card)
-        s_row.addWidget(self.btn_shot_win)
-        s_row.addWidget(self.btn_shot_main)
-        s_row.addWidget(self.btn_shot_all)
-        wl.addLayout(s_row)
-        root.addWidget(w_card)
-
-        # Recording card (strictly isolated from general Settings — F06/R39!)
+        # 1. Recording card on TOP (strictly isolated from general Settings — F06/R39!)
         r_card, rl = _card(body, spacing=8)
         r_cap = QLabel("ЗАПИСЬ ЭКРАНА И ЗВУКА", r_card)
         r_cap.setObjectName("SectionCap")
@@ -2844,7 +3006,7 @@ class WindowsRecordingPage(QWidget):
         rl.addLayout(act_row)
         root.addWidget(r_card)
 
-        # Profile Recordings Library & Modalless Export Card
+        # 2. Profile Recordings Library & Modalless Export Card
         lib_card, ll = _card(body, spacing=8)
         lib_head = QHBoxLayout()
         lib_cap = QLabel("БИБЛИОТЕКА ЗАПИСЕЙ ПРОФИЛЯ", lib_card)
@@ -2907,6 +3069,125 @@ class WindowsRecordingPage(QWidget):
         ll.addWidget(self.export_waiting_bar)
 
         root.addWidget(lib_card)
+
+        # 3. Target window, dictation & screenshots card (manual target window selection collapsible!)
+        w_card, wl = _card(body, spacing=8)
+        w_cap = QLabel("СНИМКИ, ДИКТОВКА И ЦЕЛЕВОЕ ОКНО", w_card)
+        w_cap.setObjectName("SectionCap")
+        w_cap.setWordWrap(True)
+        w_cap.setMinimumWidth(0)
+        wl.addWidget(w_cap)
+
+        self.chk_screens = _ThemedCheckBox("Разрешить снимки экранов до выхода из помощника", w_card)
+        wl.addWidget(self.chk_screens)
+        s_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        self.btn_shot_win = QPushButton("Снимок окна", w_card)
+        self.btn_shot_main = QPushButton("Основной экран", w_card)
+        self.btn_shot_all = QPushButton("Все экраны", w_card)
+        self.btn_dict_on = QPushButton("Включить диктовку", w_card)
+        self.btn_dict_off = QPushButton("Выключить диктовку", w_card)
+        s_row.addWidget(self.btn_shot_win)
+        s_row.addWidget(self.btn_shot_main)
+        s_row.addWidget(self.btn_shot_all)
+        s_row.addWidget(self.btn_dict_on)
+        s_row.addWidget(self.btn_dict_off)
+        wl.addLayout(s_row)
+
+        self.btn_toggle_target_window = QPushButton("Ручное управление целевым окном и полем", w_card)
+        self.btn_toggle_target_window.setObjectName("QuickChip")
+        self.btn_toggle_target_window.setCheckable(True)
+        self.btn_toggle_target_window.setChecked(False)
+        self.btn_toggle_target_window.setIconSize(QSize(13, 13))
+        self.btn_toggle_target_window.setIcon(make_icon("chevron_right", 13, "#b5d1cc"))
+        wl.addWidget(self.btn_toggle_target_window, 0, Qt.AlignLeft)
+
+        self.target_window_details = QWidget(w_card)
+        twl = QVBoxLayout(self.target_window_details)
+        twl.setContentsMargins(0, 4, 0, 0)
+        twl.setSpacing(7)
+        wl_note = QLabel(
+            "Выберите окно для снимка, закрытия или диктовки. Выбор поля и переключение страниц "
+            "не включают микрофон и не запускают захват.",
+            self.target_window_details,
+        )
+        wl_note.setObjectName("MutedNote")
+        wl_note.setWordWrap(True)
+        wl_note.setMinimumWidth(0)
+        twl.addWidget(wl_note)
+
+        t_row = QHBoxLayout()
+        t_row.setSpacing(8)
+        self.targets_combo = _WheelSafeComboBox(self.target_window_details)
+        self.targets_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.targets_combo.setMinimumContentsLength(14)
+        self.targets_combo.setMinimumWidth(0)
+        self.btn_refresh_windows = QPushButton("Обновить окна", self.target_window_details)
+        t_row.addWidget(self.targets_combo, 1)
+        t_row.addWidget(self.btn_refresh_windows)
+        twl.addLayout(t_row)
+
+        self.fields_combo = _WheelSafeComboBox(self.target_window_details)
+        self.fields_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.fields_combo.setMinimumContentsLength(14)
+        self.fields_combo.setMinimumWidth(0)
+        self.fields_combo.addItem("Выберите поле для ввода", None)
+        twl.addWidget(self.fields_combo)
+
+        self.program_note = QLabel("Дополнительная программа не выбрана.", self.target_window_details)
+        self.program_note.setObjectName("MutedNote")
+        self.program_note.setTextFormat(Qt.PlainText)
+        self.program_note.setWordWrap(True)
+        self.program_note.setMinimumWidth(0)
+        twl.addWidget(self.program_note)
+
+        p_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        self.btn_pin_prog = QPushButton("Дать имя программе…", self.target_window_details)
+        self.btn_forget_prog = QPushButton("Забыть программу", self.target_window_details)
+        p_row.addWidget(self.btn_pin_prog)
+        p_row.addWidget(self.btn_forget_prog)
+        twl.addLayout(p_row)
+
+        # Inline modalless program binding panel (hidden by default)
+        self.pin_panel = QFrame(self.target_window_details)
+        self.pin_panel.setObjectName("DecisionCard")
+        pin_lay = QVBoxLayout(self.pin_panel)
+        pin_lay.setContentsMargins(10, 7, 10, 7)
+        pin_lay.setSpacing(6)
+        pin_in_row = QHBoxLayout()
+        pin_in_row.setSpacing(8)
+        self.pin_name_input = QLineEdit(self.pin_panel)
+        self.pin_name_input.setMinimumWidth(0)
+        self.pin_name_input.setPlaceholderText("Одно русское слово (3–24 буквы), например «маяк»")
+        self.btn_pin_check = QPushButton("Проверить программу", self.pin_panel)
+        self.btn_pin_confirm = QPushButton("Связать до выхода", self.pin_panel)
+        self.btn_pin_confirm.setObjectName("ApproveBtn")
+        self.btn_pin_confirm.setEnabled(False)
+        self.btn_pin_cancel = QPushButton("Отмена", self.pin_panel)
+        pin_in_row.addWidget(self.pin_name_input, 1)
+        pin_in_row.addWidget(self.btn_pin_check)
+        pin_in_row.addWidget(self.btn_pin_confirm)
+        pin_in_row.addWidget(self.btn_pin_cancel)
+        self.pin_preview_label = QLabel("", self.pin_panel)
+        self.pin_preview_label.setTextFormat(Qt.PlainText)
+        self.pin_preview_label.setWordWrap(True)
+        self.pin_preview_label.setMinimumWidth(0)
+        self.pin_preview_label.setStyleSheet("color:#ffe3a8;font-size:11.5px;")
+        pin_lay.addLayout(pin_in_row)
+        pin_lay.addWidget(self.pin_preview_label)
+        self.pin_panel.hide()
+        twl.addWidget(self.pin_panel)
+
+        self.target_window_details.hide()
+        wl.addWidget(self.target_window_details)
+
+        def _toggle_tw(checked: bool) -> None:
+            self.target_window_details.setVisible(bool(checked))
+            self.btn_toggle_target_window.setIcon(
+                make_icon("chevron_down" if checked else "chevron_right", 13, "#9af8e8" if checked else "#b5d1cc")
+            )
+
+        self.btn_toggle_target_window.toggled.connect(_toggle_tw)
+        root.addWidget(w_card)
         root.addStretch(1)
 
         # Wire events
@@ -2954,6 +3235,8 @@ class WindowsRecordingPage(QWidget):
 
         self.sync_from_options()
         self.refresh_recordings()
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
@@ -3539,6 +3822,8 @@ class Import089Wizard(QFrame):
         self.btn_import.clicked.connect(self.run_import)
         self.btn_restart_imported.clicked.connect(self.restart_into_imported)
         self.refresh_sources()
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
 
     def _set_status(self, text: str) -> None:
         self.status_label.setText(text)
@@ -3890,55 +4175,70 @@ class SettingsPage(QWidget):
         self.desktop = desktop
         self._syncing = False
         self._controls: dict[str, QWidget] = {}
+        self._sliders: dict[str, _WheelSafeSlider] = {}
         self._control_labels: dict[str, str] = {}
         self._import_manually_expanded = False
         self._import_manually_collapsed = False
         self._recycle_toggled_off = False
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 12, 16, 12)
-        root.setSpacing(8)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+
+        top_wrap = QWidget(self)
+        top_lay = QVBoxLayout(top_wrap)
+        top_lay.setContentsMargins(16, 12, 16, 8)
+        top_lay.setSpacing(8)
 
         head = QHBoxLayout()
-        title = QLabel("Настройки", self)
+        title = QLabel("Настройки", top_wrap)
         title.setObjectName("PageTitle")
-        self.dirty_badge = QLabel("Есть неприменённые изменения", self)
+        self.dirty_badge = QLabel("Есть неприменённые изменения", top_wrap)
         self.dirty_badge.setStyleSheet(
             "background:#3a2b10;color:#ffd88c;border:1px solid #8a6420;border-radius:10px;padding:2px 9px;font-size:11px;"
         )
         self.dirty_badge.hide()
-        self.btn_open_updates = QPushButton("Обновления и откат версии →", self)
+        self.btn_open_updates = QPushButton("Обновления и откат версии →", top_wrap)
         self.btn_open_updates.setToolTip("Перейти к управлению обновлениями и откатом канала Lab")
         self.btn_open_updates.clicked.connect(self.open_updates_requested)
-        self.btn_classic = QPushButton("Переключиться в прежний интерфейс", self)
+        self.btn_classic = QPushButton("Переключиться в прежний интерфейс", top_wrap)
         self.btn_classic.setToolTip(
             "Переключает окно на текущий сеанс без сохранения настроек и прав записи. "
             "Режим при запуске сохраняется кнопкой «Сохранить»."
         )
         self.btn_classic.clicked.connect(self.switch_to_classic_requested)
+        self.btn_classic.hide()
         head.addWidget(title, 1)
         head.addWidget(self.dirty_badge)
         head.addWidget(self.btn_open_updates)
         head.addWidget(self.btn_classic)
-        root.addLayout(head)
+        top_lay.addLayout(head)
 
-        scroll = QScrollArea(self)
+        scroll = QScrollArea(top_wrap)
         self.scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         scroll_body = QWidget(scroll)
+        scroll_body.setMinimumWidth(0)
+        scroll_body.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         scroll_lay = QVBoxLayout(scroll_body)
-        scroll_lay.setContentsMargins(0, 0, 4, 0)
+        scroll_lay.setContentsMargins(0, 0, 4, 4)
         scroll_lay.setSpacing(10)
 
         def _make_section_card(caption_text: str) -> tuple[QFrame, QVBoxLayout, QFormLayout]:
             card, card_lay = _card(scroll_body, spacing=8)
+            card.setMinimumWidth(0)
             cap = QLabel(caption_text, card)
             cap.setObjectName("SectionCap")
+            cap.setWordWrap(True)
+            cap.setMinimumWidth(0)
             card_lay.addWidget(cap)
             form_host = QWidget(card)
+            form_host.setMinimumWidth(0)
             form = QFormLayout(form_host)
+            form.setRowWrapPolicy(QFormLayout.WrapLongRows)
+            form.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
             form.setContentsMargins(2, 2, 2, 2)
             form.setSpacing(8)
             card_lay.addWidget(form_host)
@@ -3954,7 +4254,9 @@ class SettingsPage(QWidget):
         ) -> QComboBox:
             cb = _WheelSafeComboBox(parent_card)
             cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-            cb.setMinimumContentsLength(22)
+            cb.setMinimumContentsLength(12)
+            cb.setMinimumWidth(0)
+            cb.setMaximumWidth(440)
             for caption, val in pairs:
                 cb.addItem(caption, val)
             cb.currentIndexChanged.connect(self._mark_dirty)
@@ -3977,6 +4279,58 @@ class SettingsPage(QWidget):
             self._controls[key] = spin
             self._control_labels[key] = label_text
             form.addRow(label_text, spin)
+            return spin
+
+        def add_slider_spin(
+            parent_card: QFrame,
+            form: QFormLayout,
+            key: str,
+            label_text: str,
+            lo: int,
+            hi: int,
+            *,
+            suffix: str = " %",
+        ) -> QSpinBox:
+            row_w = QWidget(parent_card)
+            row_lay = QHBoxLayout(row_w)
+            row_lay.setContentsMargins(0, 0, 0, 0)
+            row_lay.setSpacing(10)
+            slider = _WheelSafeSlider(Qt.Horizontal, row_w)
+            slider.setRange(lo, hi)
+            slider.setMinimumWidth(140)
+            slider.setMaximumWidth(280)
+            spin = _WheelSafeSpinBox(row_w)
+            spin.setRange(lo, hi)
+            spin.setSuffix(suffix)
+            spin.setFixedWidth(88)
+
+            def _on_slider(val: int, sp_ref=spin) -> None:
+                if sp_ref.value() != val:
+                    sp_ref.blockSignals(True)
+                    try:
+                        sp_ref.setValue(val)
+                    finally:
+                        sp_ref.blockSignals(False)
+                self._mark_dirty()
+
+            def _on_spin(val: int, sl_ref=slider) -> None:
+                if sl_ref.value() != val:
+                    sl_ref.blockSignals(True)
+                    try:
+                        sl_ref.setValue(val)
+                    finally:
+                        sl_ref.blockSignals(False)
+                self._mark_dirty()
+
+            slider.valueChanged.connect(_on_slider)
+            spin.valueChanged.connect(_on_spin)
+            row_lay.addWidget(slider, 1)
+            row_lay.addWidget(spin)
+            row_lay.addStretch(1)
+            self._controls[key] = spin
+            self._sliders[key] = slider
+            self._control_labels[key] = label_text
+            form.addRow(label_text, row_w)
             return spin
 
         def add_check(parent_card: QFrame, form: QFormLayout, key: str, text: str) -> QCheckBox:
@@ -4045,12 +4399,14 @@ class SettingsPage(QWidget):
             ],
             "Плеер для музыки",
         )
-        add_spin(c1_card, form_voice, "gain", "Громкость речи, %", 0, 100)
-        add_spin(c1_card, form_voice, "speed", "Темп, %", 70, 150)
+        add_slider_spin(c1_card, form_voice, "gain", "Громкость речи, %", 0, 100, suffix=" %")
+        add_slider_spin(c1_card, form_voice, "speed", "Темп, %", 70, 150, suffix=" %")
 
         self.microphones = _WheelSafeComboBox(c1_card)
         self.microphones.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.microphones.setMinimumContentsLength(22)
+        self.microphones.setMinimumContentsLength(12)
+        self.microphones.setMinimumWidth(0)
+        self.microphones.setMaximumWidth(440)
         self.microphones.currentIndexChanged.connect(self._mark_dirty)
         self._controls["device"] = self.microphones
         self._control_labels["device"] = "Микрофон"
@@ -4131,13 +4487,14 @@ class SettingsPage(QWidget):
 
         # Card 2: Интерфейс и компактная сфера
         c2_card, _c2_lay, form_ui = _make_section_card("ИНТЕРФЕЙС И КОМПАКТНАЯ СФЕРА")
-        add_combo(
+        ui_mode_cb = add_combo(
             c2_card,
             form_ui,
             "ui_mode",
             [("Новый интерфейс (3.2)", "modern"), ("Прежний интерфейс", "classic")],
             "Интерфейс при запуске",
         )
+        form_ui.setRowVisible(ui_mode_cb, False)
         add_combo(
             c2_card,
             form_ui,
@@ -4196,7 +4553,9 @@ class SettingsPage(QWidget):
         for key, label_text in zip(audio_output.OPTIONS, ("Наушники", "Колонки")):
             cb = _WheelSafeComboBox(c3_card)
             cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-            cb.setMinimumContentsLength(22)
+            cb.setMinimumContentsLength(12)
+            cb.setMinimumWidth(0)
+            cb.setMaximumWidth(440)
             cb.currentIndexChanged.connect(self._mark_dirty)
             self._controls[key] = cb
             self._control_labels[key] = label_text
@@ -4277,26 +4636,34 @@ class SettingsPage(QWidget):
 
         scroll_lay.addStretch(1)
         scroll.setWidget(scroll_body)
-        root.addWidget(scroll, 1)
+        top_lay.addWidget(scroll, 1)
+        root.addWidget(top_wrap, 1)
 
-        self.settings_feedback = QLabel("", self)
+        self.save_bar = QFrame(self)
+        self.save_bar.setObjectName("SettingsSaveBar")
+        sb_lay = QVBoxLayout(self.save_bar)
+        sb_lay.setContentsMargins(16, 8, 16, 10)
+        sb_lay.setSpacing(6)
+
+        self.settings_feedback = QLabel("", self.save_bar)
         self.settings_feedback.setTextFormat(Qt.PlainText)
         self.settings_feedback.setWordWrap(True)
         self.settings_feedback.setStyleSheet("color:#8df5e5;font-size:12px;")
         self.settings_feedback.hide()
-        root.addWidget(self.settings_feedback)
+        sb_lay.addWidget(self.settings_feedback)
 
         bottom = QHBoxLayout()
-        self.btn_preview_voice = QPushButton("Проверить голос", self)
-        self.btn_reset_changes = QPushButton("Сбросить изменения", self)
+        self.btn_preview_voice = QPushButton("Проверить голос", self.save_bar)
+        self.btn_reset_changes = QPushButton("Сбросить изменения", self.save_bar)
         self.btn_reset_changes.setEnabled(False)
-        self.btn_save = QPushButton("Сохранить", self)
+        self.btn_save = QPushButton("Сохранить", self.save_bar)
         self.btn_save.setObjectName("PrimaryBtn")
         bottom.addWidget(self.btn_preview_voice)
         bottom.addStretch(1)
         bottom.addWidget(self.btn_reset_changes)
         bottom.addWidget(self.btn_save)
-        root.addLayout(bottom)
+        sb_lay.addLayout(bottom)
+        root.addWidget(self.save_bar)
 
         self.btn_preview_voice.clicked.connect(self._preview_voice)
         self.btn_reset_changes.clicked.connect(self.reset_unsaved_changes)
@@ -4304,6 +4671,8 @@ class SettingsPage(QWidget):
         self.enumerate_inputs()
         self.enumerate_outputs()
         self.sync_from_options()
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
 
     def _is_089_imported(self) -> bool:
         if bool(self.desktop.options.get("imported_089", False)):
@@ -4632,6 +5001,13 @@ class SettingsPage(QWidget):
                     w.setChecked(bool(val))
                 elif isinstance(w, QSpinBox) and val is not None:
                     w.setValue(int(val))
+                    sl = self._sliders.get(key)
+                    if sl is not None:
+                        sl.blockSignals(True)
+                        try:
+                            sl.setValue(int(val))
+                        finally:
+                            sl.blockSignals(False)
                 elif isinstance(w, QComboBox):
                     idx = w.findData(val)
                     if idx >= 0:
@@ -5146,6 +5522,8 @@ class LabUpdatePanel(QFrame):
         self.btn_reset_endpoint.clicked.connect(self.reset_endpoint)
         self.endpoint_edit.returnPressed.connect(self.save_endpoint)
         self.refresh_context()
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
 
     @property
     def job(self) -> threading.Thread | None:
@@ -5756,9 +6134,7 @@ class DiagnosticsPage(QWidget):
         ml.addWidget(self.version_label)
         root.addWidget(meta_card)
 
-        self.update_panel = LabUpdatePanel(desktop, body)
-        root.addWidget(self.update_panel)
-
+        # Compact health summary card + expandable raw core dump spoiler
         h_card, hl = _card(body, spacing=8)
         hl_cap = QLabel("СОСТОЯНИЕ ПРОФИЛЯ, ЖУРНАЛОВ И ОПЕРАЦИЙ", h_card)
         hl_cap.setObjectName("SectionCap")
@@ -5769,19 +6145,37 @@ class DiagnosticsPage(QWidget):
         self.health_note.setTextFormat(Qt.PlainText)
         self.health_note.setWordWrap(True)
         self.health_note.setMinimumWidth(0)
+        h_act = _CompactFlowLayout(h_spacing=8, v_spacing=6)
         self.btn_clear_uncertain = QPushButton("Очистить уведомления", h_card)
         self.btn_clear_uncertain.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         self.btn_clear_uncertain.hide()
+        self.btn_toggle_health_dump = QPushButton("Подробный технический отчёт ядра", h_card)
+        self.btn_toggle_health_dump.setObjectName("QuickChip")
+        self.btn_toggle_health_dump.setCheckable(True)
+        self.btn_toggle_health_dump.setChecked(False)
+        self.btn_toggle_health_dump.setIconSize(QSize(13, 13))
+        self.btn_toggle_health_dump.setIcon(make_icon("chevron_right", 13, "#b5d1cc"))
+        h_act.addWidget(self.btn_toggle_health_dump)
+        h_act.addWidget(self.btn_clear_uncertain)
         self.health_view = QPlainTextEdit(h_card)
         self.health_view.setReadOnly(True)
         self.health_view.setMinimumHeight(140)
+        self.health_view.hide()
+
+        def _toggle_health_dump(checked: bool) -> None:
+            self.health_view.setVisible(bool(checked))
+            self.btn_toggle_health_dump.setIcon(
+                make_icon("chevron_down" if checked else "chevron_right", 13, "#9af8e8" if checked else "#b5d1cc")
+            )
+
+        self.btn_toggle_health_dump.toggled.connect(_toggle_health_dump)
         hl.addWidget(hl_cap)
         hl.addWidget(self.health_note)
-        hl.addWidget(self.btn_clear_uncertain)
-        hl.addWidget(self.health_view, 1)
-        root.addWidget(h_card, 1)
+        hl.addLayout(h_act)
+        hl.addWidget(self.health_view)
+        root.addWidget(h_card)
 
-        # Live Flight Recorder trace card (speech / NLU / queue / execution / TTS)
+        # Live Flight Recorder trace card elevated right under compact health summary
         trace_card, tl = _card(body, spacing=8)
         tl_cap = QLabel("ЖИВОЙ ЖУРНАЛ РЕЧИ, КОМАНД И ОЗВУЧКИ", trace_card)
         tl_cap.setObjectName("SectionCap")
@@ -5883,6 +6277,9 @@ class DiagnosticsPage(QWidget):
         self.btn_trace_open.clicked.connect(self.open_trace_log_file)
         self.btn_trace_clear.clicked.connect(self.clear_trace_log)
 
+        self.update_panel = LabUpdatePanel(desktop, body)
+        root.addWidget(self.update_panel)
+
         # Compact reserve card for debug fallback to Classic UI
         reserve_card, rl = _card(body, spacing=8)
         rl_cap = QLabel("РЕЗЕРВНЫЙ ИНТЕРФЕЙС ОТЛАДКИ", reserve_card)
@@ -5910,6 +6307,8 @@ class DiagnosticsPage(QWidget):
         self.review_confirm_chk.toggled.connect(self._on_review_chk_toggled)
         self.btn_close_dispute.clicked.connect(self._confirm_close_dispute)
         self.btn_cancel_dispute.clicked.connect(self._cancel_dispute_review)
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
 
     def _on_review_chk_toggled(self, checked: bool) -> None:
         if self._review_mode == "queue":
@@ -6402,13 +6801,18 @@ class TunnelsPage(QWidget):
         prof_row.setSpacing(6)
         self.profile_combo = _WheelSafeComboBox(c1)
         self.profile_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.profile_combo.setMinimumContentsLength(16)
+        self.profile_combo.setMinimumContentsLength(12)
+        self.profile_combo.setMaximumWidth(440)
+        prof_row.addWidget(self.profile_combo, 1)
+        prof_row.addStretch(1)
+        c1l.addLayout(prof_row)
+
+        prof_btns = _CompactFlowLayout(h_spacing=6, v_spacing=6)
         self.btn_import_toggle = QPushButton("Импортировать profiles.json", c1)
         self.btn_edit_profile_toggle = QPushButton("Добавить / изменить", c1)
-        prof_row.addWidget(self.profile_combo, 1)
-        prof_row.addWidget(self.btn_import_toggle)
-        prof_row.addWidget(self.btn_edit_profile_toggle)
-        c1l.addLayout(prof_row)
+        prof_btns.addWidget(self.btn_import_toggle)
+        prof_btns.addWidget(self.btn_edit_profile_toggle)
+        c1l.addLayout(prof_btns)
 
         # Collapsible inline import panel (0 QFileDialog!)
         self.import_panel = QFrame(c1)
@@ -6500,8 +6904,7 @@ class TunnelsPage(QWidget):
         c2_cap.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         c2l.addWidget(c2_cap)
 
-        act_row1 = QHBoxLayout()
-        act_row1.setSpacing(6)
+        act_row1 = _CompactFlowLayout(h_spacing=6, v_spacing=6)
         self.btn_refresh_status = QPushButton("Обновить статус", c2)
         self.btn_start_tunnel = QPushButton("Включить туннель", c2)
         self.btn_start_tunnel.setObjectName("PrimaryBtn")
@@ -6510,18 +6913,15 @@ class TunnelsPage(QWidget):
         act_row1.addWidget(self.btn_refresh_status)
         act_row1.addWidget(self.btn_start_tunnel)
         act_row1.addWidget(self.btn_stop_tunnel)
-        act_row1.addStretch(1)
         c2l.addLayout(act_row1)
 
-        act_row2 = QHBoxLayout()
-        act_row2.setSpacing(6)
+        act_row2 = _CompactFlowLayout(h_spacing=6, v_spacing=6)
         self.btn_copy_all_urls = QPushButton("Копировать все URL", c2)
         self.btn_public_acl = QPushButton("Открыть Public доступ…", c2)
         self.btn_toggle_logs = QPushButton("Журнал (20 строк)", c2)
         act_row2.addWidget(self.btn_copy_all_urls)
         act_row2.addWidget(self.btn_public_acl)
         act_row2.addWidget(self.btn_toggle_logs)
-        act_row2.addStretch(1)
         c2l.addLayout(act_row2)
 
         # Inline Public ACL confirmation warning bar (0 QMessageBox!)
@@ -6622,6 +7022,8 @@ class TunnelsPage(QWidget):
         self.btn_cancel_op.clicked.connect(self.cancel_active_operation)
 
         self.refresh(auto_import=False)
+        install_ru_context_menu_tree(self)
+        apply_pointing_hand_cursors(self)
 
     def _profile_path(self) -> Path | None:
         if self.desktop.host.closed:

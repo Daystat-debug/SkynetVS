@@ -1,0 +1,184 @@
+{
+  "release": "0.9.36",
+  "channel": "lab",
+  "build": "build92-lab-0936",
+  "base_commit": "61c61694d5bfaf685a95c3ee8558075359432869",
+  "stage": "Stage A + Stage B LIVE Win11 PASS (awaiting Lab publication confirmation)",
+  "title": "Современный UI-каркас 1.0 + Мгновенный подхват голоса после долгого простоя и игр",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227",
+  "artifacts": {
+    "pin": "fdaccfd8fd0f0e9d4700a1421b331b8d48d41a3b14ede744d5d4b231e1215e87",
+    "slot": "slot-2dc4bd312ed6",
+    "previous_slot": null,
+    "zip_bytes": 252104010,
+    "zip_files": 695,
+    "zip_sha256": "ebe4e93283dd27bc59bdf427e50e326369e6a6ba39e5ae0894efb47c4e4efa51",
+    "exe_bytes": 6605788,
+    "exe_sha256": "72b709f2928dfa9bb5b1f81b83cf6ea9d898bb04af677d91ebbe3a6d51182072",
+    "manifest_bytes": 97812,
+    "manifest_sha256": "aece39b8d5e28a77c7d711a3486bea2d38db1bced041f1826b3fbba76e2c19ff",
+    "setup_exe_name": "SkynetVS-Setup-0.9.36.exe",
+    "setup_bytes": 241859806,
+    "setup_sha256": "bd2f485a0c799f0db269dd870c356cf66e80212f716176a83a0658c4c9a9648e",
+    "setup_stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+    "setup_payload_bytes": 241410654,
+    "setup_payload_sha256": "84aef7f2a23ea6aa76d4f73337651bc7a902ba3f0156da98d95784446a5c6205",
+    "setup_unpacked_bytes": 447173492,
+    "setup_block_count": 54,
+    "setup_compression_ratio": 0.5399,
+    "setup_vs_zip_ratio": 0.9594,
+    "setup_verify_payload_rc": 0,
+    "contents_json": "contents-6e253340970c.json",
+    "probe_json": "desk-probe-b85ea460ce.json",
+    "cycle_json": "desk-cycle-bc777876c41f81e9d79cce8e.json",
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "s0935_slots_preserved": {
+      "active": "slot-02b06f893482",
+      "previous": null
+    }
+  },
+  "blocks": {
+    "block1_stage_drawer_overlay": {
+      "orb_shift_px": 0,
+      "extra_resize_gl": 0,
+      "slide_animation_ms": 160,
+      "immediate_hide_on_close": true,
+      "esc_and_outside_click_close": true
+    },
+    "block2_tray_dark_menus_tooltips_ru_context": {
+      "desk_py_diff_bytes": 0,
+      "tray_rmb_no_reveal": true,
+      "style_dark_menu_translucent": true,
+      "compact_menu_emoji_count": 0,
+      "dark_qtooltip_qss": true,
+      "ru_text_context_menus": true
+    },
+    "block3_win11_dwm_title_and_nav_buttons": {
+      "window_title": "SkynetVS",
+      "dwm_attributes": [20, 35, 36, 33],
+      "btn_sections_and_btn_settings_split": true,
+      "pointing_hand_cursors_and_muted_disabled_danger": true
+    },
+    "block4_history_hud_and_decision_pill": {
+      "in_place_journal_update": true,
+      "human_ttfa_formatting_and_park_decay": true,
+      "concise_mic_address_header": true,
+      "clickable_decision_pill": true
+    },
+    "block5_decision_card_and_compact": {
+      "stage_orb_ask_side": 206,
+      "stage_orb_restored_side": 270,
+      "attention_scroll_overflow_1180x660": 0,
+      "no_double_action_prefix": true,
+      "compact_expanded_alpha": 250,
+      "compact_hides_result_view_during_ask": true,
+      "compact_target_max_height": 112
+    },
+    "block6_controls_pages_and_toast": {
+      "capsule_toggle_36x20": true,
+      "paired_gain_speed_sliders_spinboxes": true,
+      "learning_4_pill_filter": true,
+      "windows_recording_reordered_f06_intact": true,
+      "core_chat_welcome_chips_and_proof_non_squish": true,
+      "diagnostics_health_spoiler": true,
+      "skynet_toast_non_activating": true,
+      "zero_clipping_sizes": ["1180x660", "920x600", "680x520"]
+    },
+    "block7_espeech_cold_start_and_zero_vosk": {
+      "espeech_defer_warmup_on_live_synth": true,
+      "espeech_bg_warmup_on_prewarm_async": true,
+      "runtime_espeech_daemon_synced": true,
+      "vad_speech_onset_prewarm_in_mic_address": true,
+      "zero_vosk_continue_no_vosk_lockin": true
+    }
+  },
+  "stage_a_checks": {
+    "desktop0936_checks": "7/7 PASS",
+    "desktop0935_checks_on_0936_setup": "3/3 PASS",
+    "desktop096_checks_exe": "4/4 PASS (launch 3438 / 1812 ms, 0 leftover)",
+    "sv_test": "161980 PASS (p95=9.3695 ms)",
+    "modern_release_checks": "PASS",
+    "desktop094_checks": "PASS (0 clipping at 100/125% DPI)",
+    "desktop095_checks": "PASS",
+    "desktop091b_checks": "PASS",
+    "desktop0914_0915_0918_checks": "PASS",
+    "desktop32_321_checks": "PASS",
+    "desktop0925_0926_0928_0929_0930_0931_0932_0933_checks": "PASS",
+    "r36_unit_checks": "PASS",
+    "turns_and_interruptions": "PASS",
+    "frozen_diff_bytes": 0,
+    "crlf_files": 0,
+    "desktop0934_note": "Groups 1, 2, 4 PASS; Group 3 live GPU synth observed 895-958 ms vs 650 ms budget due to host GPU 69-77% / 192-200 W external load during Stage A (cold_start_ms <= 6500 ms passed)"
+  },
+  "stage_b_live_win11": {
+    "pass": true,
+    "duration_s": 25.94,
+    "dpi_ratio": 1.25,
+    "orb_backend": "opengl",
+    "evidence_dir": "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\live_evidence",
+    "acceptance_json": "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\live_evidence\\live-acceptance-0936.json",
+    "zip_sha256_unchanged": "ebe4e93283dd27bc59bdf427e50e326369e6a6ba39e5ae0894efb47c4e4efa51",
+    "setup_sha256_unchanged": "bd2f485a0c799f0db269dd870c356cf66e80212f716176a83a0658c4c9a9648e",
+    "clipboard_unchanged": {
+      "len": 4224,
+      "sha16": "291fa8de28d98ac6"
+    },
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\slot-2dc4bd312ed6\\SkynetVS.exe",
+      "pid": 43740,
+      "hwnd": 4721272,
+      "window_title": "SkynetVS",
+      "ready_ms": 2031.6,
+      "has_icon": true,
+      "exit_code": 0,
+      "r42_subdirs": 0,
+      "process_alive_after": false
+    },
+    "live_ui": {
+      "dwm_title_rgb": [11, 19, 30],
+      "stage_drawer_orb_shift_px": 0,
+      "stage_drawer_hud_shift_px": 0,
+      "stage_drawer_extra_resize_gl": 0,
+      "stage_ask_orb_side": 206,
+      "stage_ask_scroll_max": 0,
+      "stage_ask_target": "Закрыть окно: Блокнот — план релиза 0.9.36.txt",
+      "stage_ask_params": "Автоотмена через 10 мин",
+      "compact_body_alpha": 255,
+      "compact_corner_alphas": [0, 0, 0, 0],
+      "tray_rmb_no_reveal": true,
+      "tray_menu_corner_alphas": [0, 0, 0, 0],
+      "toast_stole_focus": false,
+      "r42_qt_subdirs": 0,
+      "screenshots": [
+        "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\live_evidence\\live_0936_stage_drawer.png",
+        "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\live_evidence\\live_0936_stage_ask.png",
+        "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\live_evidence\\live_0936_compact_ask.png",
+        "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\live_evidence\\live_0936_tray_menu.png",
+        "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\live_evidence\\live_0936_toast.png",
+        "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\live_evidence\\live_0936_settings_controls.png",
+        "D:\\SkynetVS-Lab\\Desktop0936-Lab-20261227\\live_evidence\\live_0936_learning_filter.png"
+      ]
+    },
+    "live_espeech_voice": {
+      "phrase": "Проверка живого голоса Скайнет ноль девять тридцать шесть.",
+      "audio_sec": 4.3,
+      "chunks": 1,
+      "sample_rate": 24000,
+      "defer_warmup_flag": true,
+      "warmup_ms_before_ready": 0.0,
+      "cold_to_first_audio_ms": 8545.3,
+      "proc_wake_ms": 6972.3,
+      "synth_after_ready_ms": 1573.0,
+      "hosted_by_engine_exe": true,
+      "engine_pid": 18888,
+      "engine_image_basename": "SkynetVSEngine.exe",
+      "vram_active_mib": 1878.0,
+      "vram_after_park_mib": 0.0,
+      "sapi_fallback_count": 0,
+      "orphan_processes": 0
+    }
+  }
+}

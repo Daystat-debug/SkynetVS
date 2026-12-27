@@ -7,9 +7,82 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import StrEnum
+import re
 import time
 
 from skynet.indication import Core, Mic, VoiceState
+
+_ACTION_VERB_PREFIXES: tuple[str, ...] = (
+    "закрыть",
+    "открыть",
+    "сохранить",
+    "отменить",
+    "заменить",
+    "удалить",
+    "очистить",
+    "передать",
+    "запомнить",
+    "перенести",
+    "начать",
+    "заблокировать",
+    "завершить",
+    "перезапустить",
+)
+_PENDING_JOURNAL_STATUSES: frozenset[str] = frozenset(
+    {
+        "Ожидание ответа",
+        "Проверка обновлений",
+        "Скачивание",
+    }
+)
+_RAW_SECONDS_RE = re.compile(r"(?<!\d)(\d{2,6})\s*с(?![А-Яа-яЁёA-Za-z0-9_])")
+
+
+def format_human_duration_ru(seconds: int | float) -> str:
+    """Format seconds into concise Russian duration ('10 мин', '4 мин 30 с', '45 с')."""
+    sec = max(0, int(round(float(seconds))))
+    if sec < 60:
+        return f"{sec} с"
+    mins, rem_s = divmod(sec, 60)
+    hrs, rem_m = divmod(mins, 60)
+    parts: list[str] = []
+    if hrs > 0:
+        parts.append(f"{hrs} ч")
+    if rem_m > 0:
+        parts.append(f"{rem_m} мин")
+    if rem_s > 0:
+        parts.append(f"{rem_s} с")
+    return " ".join(parts) if parts else "0 с"
+
+
+def humanize_seconds_text(text: str) -> str:
+    """Replace raw large second counts (>= 60 с, e.g. '600 с') with human Russian durations."""
+    raw = str(text or "")
+    if not raw or "с" not in raw:
+        return raw
+
+    def _repl(match: re.Match[str]) -> str:
+        val = int(match.group(1))
+        if val < 60:
+            return match.group(0)
+        return format_human_duration_ru(val)
+
+    return _RAW_SECONDS_RE.sub(_repl, raw)
+
+
+def format_decision_target_text(action_label: str, target_full: str) -> str:
+    """Format Host ASK target without duplicating action verb prefixes."""
+    target = humanize_seconds_text(str(target_full or "")).strip()
+    label = str(action_label or "").strip()
+    if not target:
+        return label
+    low = target.casefold()
+    if label and (low.startswith(label.casefold() + ":") or low.startswith(label.casefold() + " ")):
+        return target
+    for verb in _ACTION_VERB_PREFIXES:
+        if low.startswith(verb + " ") or low.startswith(verb + "?") or low.startswith(verb + ":"):
+            return target
+    return f"{label}: {target}" if label else target
 
 
 class BehaviorMode(StrEnum):
@@ -100,6 +173,7 @@ class StageTelemetrySnapshot:
     gpu_mode: str = "parked"  # "warm_gpu" | "parked" | "gaming_parked" | "cpu_only"
     stack_label: str = "Zero-Vosk · FP16"
     last_turn_ttfa_ms: float | None = None
+    last_turn_ttfa_age_s: float | None = None
     tunnel_label: str = ""
     pc_cpu_name: str = ""
     pc_cpu_percent: float = 0.0
@@ -207,6 +281,36 @@ class UIState:
         self.journal.insert(0, JournalEntry(stamp, command, status, tone, detail, source=src, subtitle=str(subtitle or "")))
         if len(self.journal) > 60:
             del self.journal[60:]
+
+    def update_pending_journal_or_add(
+        self,
+        command: str,
+        status: str,
+        tone: str,
+        detail: str,
+        *,
+        source: str = "text",
+        subtitle: str = "",
+    ) -> None:
+        """Update an active waiting journal[0] entry in place to avoid duplicate session rows."""
+        cmd_norm = " ".join(str(command or "").split()).casefold()
+        if self.journal:
+            top = self.journal[0]
+            top_norm = " ".join(str(top.command or "").split()).casefold()
+            if top.status in _PENDING_JOURNAL_STATUSES and top_norm == cmd_norm:
+                stamp = time.strftime("%H:%M:%S")
+                src = "voice" if source == "voice" else (top.source if not source else "text")
+                self.journal[0] = JournalEntry(
+                    stamp,
+                    command or top.command,
+                    status,
+                    tone,
+                    detail,
+                    source=src,
+                    subtitle=str(subtitle or ""),
+                )
+                return
+        self.add_journal(command, status, tone, detail, source=source, subtitle=subtitle)
 
     def card_id(self) -> str:
         if self.pending_decision and not self.pending_decision.resolved:

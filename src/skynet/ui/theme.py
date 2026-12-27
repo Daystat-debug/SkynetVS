@@ -30,8 +30,8 @@ QFrame#SectionNavBar {
     border-bottom: 1px solid rgba(136, 196, 188, 28);
 }
 QFrame#StageDrawer {
-    background-color: rgba(11, 20, 31, 244);
-    border-left: 1px solid rgba(92, 220, 200, 68);
+    background-color: rgba(10, 18, 28, 248);
+    border-left: 1.5px solid rgba(92, 220, 200, 112);
 }
 QFrame#StageInputCapsule {
     background-color: rgba(14, 24, 35, 218);
@@ -300,6 +300,29 @@ QLabel#StatusPill {
     color: #82a09c;
     font-size: 11px;
 }
+QPushButton#StatusPill {
+    background-color: rgba(8, 15, 23, 190);
+    border: 1px solid rgba(132, 188, 180, 40);
+    border-radius: 11px;
+    padding: 4px 10px;
+    min-height: 16px;
+    color: #82a09c;
+    font-size: 11px;
+}
+QPushButton#StatusPill[decisionTone="true"] {
+    background-color: rgba(240, 179, 71, 42);
+    border: 1px solid rgba(240, 179, 71, 155);
+    color: #ffe0a3;
+    font-weight: 600;
+}
+QPushButton#StatusPill[decisionTone="true"]:hover:!disabled {
+    background-color: rgba(240, 179, 71, 74);
+    border-color: #ffd070;
+    color: #ffffff;
+}
+QPushButton#StatusPill[decisionTone="true"]:pressed:!disabled {
+    background-color: rgba(212, 148, 42, 82);
+}
 QLabel#StatusPill[micTone="unknown"] {
     background-color: #5c1b15;
     border: 1px solid #f8a838;
@@ -328,8 +351,17 @@ QPushButton:hover:!disabled {
     background-color: #1f3348;
     border-color: rgba(136, 196, 188, 108);
 }
+QPushButton:pressed:!disabled {
+    background-color: #111e2c;
+    border-color: rgba(110, 228, 208, 132);
+}
 QPushButton:focus {
-    border: 2px solid #63f0d8;
+    border: 1px solid rgba(99, 240, 216, 130);
+    outline: none;
+}
+QPushButton#NavBtn:focus, QPushButton#CapsuleIconBtn:focus, QPushButton#QuickChip:focus {
+    border: 1px solid rgba(99, 240, 216, 86);
+    outline: none;
 }
 QPushButton:disabled {
     background-color: #0e1620;
@@ -345,6 +377,9 @@ QPushButton#PrimaryBtn {
 QPushButton#PrimaryBtn:hover:!disabled {
     background-color: #3ad4ba;
 }
+QPushButton#PrimaryBtn:pressed:!disabled {
+    background-color: #1c9d87;
+}
 QPushButton#PrimaryBtn:disabled {
     background-color: #132524;
     color: #5a7875;
@@ -359,6 +394,9 @@ QPushButton#ApproveBtn {
 QPushButton#ApproveBtn:hover:!disabled {
     background-color: #f0ae3c;
 }
+QPushButton#ApproveBtn:pressed:!disabled {
+    background-color: #c78620;
+}
 QPushButton#ApproveBtn:disabled {
     background-color: #241d11;
     color: #706046;
@@ -372,6 +410,14 @@ QPushButton#DangerBtn {
 }
 QPushButton#DangerBtn:hover:!disabled {
     background-color: #69212d;
+}
+QPushButton#DangerBtn:pressed:!disabled {
+    background-color: #3a1219;
+}
+QPushButton#DangerBtn:disabled {
+    background-color: #161820;
+    color: #636b73;
+    border: 1px solid rgba(136, 160, 170, 26);
 }
 QPushButton#IconBtn {
     padding: 0px;
@@ -421,6 +467,9 @@ QListWidget, QComboBox, QSpinBox {
     border-radius: 8px;
     padding: 5px 8px;
     font-size: 12px;
+}
+QComboBox {
+    padding: 5px 26px 5px 10px;
 }
 QListWidget::item {
     padding: 6px 8px;
@@ -642,31 +691,32 @@ QLabel#TimerHero {
     letter-spacing: 1px;
 }
 QFrame#ChatBubbleUser {
-    background-color: rgba(38, 184, 160, 26);
-    border: 1px solid rgba(74, 224, 202, 82);
+    background-color: rgba(34, 184, 158, 22);
+    border: 1px solid rgba(74, 224, 202, 46);
     border-radius: 10px;
 }
 QFrame#ChatBubbleCore {
-    background-color: #111c2a;
-    border: 1px solid rgba(136, 196, 188, 52);
+    background-color: #101a27;
+    border: 1px solid rgba(136, 196, 188, 34);
     border-radius: 10px;
 }
 QMenu {
-    background-color: #0e1824;
+    background-color: rgba(12, 22, 34, 248);
     color: #eaf4f2;
-    border: 1px solid rgba(126, 194, 186, 95);
+    border: 1px solid rgba(110, 224, 206, 118);
     border-radius: 10px;
-    padding: 5px 4px;
+    padding: 6px 5px;
     font-size: 12px;
 }
 QMenu::item {
     background-color: transparent;
     color: #eaf4f2;
-    padding: 6px 24px 6px 14px;
+    padding: 6px 26px 6px 12px;
+    margin: 1px 2px;
     border-radius: 6px;
 }
 QMenu::item:selected {
-    background-color: rgba(46, 198, 174, 52);
+    background-color: rgba(46, 204, 180, 78);
     color: #ffffff;
 }
 QMenu::item:disabled {
@@ -681,6 +731,61 @@ QMenu::indicator {
     width: 14px;
     height: 14px;
     margin-left: 4px;
+}
+QMenu::icon {
+    padding-left: 4px;
+}
+QToolTip {
+    background-color: #0e1926;
+    color: #eef9f7;
+    border: 1px solid rgba(92, 220, 200, 115);
+    border-radius: 7px;
+    padding: 5px 9px;
+    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-size: 11.5px;
+}
+QSlider::groove:horizontal {
+    background-color: rgba(255, 255, 255, 20);
+    height: 5px;
+    border-radius: 2.5px;
+}
+QSlider::sub-page:horizontal {
+    background-color: #26b8a0;
+    height: 5px;
+    border-radius: 2.5px;
+}
+QSlider::handle:horizontal {
+    background-color: #e8fffb;
+    border: 2px solid #26b8a0;
+    width: 14px;
+    height: 14px;
+    margin: -5px 0px;
+    border-radius: 8px;
+}
+QSlider::handle:horizontal:hover {
+    background-color: #ffffff;
+    border-color: #54ebd3;
+}
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 24px;
+    border: none;
+    background: transparent;
+}
+QComboBox::down-arrow {
+    image: none;
+    width: 0px;
+    height: 0px;
+}
+QFrame#SettingsSaveBar {
+    background-color: rgba(10, 18, 28, 240);
+    border-top: 1px solid rgba(92, 220, 200, 62);
+}
+QFrame#SkynetToastFrame {
+    background-color: rgba(11, 21, 33, 248);
+    border: 1px solid rgba(92, 220, 200, 122);
+    border-radius: 12px;
 }
 
 /* Desktop 0.9.26–0.9.28: Core Stage 2x2 Telemetry HUD Cards, Compact Pill, Help Drawer */
@@ -822,4 +927,159 @@ QPushButton#HelpExampleBtn:hover:!disabled {
     border-color: rgba(74, 224, 202, 118);
     color: #ffffff;
 }
+QPushButton#SegmentPill {
+    background-color: rgba(14, 25, 37, 190);
+    color: #9cb8b3;
+    border: 1px solid rgba(136, 196, 188, 44);
+    border-radius: 12px;
+    padding: 4px 11px;
+    font-size: 11.5px;
+    font-weight: 500;
+}
+QPushButton#SegmentPill:hover:!disabled {
+    background-color: rgba(24, 42, 58, 225);
+    border-color: rgba(92, 220, 200, 108);
+    color: #eaf7f5;
+}
+QPushButton#SegmentPill:checked, QPushButton#SegmentPill[active="true"] {
+    background-color: rgba(38, 184, 160, 52);
+    border: 1px solid #4ae0ca;
+    color: #a8fff0;
+    font-weight: 600;
+}
 """
+
+
+def style_dark_menu(menu):
+    """Apply frameless translucent dark-glass styling to QMenu and all nested submenus (zero 4 black corners)."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QMenu
+
+    targets = [menu, *menu.findChildren(QMenu)]
+    for m in targets:
+        m.setWindowFlags(Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
+        m.setAttribute(Qt.WA_TranslucentBackground, True)
+        m.setStyleSheet(DESKTOP_QSS)
+    return menu
+
+
+def build_ru_text_context_menu(edit):
+    """Build a dark-styled Russian context menu for QLineEdit / QPlainTextEdit."""
+    from PySide6.QtWidgets import QApplication, QLineEdit, QMenu, QPlainTextEdit
+
+    menu = QMenu(edit)
+    ro = bool(edit.isReadOnly())
+    if isinstance(edit, QLineEdit):
+        has_sel = bool(edit.hasSelectedText())
+        has_txt = bool(edit.text())
+        can_undo = bool(edit.isUndoAvailable())
+        can_redo = bool(edit.isRedoAvailable())
+    elif isinstance(edit, QPlainTextEdit):
+        has_sel = bool(edit.textCursor().hasSelection())
+        has_txt = bool(edit.toPlainText())
+        doc = edit.document()
+        can_undo = bool(doc.isUndoAvailable()) if doc is not None else False
+        can_redo = bool(doc.isRedoAvailable()) if doc is not None else False
+    else:
+        has_sel = False
+        has_txt = False
+        can_undo = False
+        can_redo = False
+
+    if ro:
+        act_copy = menu.addAction("Копировать")
+        act_copy.setEnabled(has_sel)
+        act_copy.triggered.connect(edit.copy)
+        act_all = menu.addAction("Выделить всё")
+        act_all.setEnabled(has_txt)
+        act_all.triggered.connect(edit.selectAll)
+        return style_dark_menu(menu)
+
+    act_undo = menu.addAction("Отменить")
+    act_undo.setEnabled(can_undo)
+    act_undo.triggered.connect(edit.undo)
+
+    act_redo = menu.addAction("Повторить")
+    act_redo.setEnabled(can_redo)
+    act_redo.triggered.connect(edit.redo)
+
+    menu.addSeparator()
+
+    act_cut = menu.addAction("Вырезать")
+    act_cut.setEnabled(has_sel)
+    act_cut.triggered.connect(edit.cut)
+
+    act_copy = menu.addAction("Копировать")
+    act_copy.setEnabled(has_sel)
+    act_copy.triggered.connect(edit.copy)
+
+    cb = QApplication.clipboard()
+    has_clip = bool(cb is not None and cb.text())
+    act_paste = menu.addAction("Вставить")
+    act_paste.setEnabled(has_clip)
+    act_paste.triggered.connect(edit.paste)
+
+    menu.addSeparator()
+
+    act_all = menu.addAction("Выделить всё")
+    act_all.setEnabled(has_txt)
+    act_all.triggered.connect(edit.selectAll)
+
+    act_clear = menu.addAction("Очистить")
+    act_clear.setEnabled(has_txt)
+
+    def _clear_edit() -> None:
+        if isinstance(edit, QLineEdit):
+            if edit.text():
+                edit.selectAll()
+                edit.backspace()
+        else:
+            edit.clear()
+
+    act_clear.triggered.connect(_clear_edit)
+    return style_dark_menu(menu)
+
+
+def install_ru_context_menu(edit) -> None:
+    """Attach the dark Russian context menu to a single QLineEdit or QPlainTextEdit (idempotent)."""
+    from PySide6.QtCore import Qt
+
+    if edit is None or bool(edit.property("_sv_ru_ctx_installed")):
+        return
+    edit.setProperty("_sv_ru_ctx_installed", True)
+    edit.setContextMenuPolicy(Qt.CustomContextMenu)
+
+    def _on_ctx(pos, target=edit) -> None:
+        menu = build_ru_text_context_menu(target)
+        try:
+            menu.exec(target.mapToGlobal(pos))
+        finally:
+            menu.deleteLater()
+
+    edit.customContextMenuRequested.connect(_on_ctx)
+
+
+def install_ru_context_menu_tree(root) -> None:
+    """Attach the dark Russian context menu to every QLineEdit and QPlainTextEdit under root."""
+    from PySide6.QtWidgets import QLineEdit, QPlainTextEdit
+
+    if root is None:
+        return
+    if isinstance(root, (QLineEdit, QPlainTextEdit)):
+        install_ru_context_menu(root)
+    for cls in (QLineEdit, QPlainTextEdit):
+        for w in root.findChildren(cls):
+            install_ru_context_menu(w)
+
+
+def apply_pointing_hand_cursors(root) -> None:
+    """Set Qt.PointingHandCursor on all interactive buttons, checkboxes, combos, sliders, and tab bars under root."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QAbstractButton, QComboBox, QSlider, QTabBar
+
+    if root is None:
+        return
+    for cls in (QAbstractButton, QComboBox, QSlider, QTabBar):
+        for w in root.findChildren(cls):
+            w.setCursor(Qt.PointingHandCursor)
+

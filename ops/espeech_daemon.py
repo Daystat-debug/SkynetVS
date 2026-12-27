@@ -174,6 +174,16 @@ def main() -> int:
     parser.add_argument("--device", type=str, default="cuda", help="cuda or cpu")
     parser.add_argument("--nfe-step", type=int, default=None, help="Diffusion NFE steps (default from manifest or 16)")
     parser.add_argument("--start-parked", action="store_true", help="Park to CPU RAM right after load")
+    parser.add_argument(
+        "--defer-warmup",
+        action="store_true",
+        help="Skip eager warmup() and startup working-set trim before ready (for on-demand live synth)",
+    )
+    parser.add_argument(
+        "--bg-warmup",
+        action="store_true",
+        help="Emit ready right after load and run fast warmup() in worker if queue stays empty",
+    )
     args = parser.parse_args()
 
     try:
@@ -194,6 +204,8 @@ def main() -> int:
 
     t0 = time.perf_counter()
     warmup_ms = 0.0
+    defer_warmup = bool(args.defer_warmup)
+    bg_warmup = bool(args.bg_warmup) and (not defer_warmup) and (not bool(args.start_parked))
     try:
         manifest = _load_manifest(args.manifest)
         eff_nfe = int(args.nfe_step) if args.nfe_step is not None else int(manifest.get("nfe_step") or 16)
@@ -203,12 +215,13 @@ def main() -> int:
             nfe_step=eff_nfe,
             start_parked=bool(args.start_parked),
         )
-        if not args.start_parked:
+        if not args.start_parked and not defer_warmup and not bg_warmup:
             try:
                 warmup_ms = round(float(engine.warmup(fast=True)), 2)
             except TypeError:
                 warmup_ms = round(float(engine.warmup()), 2)
-        _trim_working_set()
+        if args.start_parked:
+            _trim_working_set()
     except Exception as exc:
         _emit(out_lock, {"event": "fatal", "error": f"{type(exc).__name__}: {exc}"})
         return 2
@@ -266,6 +279,23 @@ def main() -> int:
                 return
             cmd = item.get("cmd")
             req_id = str(item.get("id") or "")
+
+            if cmd == "_bg_warmup":
+                if not work_queue.empty() or stop_all.is_set():
+                    continue
+                with engine_lock:
+                    if not work_queue.empty() or stop_all.is_set() or engine.is_parked:
+                        continue
+                    try:
+                        bg_w_ms = round(float(engine.warmup(fast=True)), 2)
+                    except TypeError:
+                        bg_w_ms = round(float(engine.warmup()), 2)
+                    except Exception:
+                        bg_w_ms = 0.0
+                with state_lock:
+                    last_activity[0] = time.monotonic()
+                _emit(out_lock, {"event": "bg_warmed", "warmup_ms": bg_w_ms, "vram": engine.vram_stats()})
+                continue
 
             if cmd == "park":
                 with engine_lock:
@@ -404,9 +434,13 @@ def main() -> int:
             "nfe_step": int(engine.cfg.nfe_step),
             "load_ms": load_ms,
             "warmup_ms": warmup_ms,
+            "warmup_deferred": defer_warmup,
+            "bg_warmup": bg_warmup,
             "vram": engine.vram_stats(),
         },
     )
+    if bg_warmup and not stop_all.is_set():
+        work_queue.put({"cmd": "_bg_warmup", "id": ""})
 
     try:
         for raw_line in sys.stdin:
