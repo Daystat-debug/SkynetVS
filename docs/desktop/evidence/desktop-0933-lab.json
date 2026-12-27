@@ -3,7 +3,7 @@
   "channel": "lab",
   "build": "build89-lab-0933-a1",
   "base_commit": "2c3acad1",
-  "stage": "STAGE_B_LIVE_PASS_AWAITING_LAB_PUBLISH_APPROVAL",
+  "stage": "PUBLISHED to Lab (catalog-0.9.33-430109de5705)",
   "title": "Фирменный нативный хост SkynetVSEngine.exe (in-process python3XX.dll без Python (2) в Диспетчере задач, SHA-256 + анти-симлинк), VramGovernorV2 (мягкая парковка TTS перед Whisper GPU на Tier <= 2), Универсальный GPU HUD (NVIDIA NVML + AMD ADL2 + Intel Arc/iGPU DXGI/PDH со стабильным пулом iGPU) и Автопрофиль Tier 0..3 с Инстинктом Батареи Ноутбука",
   "stand": "D:\\SkynetVS-Lab\\Desktop0933-Lab-20261226",
   "artifacts": {
@@ -112,7 +112,7 @@
     "context_validation": "PASS"
   },
   "live_win11": {
-    "status": "STAGE_B_LIVE_PASS_AWAITING_LAB_PUBLISH_APPROVAL"
+    "status": "PASS"
   },
   "stage_b_live_windows11": {
     "pass": true,
@@ -281,6 +281,41 @@
       ],
       "owner_engine_pids_preserved": [],
       "owner_devtunnel_pids_preserved": []
+    }
+  },
+  "lab_publication": {
+    "published": true,
+    "version": "0.9.33",
+    "channel": "lab",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "active_catalog": "catalog-0.9.33-430109de5705",
+    "active_compose": "deploy\\updates-0.9.33-430109de5705\\updates.yaml",
+    "accepted_checkpoint": "5bd2b42684ced0240c40cf057bc6090ffc4012b7",
+    "manifest_sha256": "46c79e26874a0193c496a025cae8ae5acbffaf87506acbf9cfd70768bc6b5d7e",
+    "pinned_signature_verified": true,
+    "http_zip_bytes": 252047670,
+    "http_zip_sha256": "430109de57059ac78e6386b2a400786900baa65b11d5bdb7c52df74d33f63325",
+    "delta_0932_to_0933_bytes": 7124774,
+    "delta_0932_to_0933_sha256": "8054116f7f34da8f048eb8e8197e8be6a0a1ec1911f2efe32966e3d983ea58bb",
+    "delta_reused_compressed_bytes": 244934919,
+    "reconstructed_bytes": 252047670,
+    "reconstructed_sha256": "430109de57059ac78e6386b2a400786900baa65b11d5bdb7c52df74d33f63325",
+    "small_vosk_http": 200,
+    "small_vosk_sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+    "preview_http": 404,
+    "container_id": "ee5788fda7430eeced03431e5a61d6c0745a162cc4d962f933bac70c88342904",
+    "old_container_id": "6341ac0adb75431d9b1a6a36a5b6ff70e6dd3f9207d6705905de9fb5f8894b09",
+    "container_health": "healthy",
+    "recovery_version": "0.9.32",
+    "recovery_catalog": "catalog-0.9.32-e7ffb056c501",
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0933-430109de5705\\published.json",
+    "diagnostics_unchanged": true,
+    "cleanup_lab": {
+      "removed": 451,
+      "errors": 0,
+      "freed_bytes": 1770217472,
+      "free_after_bytes": 217462947840,
+      "top_level_remaining": 48
     }
   }
 }
