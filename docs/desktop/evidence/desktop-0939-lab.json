@@ -1,0 +1,212 @@
+{
+  "release": "0.9.39",
+  "channel": "lab",
+  "build": "build95-lab-0939-a1",
+  "base_commit": "f4c3e27d28b10a323eafadbf8b72e109b88dae7d",
+  "stage": "READY FOR LAB PUBLICATION (Stage A.1 + Stage B LIVE Win11 PASS)",
+  "title": "Этап 4.1 «Пробуждение Ядра: Cognitive Core v2, Самодиагностика по 4 логам и Диалог с Ядром 2.0»",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0939-Lab-20261228",
+  "artifacts": {
+    "pin": "ed5d01e9e6768dd05135494414b4a49147e6235d222e774e7a2433673b04e6aa",
+    "slot": "slot-9230e18447ad",
+    "previous_slot": "slot-5ef0e8b1e9e1",
+    "zip_bytes": 252217479,
+    "zip_files": 695,
+    "zip_gguf_count": 0,
+    "zip_sha256": "f7b9cf9ae829b5f77fd9a425564c6d2f0f1f5f4ebcd8df318723b86e7bd58cd1",
+    "exe_bytes": 6719316,
+    "exe_sha256": "14b0ac904fafd4e7f5bb119858b835ae176edc0e632afdcd7ec77e2a70832a71",
+    "manifest_bytes": 98021,
+    "manifest_sha256": "c80fee236254d0a2169ee446ab51c0343ead8028dcea178d1f6e11a8adbd840e",
+    "contents_json": "contents-e2100c099d33.json",
+    "probe_json": "desk-probe-af0d3e82d3.json",
+    "cycle_json": "desk-cycle-db4bccd2ff6bf89b8495f6e6.json",
+    "setup_exe_deferred_until_lab_publication": true,
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    }
+  },
+  "models_and_runtime": {
+    "sv_models_manifests": 9,
+    "qwen3_8b_gguf": {
+      "path": "models/vendor/qwen3-8b-gguf/Qwen3-8B-Q4_K_M.gguf",
+      "license": "Apache-2.0",
+      "bytes": 5027783488,
+      "file_sha256": "d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785",
+      "tree_sha256": "773aa0e0f986f19d861b1b613483fda00ebcf4f33c77f062f8cae9115629f486"
+    },
+    "qwen3_1_7b_gguf": {
+      "path": "models/vendor/qwen3-1.7b-gguf/Qwen3-1.7B-Q4_K_M.gguf",
+      "license": "Apache-2.0",
+      "bytes": 1282439264,
+      "file_sha256": "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5",
+      "tree_sha256": "8540b4f8535f36fdd267bcb8d2dd9b29e92e60f01012b9b151909f311813ed1f"
+    },
+    "runtime_dir": "D:\\SkynetVS-Lab\\desktop-b-runtime\\cognitive-engine-v2",
+    "host_exe": "SkynetVSEngine.exe --role core",
+    "zero_child_python_and_zero_tcp_ports": true,
+    "own_skynet_seed_slot_provider": "discover_own_skynet_seed_models (models/own/skynet-seed-*/seed_manifest.json)"
+  },
+  "blocks": {
+    "block1_cognitive_core_v2_and_hud": {
+      "cuda_8b_rtx5070ti_tok_s": 135.8,
+      "cuda_8b_cold_ttft_ms": 161.8,
+      "cuda_8b_warm_ttft_ms": 27.1,
+      "cuda_8b_vram_mib": 5914.0,
+      "cuda_8b_cancel_ms": 18.4,
+      "cuda_8b_parked_vram_mib": 0.0,
+      "cpu_1_7b_9800x3d_tok_s": 44.0,
+      "cpu_1_7b_vram_mib": 0.0,
+      "settings_llm_mode_f06_clean": true,
+      "gaming_guard_auto_park_and_cpu_fallback": true,
+      "hud_llm_vram_and_ram_telemetry": true
+    },
+    "block2_persona_a2_shield_voice_and_stage_text": {
+      "system1_priority_ms": 6.38,
+      "llm_os_mutation_privileges": 0,
+      "voice_vs_chat_prompt_profiles": true,
+      "sentence_streaming_espeech_tts": true,
+      "instant_stop_zero_trailing_sentences": true,
+      "stage_a1_worker_race_attach_retries": true,
+      "stage_a1_exact_spoken_mode_voice_only_vs_always": true,
+      "stage_a1_free_text_questions_and_self_diag_on_stage": true,
+      "llm_off_offline_bank_degradation": true
+    },
+    "block3_self_diagnosis_4_flight_recorder_logs": {
+      "module": "src/skynet/nlu/self_diag_v2.py",
+      "read_only_4_logs_r42_clean": true,
+      "dlp_max_chars": 2400,
+      "offline_and_llm_modes_verified": true
+    },
+    "block4_core_chat_2_0": {
+      "collapsible_sidebar_widths_px": [228, 192],
+      "auto_collapse_below_px": 760,
+      "live_sidebar_search": true,
+      "qpainter_hover_delegate_125dpi_delta": 40,
+      "hidden_dialogs_f05_1_to_1_sync": true,
+      "archive_089_delete_and_undo_r42_clean": true,
+      "chat_089_json_bytes_unchanged": true,
+      "stage_a1_dynamic_contour_badge": [
+        "Нейро-контур · Qwen3-8B",
+        "Эко-контур · Qwen3-1.7B",
+        "Своя сеть · Skynet-Seed",
+        "Доказательный контур"
+      ],
+      "stage_a1_opaque_dark_menu_backdrop": "QColor(11, 20, 31, 253) + QPen(QColor(110, 224, 206, 128), 1.0), corners_alpha=[0,0,0,0], interior_alpha>=250",
+      "min_height_552_chat_100_125_px": [308, 391]
+    }
+  },
+  "stage_a1_checks": {
+    "renders_125_dpi_dir": "D:\\SkynetVS-Lab\\Desktop0939-Lab-20261228\\ui_renders_125dpi",
+    "renders_125_dpi_count": 5,
+    "renders_125_dpi_visually_verified": true,
+    "desktop0939_checks": "3/3 PASS (135.8 tok/s CUDA, 44.0 tok/s CPU, 0.0 MiB park, hover Δ=40, worker_race+spoken_mode+stage_text+contour_badge+opaque_menu PASS)",
+    "desktop0938_checks": "4/4 PASS",
+    "desktop0937_checks": "5/5 PASS",
+    "desktop0936_checks": "7/7 PASS",
+    "desktop0934_checks": "4/4 PASS (ESpeech cold start 3918.0 ms)",
+    "desktop0933_checks": "3/3 PASS",
+    "desktop0929_checks": "5/5 PASS",
+    "desktop094_checks": "5/5 PASS (dpi100 + dpi125, 0 clipping)",
+    "desktop095_checks": "4/4 PASS",
+    "desktop091b_checks": "6/6 PASS (dpi100 + dpi125, 0 clipping)",
+    "desktop0911_checks": "5/5 PASS",
+    "desktop0914_checks": "4/4 PASS",
+    "desktop0915_checks": "4/4 PASS",
+    "desktop0916_checks": "6/6 PASS",
+    "desktop099_checks": "5/5 PASS",
+    "desktop321_checks": "4/4 PASS (F05 + real Core 0.53 intact)",
+    "modern_release_checks": "5/5 PASS",
+    "r36_unit_checks": "PASS",
+    "desktop096_checks_exe": "4/4 PASS (2688.0 / 1703.0 ms, 0 leftover, R42=0)",
+    "turns_py": "PASS",
+    "sv_models": "verified 9 local manifests",
+    "sv_migration": "PASS",
+    "sv_interruptions": "PASS",
+    "sv_test": "161980 PASS (p95=9.4387 ms)",
+    "frozen_diff_bytes": 0,
+    "extra_frozen_diff_bytes": 0,
+    "crlf_files": 0
+  },
+  "stage_b_live_win11": {
+    "pass": true,
+    "duration_s": 28.97,
+    "dpi_ratio": 1.25,
+    "orb_backend": "opengl",
+    "evidence_dir": "D:\\SkynetVS-Lab\\Desktop0939-Lab-20261228\\live_evidence",
+    "acceptance_json": "D:\\SkynetVS-Lab\\Desktop0939-Lab-20261228\\live_evidence\\live-acceptance-0939.json",
+    "zip_sha256_unchanged": "f7b9cf9ae829b5f77fd9a425564c6d2f0f1f5f4ebcd8df318723b86e7bd58cd1",
+    "clipboard_unchanged": {
+      "len": 4126,
+      "sha16": "83b4333f0b64f5b1"
+    },
+    "volume_unchanged": [1.0, false],
+    "leaked_processes": 0,
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0939-Lab-20261228\\slot-9230e18447ad\\SkynetVS.exe",
+      "pid": 35000,
+      "hwnd": 4066336,
+      "window_title": "SkynetVS 0.9.39",
+      "ready_ms": 2127.4,
+      "has_icon": true,
+      "dwm_title_rgb": [11, 19, 30],
+      "exit_code": 0,
+      "r42_subdirs": 0,
+      "process_alive_after": false,
+      "screenshot": "D:\\SkynetVS-Lab\\Desktop0939-Lab-20261228\\live_evidence\\live_0939_exe_stage_titlebar.png"
+    },
+    "live_ui": {
+      "hwnd": 5180466,
+      "window_title": "SkynetVS 0.9.39",
+      "contour_badge_auto": "Нейро-контур · Qwen3-8B",
+      "core_engine_pid": 37364,
+      "core_engine_image": "SkynetVSEngine.exe",
+      "hover_win11_idle_rgb": [10, 18, 28],
+      "hover_win11_hover_rgb": [21, 55, 59],
+      "hover_win11_delta": 37,
+      "menu_win11_screen_pixels": {
+        "phys_size": [395, 176],
+        "white_border_px": 0,
+        "corner_rgbs": [
+          [21, 34, 39],
+          [8, 14, 21],
+          [9, 16, 25],
+          [30, 34, 40]
+        ],
+        "interior_rgb": [11, 20, 31],
+        "border_max_g": 120
+      },
+      "archive_delete_and_restore_ok": true,
+      "chat_089_bytes_unchanged": true,
+      "r42_qt_subdirs": 0,
+      "screenshots": [
+        "D:\\SkynetVS-Lab\\Desktop0939-Lab-20261228\\live_evidence\\live_0939_chat2_sidebar_hover.png",
+        "D:\\SkynetVS-Lab\\Desktop0939-Lab-20261228\\live_evidence\\live_0939_chat2_model_menu_win11.png",
+        "D:\\SkynetVS-Lab\\Desktop0939-Lab-20261228\\live_evidence\\live_0939_chat2_self_diag_archive_undo.png"
+      ]
+    },
+    "live_voice": {
+      "question": "Скайнет, коротко в двух фразах скажи, в каком режиме сейчас работает твоё новое ядро",
+      "reply_text": "Работаю в режиме активного слушания. Готов выполнить команды.",
+      "streamed_sentences": [
+        "Работаю в режиме активного слушания.",
+        "Готов выполнить команды."
+      ],
+      "total_turn_s": 7.08,
+      "core_engine_pid": 37364,
+      "core_engine_image": "SkynetVSEngine.exe",
+      "tts_engine_pid": 14332,
+      "tts_engine_image": "SkynetVSEngine.exe",
+      "sapi_fallback_count": 0,
+      "wav_path": "D:\\SkynetVS-Lab\\Desktop0939-Lab-20261228\\live_evidence\\live_0939_cognitive_voice.wav",
+      "wav_bytes": 261836,
+      "wav_sha256": "7f4e895085056f975608902a4f5f45f0dde387a96548b41763fa939b9a2786e6",
+      "wav_sample_rate": 24000,
+      "wav_duration_s": 5.45,
+      "wav_peak_int16": 25440,
+      "nvml_after_park_pids": {},
+      "parked_vram_mib": 0.0
+    }
+  }
+}

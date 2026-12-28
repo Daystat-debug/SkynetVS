@@ -3276,9 +3276,11 @@ class ExpandedWindow(QWidget):
         core_ram = max(0.0, float(getattr(tel, "core_ram_mb", 0.0) or 0.0))
         stt_ram = max(0.0, float(getattr(tel, "stt_ram_mb", 0.0) or 0.0))
         tts_ram = max(0.0, float(getattr(tel, "tts_ram_mb", 0.0) or 0.0))
+        llm_ram = max(0.0, float(getattr(tel, "llm_ram_mb", 0.0) or 0.0))
         vram = max(0.0, float(getattr(tel, "vram_total_mb", 0.0) or 0.0))
         stt_vram = max(0.0, float(getattr(tel, "stt_vram_mb", 0.0) or 0.0))
         tts_vram = max(0.0, float(getattr(tel, "tts_vram_mb", 0.0) or 0.0))
+        llm_vram = max(0.0, float(getattr(tel, "llm_vram_mb", 0.0) or 0.0))
         gpu_mode = str(getattr(tel, "gpu_mode", "parked") or "parked")
         stack_lbl = str(getattr(tel, "stack_label", "Zero-Vosk · FP16") or "Zero-Vosk · FP16")
         ttfa = getattr(tel, "last_turn_ttfa_ms", None)
@@ -3354,14 +3356,14 @@ class ExpandedWindow(QWidget):
             self.hud_ram_bar.setValue(max(0, min(1000, int(round(pc_ram_pct * 10.0)))))
             ram_tip = (
                 f"ОЗУ ПК: {pc_ram_used_gb:.1f} из {pc_ram_total_gb:.1f} ГБ ({pc_ram_pct:.0f}%)\n"
-                f"Скайнет: {ram:.0f} МБ (Ядро: {core_ram:.0f} · Слух: {stt_ram:.0f} · Голос: {tts_ram:.0f} МБ)"
+                f"Скайнет: {ram:.0f} МБ (Ядро: {core_ram:.0f} · Слух: {stt_ram:.0f} · Голос: {tts_ram:.0f} · LLM: {llm_ram:.0f} МБ)"
             )
         else:
             self.hud_ram_value.setText(f"{ram:.0f} МБ")
             self.hud_ram_sub.setText("Скайнет")
             self.hud_ram_bar.setRange(0, 1000)
             self.hud_ram_bar.setValue(0)
-            ram_tip = f"Ядро и UI: {core_ram:.0f} МБ · Слух: {stt_ram:.0f} МБ · Голос: {tts_ram:.0f} МБ"
+            ram_tip = f"Ядро и UI: {core_ram:.0f} МБ · Слух: {stt_ram:.0f} МБ · Голос: {tts_ram:.0f} МБ · LLM: {llm_ram:.0f} МБ"
         self.hud_card_ram.setToolTip(ram_tip)
         self.hud_wing_left.setToolTip(ram_tip)
 
@@ -3469,7 +3471,7 @@ class ExpandedWindow(QWidget):
                 self.hud_vram_sub.setText(f"из {vram_total_gb} ГБ")
                 vram_tip = (
                     f"VRAM видеокарты: {gpu_vram_used_mb / 1024.0:.2f} из {gpu_vram_total_mb / 1024.0:.1f} ГБ\n"
-                    f"Скайнет — STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
+                    f"Скайнет — STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · LLM: {llm_vram:.0f} МБ · Режим: {compact_tag}"
                 )
                 self.stage_hud_compact_pill.setText(
                     f"CPU {pc_cpu:.0f}% · ОЗУ {pc_ram_used_gb:.1f}/{ram_tot_pill} ГБ · "
@@ -3481,7 +3483,7 @@ class ExpandedWindow(QWidget):
                 self.hud_vram_sub.setText(f"из {vram_total_mb_i} МБ")
                 vram_tip = (
                     f"VRAM видеокарты: {gpu_vram_used_mb:.0f} из {vram_total_mb_i} МБ\n"
-                    f"Скайнет — STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
+                    f"Скайнет — STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · LLM: {llm_vram:.0f} МБ · Режим: {compact_tag}"
                 )
                 self.stage_hud_compact_pill.setText(
                     f"CPU {pc_cpu:.0f}% · ОЗУ {pc_ram_used_gb:.1f}/{ram_tot_pill} ГБ · "
@@ -3497,7 +3499,7 @@ class ExpandedWindow(QWidget):
             else:
                 self.hud_vram_bar.setRange(0, 100)
                 self.hud_vram_bar.setValue(0)
-            vram_tip = f"STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · Режим: {compact_tag}"
+            vram_tip = f"STT: {stt_vram:.0f} МБ · TTS: {tts_vram:.0f} МБ · LLM: {llm_vram:.0f} МБ · Режим: {compact_tag}"
             self.stage_hud_compact_pill.setText(
                 f"CPU {cpu:.1f}% · ОЗУ {ram:.0f} МБ · VRAM {vram:.0f} МБ [{compact_tag}]{eco_pill_suffix}"
             )

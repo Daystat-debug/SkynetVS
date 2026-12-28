@@ -40,6 +40,8 @@ SUPPORTED_ICONS: frozenset[str] = frozenset(
         "activity",
         "minus",
         "plus",
+        "sidebar",
+        "brain",
     }
 )
 
@@ -370,6 +372,33 @@ def _draw_icon_vector(p: QPainter, kind: str, col: QColor) -> None:
         p.setPen(_pen(col, 2.0))
         p.drawLine(QPointF(6.0, 12.0), QPointF(18.0, 12.0))
         p.drawLine(QPointF(12.0, 6.0), QPointF(12.0, 18.0))
+    elif kind == "sidebar":
+        p.setPen(_pen(col, 1.75))
+        fill = QColor(col)
+        fill.setAlpha(26)
+        p.setBrush(fill)
+        p.drawRoundedRect(QRectF(3.6, 4.4, 16.8, 15.2), 2.6, 2.6)
+        p.setBrush(Qt.NoBrush)
+        p.drawLine(QPointF(9.2, 4.6), QPointF(9.2, 19.4))
+        p.setPen(_pen(col, 1.5))
+        p.drawLine(QPointF(5.5, 8.2), QPointF(7.4, 8.2))
+        p.drawLine(QPointF(5.5, 11.8), QPointF(7.4, 11.8))
+    elif kind == "brain":
+        p.setPen(_pen(col, 1.65))
+        fill = QColor(col)
+        fill.setAlpha(28)
+        p.setBrush(fill)
+        p.drawEllipse(QPointF(12.0, 12.0), 7.8, 7.8)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(_pen(col, 1.5))
+        p.drawLine(QPointF(12.0, 5.2), QPointF(12.0, 18.8))
+        p.drawArc(QRectF(5.6, 6.8, 6.4, 5.2), 40 * 16, 170 * 16)
+        p.drawArc(QRectF(12.0, 6.8, 6.4, 5.2), -30 * 16, 170 * 16)
+        p.drawArc(QRectF(6.0, 12.0, 6.0, 5.4), 150 * 16, 170 * 16)
+        p.drawArc(QRectF(12.0, 12.0, 6.0, 5.4), -140 * 16, 170 * 16)
+        p.setPen(Qt.NoPen)
+        p.setBrush(col)
+        p.drawEllipse(QPointF(12.0, 12.0), 1.6, 1.6)
     else:
         raise ValueError(f"Unsupported icon kind: {kind!r}")
 

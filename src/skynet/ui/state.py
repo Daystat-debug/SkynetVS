@@ -167,9 +167,11 @@ class StageTelemetrySnapshot:
     core_ram_mb: float = 0.0
     stt_ram_mb: float = 0.0
     tts_ram_mb: float = 0.0
+    llm_ram_mb: float = 0.0
     vram_total_mb: float = 0.0
     stt_vram_mb: float = 0.0
     tts_vram_mb: float = 0.0
+    llm_vram_mb: float = 0.0
     gpu_mode: str = "parked"  # "warm_gpu" | "parked" | "gaming_parked" | "cpu_only"
     stack_label: str = "Zero-Vosk · FP16"
     last_turn_ttfa_ms: float | None = None

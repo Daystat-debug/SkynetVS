@@ -3196,6 +3196,143 @@ class Speech:
             check(not errors,"monitor_unavailable")
         return ok
 
+    def speak_stream(self, sentence_queue, options, cancel, *, on_cancel=None) -> bool:
+        """Stream sentence-by-sentence neural TTS playback with live interruption monitor and instant cancel."""
+        self.close_dictation_session()
+        if cancel.is_set():
+            if callable(on_cancel):
+                try:
+                    on_cancel()
+                except Exception:
+                    pass
+            return False
+
+        def _drain_and_play() -> bool:
+            played_any = False
+            while True:
+                if cancel.is_set():
+                    if callable(on_cancel):
+                        try:
+                            on_cancel()
+                        except Exception:
+                            pass
+                    return False
+                try:
+                    item = sentence_queue.get(timeout=0.04)
+                except queue.Empty:
+                    continue
+                if item is None:
+                    return played_any
+                phrase = str(item or "").strip()
+                if not phrase:
+                    continue
+                ok_one = self.play(phrase, options, cancel)
+                if cancel.is_set():
+                    if callable(on_cancel):
+                        try:
+                            on_cancel()
+                        except Exception:
+                            pass
+                    return False
+                if ok_one:
+                    played_any = True
+
+        if not options.get("interrupt"):
+            return _drain_and_play()
+
+        finished = threading.Event()
+        errors: list[str] = []
+        ergo_soft_monitor = bool(options.get("edge_direct") or options.get("ergonomic_chain"))
+        reader_stop = getattr(cancel, "monitor", None)
+
+        class Stop:
+            kind = "monitor"
+            activity = getattr(cancel, "activity", None)
+            level = 0.0
+            db_fs = -60.0
+
+            @staticmethod
+            def set_level(lvl, db):
+                if Stop.is_set():
+                    lvl, db = 0.0, -60.0
+                Stop.level, Stop.db_fs = float(lvl), float(db)
+                if reader_stop is not None:
+                    reader_stop.set_level(lvl, db)
+
+            @staticmethod
+            def is_set():
+                return finished.is_set() or cancel.is_set() or bool(reader_stop and reader_stop.is_set())
+
+        def monitor():
+            stopped = False
+            try:
+                if Stop.is_set():
+                    stopped = bool(reader_stop and reader_stop.requested)
+                    return
+                binding = input_binding(options["device"])
+                with closing(blocks(None, Stop, binding[0])) as stream:
+                    signal = self.addressed(
+                        stream,
+                        Stop,
+                        lambda: binding == input_binding(options["device"]),
+                        stop_only=True,
+                    )
+                check(not Stop.is_set(), "cancelled")
+                check(signal and interruption(signal.text), "monitor_ended")
+                if not finished.is_set():
+                    cancel.set()
+                    if callable(on_cancel):
+                        try:
+                            on_cancel()
+                        except Exception:
+                            pass
+            except Exception as exc:
+                stopped = Stop.is_set() and isinstance(exc, ValueError) and str(exc) == "cancelled"
+                if not stopped:
+                    raw_reason = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+                    reason = (
+                        raw_reason
+                        if raw_reason in ("input_stalled", "input_overrun", "stale_audio", "changed")
+                        else "monitor"
+                    )
+                    errors.append(reason)
+                    if reader_stop:
+                        reader_stop.fault = reason
+                    if ergo_soft_monitor and reason in ("input_overrun", "stale_audio", "input_stalled", "monitor"):
+                        trace_log(
+                            "[МОНИТОР]",
+                            f"транзиентная заминка монитора перебивания ({reason}: {raw_reason}) — живая озвучка продолжена",
+                        )
+                    else:
+                        cancel.set()
+                        if callable(on_cancel):
+                            try:
+                                on_cancel()
+                            except Exception:
+                                pass
+            finally:
+                if reader_stop:
+                    reader_stop.finish(stopped)
+
+        check(self.name == options["model"], "model_not_loaded")
+        reader = threading.Thread(target=monitor, daemon=True)
+        reader.start()
+        try:
+            ok = _drain_and_play()
+        finally:
+            if reader_stop:
+                reader_stop.set()
+            finished.set()
+            reader.join()
+        if errors:
+            if ergo_soft_monitor and ok and not cancel.is_set():
+                act = getattr(cancel, "activity", None)
+                if act is not None and act.mic == Mic.ERROR:
+                    act.mic = Mic.OFF
+                return ok
+            check(not errors, "monitor_unavailable")
+        return ok
+
     def render(self,text,voice,speed=100,*,cancel=None):
         check(1<=len(text)<=400 and 70<=speed<=150,"speech_size")
         if cancel is not None and cancel.is_set():

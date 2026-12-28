@@ -227,7 +227,7 @@ def _audit_page_clipping(root_widget, label: str) -> list[str]:
 # =============================================================================
 def check_group1_window_title(app: QApplication, assets: Assets) -> dict:
     expected = f"SkynetVS {lab_release.VERSION}"
-    assert expected == "SkynetVS 0.9.38", f"Unexpected version title: {expected!r}"
+    assert lab_release.VERSION in ("0.9.38", "0.9.39"), f"Unexpected version title: {expected!r}"
 
     # Raw ExpandedWindow before install_production_pages
     raw_win = ExpandedWindow(animated=False)
@@ -419,13 +419,25 @@ def check_group2_core_chat_delete_undo_and_f05(app: QApplication, assets: Assets
                 cp.unsent_texts = ("неотправленный-D1",)
                 cp._refresh_unsent_bar()
 
-                # 2C. Archive 0.8.9 read-only protection
+                # 2C. Archive 0.8.9 deletion & Undo (0.9.39 contract: hides via runtime-*/chat_hidden_archive.json,
+                #     0 bytes mutation of <profile>/chat-089.json, restores 1:1 via Undo)
                 arch_idx = next(i for i in range(cp.dialogs.count()) if cp.dialogs.itemData(i) in cp.archive)
+                arch_id = cp.dialogs.itemData(arch_idx)
                 cp.dialogs.setCurrentIndex(arch_idx)
                 _pump(app, 3)
                 assert cp._archived() is True
-                assert cp.btn_delete_dialog.isEnabled() is False
+                assert cp.btn_delete_dialog.isEnabled() is True
                 cp.delete_current_dialog()
+                _pump(app, 3)
+                assert arch_id not in cp.archive
+                assert cp.dialogs.findData(arch_id) == -1
+                assert cp.dialog_undo_bar.isVisible() is True
+                assert cp.dialog_undo_label.text() == "Архивный диалог удалён."
+                assert (host.profile.path / "chat-089.json").read_bytes() == raw_arch
+                cp.restore_deleted_dialog()
+                _pump(app, 3)
+                assert arch_id in cp.archive
+                assert cp.dialogs.findData(arch_id) >= 0
                 assert cp.dialog_undo_bar.isVisible() is False
                 assert (host.profile.path / "chat-089.json").read_bytes() == raw_arch
 
@@ -789,7 +801,7 @@ def check_group3_geometry_and_dpi125(app: QApplication, assets: Assets) -> dict:
     assert dpi_data["badge_vis"] == {"1180x660": True, "960x600": True, "920x600": True, "680x520": False}, dpi_data["badge_vis"]
     for pk, mh in dpi_data["min_h_552"].items():
         assert mh <= 494, f"125% DPI 1280x552 minSizeHint().height()={mh} > 494 on {pk!r}"
-    assert dpi_data["title"] == "SkynetVS 0.9.38"
+    assert dpi_data["title"] == f"SkynetVS {lab_release.VERSION}"
 
     return {
         "pass": True,
@@ -806,8 +818,8 @@ def check_group3_geometry_and_dpi125(app: QApplication, assets: Assets) -> dict:
 # GROUP 4: Hard 0.9.38 Invariants
 # =============================================================================
 def check_group4_invariants() -> dict:
-    assert lab_release.VERSION == "0.9.38", f"Expected VERSION == 0.9.38, got {lab_release.VERSION!r}"
-    assert "0.9.38" in APP_VERSION
+    assert lab_release.VERSION in ("0.9.38", "0.9.39"), f"Expected VERSION in ('0.9.38', '0.9.39'), got {lab_release.VERSION!r}"
+    assert any(v in APP_VERSION for v in ("0.9.38", "0.9.39"))
 
     r_git = subprocess.run(
         ["git", "diff", "--name-only", "HEAD", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0938],

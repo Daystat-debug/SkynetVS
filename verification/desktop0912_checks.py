@@ -536,14 +536,14 @@ def check_group2_voice_update_and_standby_resume(
             assert shell.state.last_result_text == f"Установлена актуальная версия {lab_release.VERSION}."
             assert "Установлена актуальная версия." in spoken_log
 
-            # (e) Newer version 0.9.38 in stand mode (lab_link is None)
+            # (e) Newer version 0.9.40 in stand mode (lab_link is None)
             spoken_log.clear()
-            rel_0916 = _FakeRelease("0.9.38", "b5" * 32)
+            rel_0916 = _FakeRelease("0.9.40", "b5" * 32)
             panel.set_client_factory(lambda: _FakeUpdateClient(offered=rel_0916, out_dir=dl_dir))
             shell.submit_command("проверь обновление")
             _wait_until(app, lambda: panel.job is None and shell._voice_update_state == "", label="stand offer")
             assert shell.state.last_result_text == (
-                "Доступно обновление 0.9.38 (установка слота доступна в установленном режиме Lab)."
+                "Доступно обновление 0.9.40 (установка слота доступна в установленном режиме Lab)."
             ), f"Unexpected stand-mode offer text: {shell.state.last_result_text!r}"
             assert "Доступна новая версия, но сейчас запущен стендовый режим." in spoken_log
 
@@ -560,10 +560,10 @@ def check_group2_voice_update_and_standby_resume(
                 label="voice_update_confirm card",
             )
             clar = shell.state.pending_clarification
-            assert "0.9.38" in clar.prompt and "Запустить обновление?" in clar.prompt
+            assert "0.9.40" in clar.prompt and "Запустить обновление?" in clar.prompt
             assert desk._direct_clarify_nonce == clar.nonce, "7s direct voice confirmation window must be armed!"
             assert desk._has_unconsumed_clarify_direct_listen() is True
-            assert f"Вышло новое обновление 0.9.38. Запустить обновление?" in spoken_log
+            assert f"Вышло новое обновление 0.9.40. Запустить обновление?" in spoken_log
 
             # Reject by voice
             spoken_log.clear()

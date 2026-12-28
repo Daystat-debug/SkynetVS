@@ -118,6 +118,11 @@ class _DevTunnelSignalBridge(QObject):
     finished = Signal(int, object)
 
 
+class _CognitiveSignalBridge(QObject):
+    delta = Signal(int, str)
+    finished = Signal(int, object)
+
+
 class _FILETIME(ctypes.Structure):
     _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
 
@@ -1904,6 +1909,7 @@ class _SkynetResourceSampler:
         stt_pids: list[int] | tuple[int, ...] = (),
         tts_pid: int = 0,
         tts_pids: list[int] | tuple[int, ...] = (),
+        llm_pids: list[int] | tuple[int, ...] = (),
     ) -> dict:
         now = time.monotonic()
         core_pids = {os.getpid()}
@@ -1912,11 +1918,13 @@ class _SkynetResourceSampler:
         stt_set = {int(p) for p in stt_pids if isinstance(p, int) and p > 0} - core_pids
         tts_raw = list(tts_pids) if tts_pids else ([int(tts_pid)] if isinstance(tts_pid, int) and tts_pid > 0 else [])
         tts_set = {int(p) for p in tts_raw if isinstance(p, int) and p > 0} - core_pids - stt_set
-        all_pids = core_pids | stt_set | tts_set
+        llm_set = {int(p) for p in llm_pids if isinstance(p, int) and p > 0} - core_pids - stt_set - tts_set
+        all_pids = core_pids | stt_set | tts_set | llm_set
 
         core_ram = 0.0
         stt_ram = 0.0
         tts_ram = 0.0
+        llm_ram = 0.0
         new_cpu: dict[int, int] = {}
         delta_100ns = 0
         for pid in all_pids:
@@ -1931,6 +1939,8 @@ class _SkynetResourceSampler:
                 stt_ram += ram_val
             elif pid in tts_set:
                 tts_ram += ram_val
+            elif pid in llm_set:
+                llm_ram += ram_val
             else:
                 core_ram += ram_val
 
@@ -1944,10 +1954,11 @@ class _SkynetResourceSampler:
 
         return {
             "cpu_percent": round(float(self._smoothed_cpu), 1),
-            "ram_total_mb": round(core_ram + stt_ram + tts_ram, 1),
+            "ram_total_mb": round(core_ram + stt_ram + tts_ram + llm_ram, 1),
             "core_ram_mb": round(core_ram, 1),
             "stt_ram_mb": round(stt_ram, 1),
             "tts_ram_mb": round(tts_ram, 1),
+            "llm_ram_mb": round(llm_ram, 1),
             "pids": sorted(new_cpu.keys()),
         }
 
@@ -2110,6 +2121,22 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._devtunnel_in_queue: bool = False
         self._devtunnel_cancel_event: threading.Event | None = None
         self._devtunnel_thread: threading.Thread | None = None
+        self._cognitive_bridge = _CognitiveSignalBridge()
+        self._cognitive_bridge.delta.connect(self._on_cognitive_voice_delta)
+        self._cognitive_bridge.finished.connect(self._on_cognitive_voice_finished)
+        self._cognitive_active: bool = False
+        self._cognitive_run_id: int = 0
+        self._cognitive_prompt: str = ""
+        self._cognitive_source: str = "voice"
+        self._cognitive_text_acc: str = ""
+        self._cognitive_last_ui_ts: float = 0.0
+        self._cognitive_cancel_event: threading.Event | None = None
+        self._cognitive_sentence_q = None
+        self._cognitive_thread: threading.Thread | None = None
+        self._cognitive_voice_history: list[dict[str, str]] = []
+        self._last_cognitive_voice_sentences: list[str] = []
+        self._cognitive_tts_sink = None
+        self._allow_cognitive_in_smoke: bool = False
         self._recycle_manually_disabled_in_session: bool = False
         self._queue_steps: list[str] = []
         self._queue_raw_steps: list[str] = []
@@ -2161,6 +2188,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         orig_stop_audio = getattr(desktop, "stop_audio", None)
         if callable(orig_stop_audio) and not getattr(orig_stop_audio, "_sv_stream_rollback_wrapped", False):
             def _stop_audio_with_live_rollback():
+                try:
+                    self.cancel_cognitive_voice_turn()
+                except Exception:
+                    pass
                 try:
                     if hasattr(desktop.speech, "close_dictation_session"):
                         desktop.speech.close_dictation_session()
@@ -2239,6 +2270,16 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         desktop.options["stage_neural_bg"] = self.state.stage_neural_bg
         desktop.options["show_stage_hud"] = self.state.show_stage_hud
         desktop.options["eco_battery_mode"] = bool(vp.get("eco_battery_mode", True))
+        desktop.options["llm_mode"] = str(vp.get("llm_mode") or "auto_hybrid")
+        from skynet.nlu.cognitive_core_v2 import CognitiveCoreClientV2
+
+        self.cognitive_core = CognitiveCoreClientV2(
+            mode=desktop.options["llm_mode"],
+            assets_root=getattr(desktop.port.assets, "root", None),
+            idle_exit_sec=float(vp.get("gpu_idle_park_sec", 1200) or 1200),
+            before_gpu_wake_cb=self._evict_peers_before_llm_wake,
+        )
+        desktop.cognitive_core = self.cognitive_core
         self.orb.set_style(self.state.orb_style)
         self.orb.set_voice_wave(self.state.orb_voice_wave)
         self.expanded.apply_state(self.state)
@@ -2445,6 +2486,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         speech = getattr(self.desktop, "speech", None)
         if speech is not None and hasattr(speech, "set_hardware_vram_profile"):
             speech.set_hardware_vram_profile(tier, vram_mb if has_discrete else 0.0)
+        cog = getattr(self, "cognitive_core", None)
+        if cog is not None and hasattr(cog, "set_hardware_profile"):
+            cog.set_hardware_profile(tier, vram_mb if has_discrete else 0.0)
         return (tier, label)
 
     def _sync_power_profile(
@@ -2486,6 +2530,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             speech = getattr(self.desktop, "speech", None)
             if speech is not None and hasattr(speech, "set_gpu_idle_park_sec"):
                 speech.set_gpu_idle_park_sec(eff_idle, async_rpc=True)
+            cog = getattr(self, "cognitive_core", None)
+            if cog is not None and hasattr(cog, "set_idle_park_sec"):
+                cog.set_idle_park_sec(eff_idle)
             if prev_init and on_battery != prev_on_bat:
                 try:
                     from skynet import voice as skynet_voice
@@ -2510,6 +2557,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         return self._sync_power_profile(force=force)
 
     def _sample_stage_telemetry(self) -> StageTelemetrySnapshot:
+        from skynet.nlu.cognitive_core_v2 import get_active_cognitive_telemetry_v2
         from skynet.nlu.stt_local_v2 import get_active_stt_telemetry_v2
         from skynet.nlu.tts_local_v2 import get_active_tts_telemetry_v2
         from skynet.voice import get_last_turn_ttfa_ms
@@ -2519,23 +2567,26 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             poll_pwr()
         stt_tel = get_active_stt_telemetry_v2()
         tts_tel = get_active_tts_telemetry_v2()
+        llm_tel = get_active_cognitive_telemetry_v2()
         res = self._resource_sampler.sample(
             stt_pids=stt_tel.get("pids") or (),
             tts_pid=int(tts_tel.get("pid") or 0),
             tts_pids=tts_tel.get("pids") or (),
+            llm_pids=llm_tel.get("pids") or (),
         )
         pc_sampler = getattr(self, "_pc_hw_sampler", None)
         pc = pc_sampler.sample() if pc_sampler is not None else {}
         stt_vram = float(stt_tel.get("vram_mib") or 0.0)
         tts_vram = float(tts_tel.get("vram_mib") or 0.0)
-        vram_total = round(stt_vram + tts_vram, 1)
+        llm_vram = float(llm_tel.get("vram_mib") or 0.0)
+        vram_total = round(stt_vram + tts_vram + llm_vram, 1)
         stt_mode = str(stt_tel.get("mode") or "auto_hybrid")
         gaming_parked = bool(getattr(self, "_last_gaming_guard_parked", False))
-        if stt_mode == "parakeet_cpu" and tts_tel.get("state") != "warm":
+        if stt_mode == "parakeet_cpu" and tts_tel.get("state") != "warm" and llm_vram <= 0.0:
             gpu_mode = "cpu_only"
-        elif stt_mode == "vosk_only" and tts_tel.get("state") != "warm":
+        elif stt_mode == "vosk_only" and tts_tel.get("state") != "warm" and llm_vram <= 0.0:
             gpu_mode = "cpu_only"
-        elif vram_total > 0.0 or stt_tel.get("state") == "warm" or tts_tel.get("state") == "warm":
+        elif vram_total > 0.0 or stt_tel.get("state") == "warm" or tts_tel.get("state") == "warm" or llm_tel.get("state") == "warm":
             gpu_mode = "warm_gpu"
         elif gaming_parked:
             gpu_mode = "gaming_parked"
@@ -2579,9 +2630,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             core_ram_mb=float(res["core_ram_mb"]),
             stt_ram_mb=float(res["stt_ram_mb"]),
             tts_ram_mb=float(res["tts_ram_mb"]),
+            llm_ram_mb=float(res.get("llm_ram_mb", 0.0)),
             vram_total_mb=vram_total,
             stt_vram_mb=round(stt_vram, 1),
             tts_vram_mb=round(tts_vram, 1),
+            llm_vram_mb=round(llm_vram, 1),
             gpu_mode=gpu_mode,
             stack_label=stack_label,
             last_turn_ttfa_ms=cur_ttfa,
@@ -2995,6 +3048,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._apply_all()
 
     def cancel_background(self) -> None:
+        self.cancel_cognitive_voice_turn()
         was_queue = self.is_command_queue_active()
         if self._devtunnel_active and self._devtunnel_cancel_event is not None:
             self._devtunnel_cancel_event.set()
@@ -3025,6 +3079,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.clear_waiting()
 
     def request_interrupt(self) -> None:
+        self.cancel_cognitive_voice_turn()
         if self.is_command_queue_active():
             self.cancel_command_queue(reason="Остановлено владельцем.", source=self._queue_source, speak=False)
         super().request_interrupt()
@@ -3245,6 +3300,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         d.options["voice_acoustics"] = vp["acoustics"]
         d.options["reply_pace"] = vp["reply_pace"]
         d.options["stt_engine"] = vp["stt_engine"]
+        llm_mode = str(vp.get("llm_mode") or "auto_hybrid")
+        d.options["llm_mode"] = llm_mode
         gpu_idle_sec = vp.get("gpu_idle_park_sec", 1200)
         d.options["gpu_idle_park_sec"] = gpu_idle_sec
         live_stream = bool(vp.get("live_streaming_dictation", True))
@@ -3282,6 +3339,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 eco_battery_mode=eco_battery_mode,
             )
             d.speech.set_gpu_idle_park_sec(eff_idle, async_rpc=True)
+            cog = getattr(self, "cognitive_core", None)
+            if cog is not None:
+                cog.set_mode(llm_mode)
+                cog.set_idle_park_sec(eff_idle)
+        else:
+            cog = getattr(self, "cognitive_core", None)
+            if cog is not None:
+                cog.set_mode(llm_mode)
         if hasattr(d.speech, "set_live_streaming_dictation"):
             d.speech.set_live_streaming_dictation(live_stream)
         if hasattr(d.speech, "set_dictation_active_provider"):
@@ -5527,6 +5592,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         from skynet.language import parse
 
         clean = str(text or "").strip()
+        if clean:
+            self.cancel_cognitive_voice_turn()
         text_perf = skynet_voice.TurnPerfTracker(source="text", command=clean) if clean else None
         t_text_nlu0 = time.perf_counter()
         if (
@@ -5827,6 +5894,81 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     return
                 self._consume_outcome(clean, outcome, independent=True, source="text")
                 return
+            cog_allowed = (not self.desktop.smoke) or bool(getattr(self, "_allow_cognitive_in_smoke", False))
+            if (
+                cog_allowed
+                and canon.kind in ("deny", "none")
+                and canon.reason != "reminder_invalid"
+                and not self.desktop.host.closed
+                and not self.state.has_active_decision()
+                and not self.state.has_active_clarification()
+                and not self.desktop.host.pending
+            ):
+                from skynet.language import parse as _parse_s1
+                from skynet.nlu.app_atlas import parse_ergonomic_app_command as _parse_dyn_app
+                from skynet.nlu.self_diag_v2 import (
+                    collect_flight_recorder_context_v2,
+                    format_offline_self_diagnosis_ru,
+                    is_self_diagnosis_query_v2,
+                )
+
+                stripped_q = str(skynet_voice.address(clean, ergonomic=True) or clean).strip()
+                parsed_s1 = _parse_s1(clean, now_ts)
+                parsed_q = _parse_s1(stripped_q, now_ts)
+                no_s1_skill = (
+                    parsed_s1.skill in ("", "DENY", "UNKNOWN")
+                    and parsed_q.skill in ("", "DENY", "UNKNOWN")
+                    and _parse_dyn_app(clean) is None
+                    and _parse_dyn_app(stripped_q) is None
+                    and self.desktop.host.personal(clean).state == "missing"
+                    and self.desktop.host.personal(stripped_q).state == "missing"
+                )
+                body_norm = " ".join(
+                    stripped_q.lower().replace("ё", "е").strip(" .,!?;:—–-«»\"'").split()
+                )
+                is_negation = (
+                    body_norm in ("не", "не надо")
+                    or body_norm.startswith(("не ", "не надо ", "не надо,", "нет ", "нельзя "))
+                )
+                is_confirm_token = body_norm in {"да", "нет", "отмена", "подтверждаю", "ок"}
+                if no_s1_skill and len(body_norm) >= 4 and not is_negation and not is_confirm_token:
+                    if card_id is not None and card_id != self.state.card_id():
+                        return
+                    llm_mode = str(self.desktop.options.get("llm_mode") or "auto_hybrid").strip().lower()
+                    cog = getattr(self, "cognitive_core", None)
+                    cog_ready = bool(llm_mode != "off" and cog is not None and cog.is_available())
+                    if is_self_diagnosis_query_v2(stripped_q):
+                        self.state.draft_text = ""
+                        diag_ctx = collect_flight_recorder_context_v2(
+                            self.desktop.host.profile.path,
+                            live_hw_snapshot=self._build_live_hw_diag_snapshot(),
+                        )
+                        if cog_ready:
+                            self.start_cognitive_voice_turn(
+                                stripped_q,
+                                source="text",
+                                diag_context=str(diag_ctx.get("sanitized_prompt_context") or ""),
+                            )
+                            return
+                        diag_reply = format_offline_self_diagnosis_ru(diag_ctx, voice_concise=False)
+                        self.state.quick_actions = []
+                        self.state.voice_suggestion = None
+                        self.state.teachable_phrase = None
+                        self.state.last_user_text = stripped_q
+                        self.state.last_result_text = diag_reply
+                        self.state.add_journal(stripped_q, "Самодиагностика", "ok", diag_reply, source="text")
+                        if self.desktop.get_spoken_mode() == "always":
+                            if self.desktop.is_command_window_open():
+                                self.desktop.pause_command_window()
+                            self.desktop.speak_reply(
+                                format_offline_self_diagnosis_ru(diag_ctx, voice_concise=True)
+                            )
+                        self._apply_all()
+                        return
+                    if cog_ready:
+                        self.state.draft_text = ""
+                        self.start_cognitive_voice_turn(stripped_q, source="text")
+                        return
             self._trace_nlu_single(clean, source="text")
             self._maybe_enable_session_recycle(clean)
         elif clean and not self.desktop.host.dictating() and not self.state.has_active_clarification():
@@ -6372,8 +6514,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             and not self.desktop.host.pending
         ):
             unrec_body = ""
+            from_cw_unprefixed = False
             if had_prefix:
                 unrec_body = str(skynet_voice.address(raw_spoken, ergonomic=True) or "").strip()
+            elif cw_active:
+                unrec_body = str(r.get("text") or raw_spoken or "").strip()
+                from_cw_unprefixed = True
             elif not from_command_window and not self.desktop.standby:
                 unrec_body = str(r.get("text") or raw_spoken or "").strip()
             body_norm = " ".join(
@@ -6385,25 +6531,74 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             )
             is_confirm_token = body_norm in {"да", "нет", "отмена", "подтверждаю", "ок"}
             if len(body_norm) >= 2 and not is_negation and not is_confirm_token:
-                reply_phrase = self._pick_unrecognized_command_reply()
-                self.state.quick_actions = []
-                self.state.voice_suggestion = None
-                self.state.last_user_text = unrec_body
-                self.state.last_result_text = reply_phrase
-                self.state.teachable_phrase = self._is_phrase_teachable(unrec_body)
-                self.state.add_journal(unrec_body, "Не распознано", "warn", reply_phrase, source="voice")
-                will_speak_unrec = self.desktop.get_spoken_mode() != "off"
-                if will_speak_unrec:
-                    if self.desktop.is_command_window_open():
-                        self.desktop.pause_command_window()
-                    self.desktop.speak_reply(reply_phrase)
-                elif cw_active and self.desktop.is_command_window_open():
-                    self.desktop._advance_command_window_clock()
-                    if self.desktop._command_window_remaining <= 0.25:
-                        self.desktop.close_command_window(reset_duck=True)
-                self._apply_all()
-                self.poll_voice(force=True)
-                return
+                llm_mode = str(self.desktop.options.get("llm_mode") or "auto_hybrid").strip().lower()
+                cog = getattr(self, "cognitive_core", None)
+                cog_allowed = (not self.desktop.smoke) or bool(getattr(self, "_allow_cognitive_in_smoke", False))
+                cog_ready = bool(
+                    cog_allowed
+                    and llm_mode != "off"
+                    and cog is not None
+                    and cog.is_available()
+                )
+                from skynet.nlu.self_diag_v2 import (
+                    collect_flight_recorder_context_v2,
+                    format_offline_self_diagnosis_ru,
+                    is_self_diagnosis_query_v2,
+                )
+
+                if len(body_norm) >= 4 and is_self_diagnosis_query_v2(unrec_body):
+                    prof_p = None if self.desktop.host.closed else self.desktop.host.profile.path
+                    diag_ctx = collect_flight_recorder_context_v2(
+                        prof_p,
+                        live_hw_snapshot=self._build_live_hw_diag_snapshot(),
+                    )
+                    if cog_ready:
+                        self.start_cognitive_voice_turn(
+                            unrec_body,
+                            source="voice",
+                            diag_context=str(diag_ctx.get("sanitized_prompt_context") or ""),
+                        )
+                        return
+                    if not from_cw_unprefixed or cog_allowed:
+                        diag_reply = format_offline_self_diagnosis_ru(diag_ctx, voice_concise=True)
+                        self.state.quick_actions = []
+                        self.state.voice_suggestion = None
+                        self.state.teachable_phrase = None
+                        self.state.last_user_text = unrec_body
+                        self.state.last_result_text = diag_reply
+                        self.state.add_journal(unrec_body, "Самодиагностика", "ok", diag_reply, source="voice")
+                        if self.desktop.get_spoken_mode() != "off":
+                            if self.desktop.is_command_window_open():
+                                self.desktop.pause_command_window()
+                            self.desktop.speak_reply(diag_reply)
+                        self._apply_all()
+                        self.poll_voice(force=True)
+                        return
+
+                if len(body_norm) >= 4 and cog_ready:
+                    self.start_cognitive_voice_turn(unrec_body, source="voice")
+                    return
+
+                if not from_cw_unprefixed:
+                    reply_phrase = self._pick_unrecognized_command_reply()
+                    self.state.quick_actions = []
+                    self.state.voice_suggestion = None
+                    self.state.last_user_text = unrec_body
+                    self.state.last_result_text = reply_phrase
+                    self.state.teachable_phrase = self._is_phrase_teachable(unrec_body)
+                    self.state.add_journal(unrec_body, "Не распознано", "warn", reply_phrase, source="voice")
+                    will_speak_unrec = self.desktop.get_spoken_mode() != "off"
+                    if will_speak_unrec:
+                        if self.desktop.is_command_window_open():
+                            self.desktop.pause_command_window()
+                        self.desktop.speak_reply(reply_phrase)
+                    elif cw_active and self.desktop.is_command_window_open():
+                        self.desktop._advance_command_window_clock()
+                        if self.desktop._command_window_remaining <= 0.25:
+                            self.desktop.close_command_window(reset_duck=True)
+                    self._apply_all()
+                    self.poll_voice(force=True)
+                    return
         if not self.desktop.standby:
             self.state.last_result_text = (
                 "Нет подтверждённой команды. Повторите фразу целиком и сделайте паузу в конце."
@@ -6456,6 +6651,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.poll_voice(force=True)
 
     def trigger_push_to_talk(self) -> None:
+        self.cancel_cognitive_voice_turn()
         d = self.desktop
         if (
             not d.host.closed
@@ -6518,6 +6714,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.unread_count = self.reminders_page.refresh(force=True)
         elif key == "chat":
             self.chat_page.ensure_open()
+            self.chat_page._sync_contour_badge()
         elif key == "learning":
             self.learning_page.refresh()
         elif key == "capture":
@@ -6640,8 +6837,297 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.recording_seconds = elapsed
         return changed
 
+    def _evict_peers_before_llm_wake(self) -> None:
+        """On Tier <= 2 GPUs (< 9 GiB VRAM), softly park idle STT/TTS before cold LLM GPU wake."""
+        speech = getattr(self.desktop, "speech", None)
+        if speech is None:
+            return
+        try:
+            if hasattr(speech, "park_local_stt"):
+                speech.park_local_stt()
+            if hasattr(speech, "park_local_neural"):
+                speech.park_local_neural()
+        except Exception:
+            pass
+
+    def _build_live_hw_diag_snapshot(self) -> dict:
+        tel = getattr(self.state, "telemetry", None)
+        cog = getattr(self, "cognitive_core", None)
+        cog_tel = cog.telemetry() if cog is not None else {}
+        llm_mode = str(self.desktop.options.get("llm_mode") or "auto_hybrid")
+        llm_status = (
+            f"{cog_tel.get('model_name') or llm_mode} ({cog_tel.get('state') or 'parked'}, "
+            f"{float(cog_tel.get('vram_mib') or 0.0):.0f} МБ VRAM)"
+        )
+        if tel is None:
+            return {"hardware_tier": int(getattr(self, "_hardware_tier", 3)), "llm_status": llm_status}
+        return {
+            "hardware_tier": int(getattr(tel, "hardware_tier", getattr(self, "_hardware_tier", 3))),
+            "pc_cpu_name": str(getattr(tel, "pc_cpu_name", "") or ""),
+            "pc_cpu_percent": float(getattr(tel, "pc_cpu_percent", 0.0) or 0.0),
+            "pc_ram_used_gb": float(getattr(tel, "pc_ram_used_gb", 0.0) or 0.0),
+            "pc_ram_total_gb": float(getattr(tel, "pc_ram_total_gb", 0.0) or 0.0),
+            "gpu_name": str(getattr(tel, "gpu_name", "") or ""),
+            "gpu_vram_used_mb": float(getattr(tel, "gpu_vram_used_mb", 0.0) or 0.0),
+            "gpu_vram_total_mb": float(getattr(tel, "gpu_vram_total_mb", 0.0) or 0.0),
+            "vram_total_mb": float(getattr(tel, "vram_total_mb", 0.0) or 0.0),
+            "gpu_mode": str(getattr(tel, "gpu_mode", "parked") or "parked"),
+            "stack_label": str(getattr(tel, "stack_label", "") or ""),
+            "llm_status": llm_status,
+        }
+
+    def cancel_cognitive_voice_turn(self) -> None:
+        """Immediately abort active voice LLM generation and drain/close streaming TTS queue (0 trailing speech)."""
+        ev = self._cognitive_cancel_event
+        if ev is not None:
+            ev.set()
+        sq = self._cognitive_sentence_q
+        if sq is not None:
+            try:
+                while True:
+                    sq.get_nowait()
+            except Exception:
+                pass
+            try:
+                sq.put_nowait(None)
+            except Exception:
+                pass
+        cog = getattr(self, "cognitive_core", None)
+        if cog is not None and self._cognitive_active:
+            try:
+                cog.cancel_active()
+            except Exception:
+                pass
+        self._cognitive_active = False
+
+    def _build_voice_tts_options(self) -> dict:
+        d = self.desktop
+        opts = dict(d.options)
+        if opts.get("voice") == "ruslan":
+            opts["voice"] = "edge"
+        opts["interrupt"] = bool(d.standby and opts.get("interrupt", True))
+        opts["ergonomic_chain"] = True
+        opts["live_audio_heal"] = bool(not d.smoke and QApplication.platformName().lower() != "offscreen")
+        if opts.get("voice") == "edge" and not d.host.closed:
+            from skynet.profile import tts_cache_dir
+
+            opts["online_once"] = True
+            opts["edge_direct"] = True
+            opts["tts_cache_dir"] = tts_cache_dir(d.host.profile.path)
+        return opts
+
+    def _attach_cognitive_stream_audio(
+        self,
+        run_id: int,
+        sentence_q,
+        opts: dict,
+        cancel_ev: threading.Event,
+        retries_left: int = 30,
+    ) -> None:
+        """Attach Desktop.audio('speak', speak_stream) once any active mic/audio worker finishes exiting."""
+        if self._shut_down or self.desktop.exiting or run_id != self._cognitive_run_id or cancel_ev.is_set():
+            return
+        if self.desktop.worker is not None or self.desktop.stopping():
+            if retries_left > 0:
+                QTimer.singleShot(
+                    20,
+                    lambda rid=run_id, q=sentence_q, o=opts, ce=cancel_ev, rl=retries_left - 1: (
+                        self._attach_cognitive_stream_audio(rid, q, o, ce, retries_left=rl)
+                    ),
+                )
+            return
+        mon = bool(opts.get("interrupt", False))
+        self.desktop.audio(
+            "speak",
+            lambda c, q=sentence_q, o=opts, ce=cancel_ev: self.desktop.speech.speak_stream(
+                q, o, c, on_cancel=ce.set
+            ),
+            monitor=mon,
+        )
+
+    def start_cognitive_voice_turn(
+        self,
+        prompt: str,
+        *,
+        source: str = "voice",
+        diag_context: str = "",
+    ) -> bool:
+        """Launch non-blocking System 2 voice dialogue turn with sentence-streaming ESpeech TTS and instant Stop."""
+        from queue import Queue
+        from skynet import voice as skynet_voice
+        from skynet.nlu.cognitive_core_v2 import VoiceSentenceChunker, strip_markdown_for_voice_v2
+
+        clean_prompt = str(prompt or "").strip()
+        cog = getattr(self, "cognitive_core", None)
+        if not clean_prompt or cog is None or self._shut_down or self.desktop.exiting:
+            return False
+
+        self.cancel_cognitive_voice_turn()
+        self._cognitive_run_id += 1
+        run_id = self._cognitive_run_id
+        self._cognitive_active = True
+        self._cognitive_prompt = clean_prompt
+        self._cognitive_source = source or "voice"
+        self._cognitive_text_acc = ""
+        self._cognitive_last_ui_ts = 0.0
+        self._last_cognitive_voice_sentences = []
+        cancel_ev = threading.Event()
+        sentence_q: Queue = Queue()
+        self._cognitive_cancel_event = cancel_ev
+        self._cognitive_sentence_q = sentence_q
+
+        self.state.quick_actions = []
+        self.state.voice_suggestion = None
+        self.state.teachable_phrase = None
+        self.state.last_user_text = clean_prompt
+        self.state.last_result_text = "Думаю…"
+        self.state.add_journal(clean_prompt, "Диалог с Ядром", "info", "Генерирую ответ…", source=source)
+        skynet_voice.trace_log(
+            "[ЯДРО v2 · ДИАЛОГ]",
+            f"голосовой ход ({source}): «{clean_prompt[:140]}»"
+            + (" [самодиагностика]" if diag_context else ""),
+        )
+
+        sp_mode = self.desktop.get_spoken_mode()
+        will_speak = (sp_mode == "always") or (sp_mode == "voice_only" and (source == "voice"))
+        if will_speak and self.desktop.is_command_window_open():
+            self.desktop.pause_command_window()
+        allow_audio = (not self.desktop.smoke) or bool(getattr(self, "_allow_cognitive_audio_in_smoke", False))
+        if will_speak and allow_audio:
+            opts = self._build_voice_tts_options()
+            if self.desktop.worker is not None and self.desktop.stop_event is not None:
+                kind = getattr(self.desktop.stop_event, "kind", "")
+                if kind == "address":
+                    self.desktop.client.voice.listener = None
+                elif kind == "listen":
+                    self.desktop.client.voice.window = None
+                    if hasattr(self.desktop.client.voice, "discard_preview"):
+                        self.desktop.client.voice.discard_preview()
+                elif kind in ("speak", "preview"):
+                    self.desktop.skip_reply.setEnabled(False)
+                self.desktop.ticket = None
+                self.desktop.stop_event.set()
+                self.desktop.refresh_audio()
+            self._attach_cognitive_stream_audio(run_id, sentence_q, opts, cancel_ev, retries_left=30)
+
+        self._apply_all()
+
+        history_copy = list(self._cognitive_voice_history[-6:])
+        gaming_flag = bool(getattr(self, "_last_gaming_guard_parked", False))
+        tts_sink = self._cognitive_tts_sink
+
+        def _worker() -> None:
+            chunker = VoiceSentenceChunker(min_chars=24, max_chars=220)
+            sent_list: list[str] = []
+
+            def _emit_sentence(s: str) -> None:
+                if cancel_ev.is_set() or not s:
+                    return
+                sent_list.append(s)
+                self._last_cognitive_voice_sentences.append(s)
+                sentence_q.put(s)
+                if callable(tts_sink):
+                    try:
+                        tts_sink(s)
+                    except Exception:
+                        pass
+
+            def _on_delta(tok: str) -> None:
+                if cancel_ev.is_set():
+                    return
+                self._cognitive_bridge.delta.emit(run_id, tok)
+                for s in chunker.feed(tok):
+                    _emit_sentence(s)
+
+            try:
+                reply = cog.generate_stream(
+                    clean_prompt,
+                    mode="voice",
+                    history=history_copy,
+                    thinking=False,
+                    diag_context=diag_context,
+                    gaming_active=gaming_flag,
+                    on_delta=_on_delta,
+                    cancel_event=cancel_ev,
+                    max_tokens=160,
+                )
+                if not cancel_ev.is_set():
+                    for s in chunker.flush():
+                        _emit_sentence(s)
+                    if not sent_list and reply.ok and reply.text:
+                        cleaned_all = strip_markdown_for_voice_v2(reply.text)
+                        if cleaned_all:
+                            _emit_sentence(cleaned_all)
+            except Exception as exc:
+                from skynet.nlu.cognitive_core_v2 import CognitiveReply
+
+                reply = CognitiveReply(ok=False, error=f"{type(exc).__name__}: {exc}")
+            finally:
+                sentence_q.put(None)
+            self._cognitive_bridge.finished.emit(run_id, reply)
+
+        t = threading.Thread(target=_worker, name=f"skynet-cog-voice-{run_id}", daemon=True)
+        self._cognitive_thread = t
+        t.start()
+        return True
+
+    def _on_cognitive_voice_delta(self, run_id: int, tok: str) -> None:
+        if run_id != self._cognitive_run_id or not self._cognitive_active:
+            return
+        from skynet.nlu.cognitive_core_v2 import strip_markdown_for_voice_v2
+
+        self._cognitive_text_acc += str(tok or "")
+        now_m = time.monotonic()
+        if (now_m - self._cognitive_last_ui_ts) >= 0.04:
+            self._cognitive_last_ui_ts = now_m
+            clean = strip_markdown_for_voice_v2(self._cognitive_text_acc)
+            if clean:
+                self.state.last_result_text = clean
+                self._apply_all()
+
+    def _on_cognitive_voice_finished(self, run_id: int, reply) -> None:
+        if run_id != self._cognitive_run_id:
+            return
+        from skynet import voice as skynet_voice
+        from skynet.nlu.cognitive_core_v2 import strip_markdown_for_voice_v2
+
+        self._cognitive_active = False
+        prompt_txt = self._cognitive_prompt
+        src = self._cognitive_source
+        if getattr(reply, "cancelled", False):
+            skynet_voice.trace_log("[ЯДРО v2 · ДИАЛОГ]", "голосовой ответ прерван владельцем (0 договариваний)")
+            self.poll_voice(force=True)
+            return
+        if getattr(reply, "ok", False) and str(getattr(reply, "text", "") or "").strip():
+            clean_ans = strip_markdown_for_voice_v2(str(reply.text))
+            self.state.last_result_text = clean_ans
+            self.state.update_pending_journal_or_add(
+                prompt_txt,
+                f"Ядро · {getattr(reply, 'badge_label', '') or getattr(reply, 'model_name', 'Qwen3')}",
+                "ok",
+                clean_ans,
+                source=src,
+            )
+            self._cognitive_voice_history.append({"role": "user", "content": prompt_txt})
+            self._cognitive_voice_history.append({"role": "assistant", "content": clean_ans})
+            if len(self._cognitive_voice_history) > 8:
+                del self._cognitive_voice_history[:-8]
+            skynet_voice.trace_log(
+                "[ЯДРО v2 · ДИАЛОГ]",
+                f"ответ готов ({getattr(reply, 'backend', '')}, ttft={getattr(reply, 'ttft_ms', 0.0):.0f} мс, "
+                f"{getattr(reply, 'tok_per_sec', 0.0):.1f} tok/s): «{clean_ans[:140]}»",
+            )
+        else:
+            err = str(getattr(reply, "error", "") or "")
+            fallback = self._pick_unrecognized_command_reply()
+            self.state.last_result_text = fallback
+            self.state.update_pending_journal_or_add(prompt_txt, "Не распознано", "warn", fallback, source=src)
+            skynet_voice.trace_log("[ЯДРО v2 · ДИАЛОГ]", f"ошибка/фолбэк ({err}) -> «{fallback}»")
+        self._apply_all()
+        self.poll_voice(force=True)
+
     def _poll_gaming_vram_guard(self, *, now: float | None = None, force: bool = False) -> bool:
-        """Proactively park active GPU STT/TTS daemons (0.0 MiB VRAM) within <= 2.5 s of a fullscreen game launch."""
+        """Proactively park active GPU STT/TTS/LLM daemons (0.0 MiB VRAM) within <= 2.5 s of a fullscreen game launch."""
         if not force:
             if self.desktop.smoke or QApplication.platformName().lower() != "windows":
                 return False
@@ -6653,14 +7139,22 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
         is_gaming = bool(detect_gaming_foreground())
         self._last_gaming_guard_parked = is_gaming
+        parked_any = False
         speech = getattr(self.desktop, "speech", None)
-        if speech is None or not hasattr(speech, "has_active_gpu_daemons"):
-            return False
-        if not speech.has_active_gpu_daemons():
-            return False
-        if is_gaming:
-            return bool(speech.park_gpu_daemons_async())
-        return False
+        if is_gaming and speech is not None and hasattr(speech, "has_active_gpu_daemons") and speech.has_active_gpu_daemons():
+            if speech.park_gpu_daemons_async():
+                parked_any = True
+        cog = getattr(self, "cognitive_core", None)
+        if is_gaming and cog is not None and cog.is_gpu_active():
+            if cog.park_async(only_gpu=True):
+                parked_any = True
+                try:
+                    from skynet import voice as skynet_voice
+
+                    skynet_voice.trace_log("[GPU · ИГРОВОЙ СТОРОЖ]", "обнаружена игра — парковка: Cognitive Core GPU -> 0.0 MiB")
+                except Exception:
+                    pass
+        return parked_any
 
     def _run_startup_prewarm(self) -> None:
         if self._shut_down or self.desktop.exiting or not self._active:
@@ -7407,6 +7901,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             except Exception:
                 pass
         self._clear_queue_state()
+        self.cancel_cognitive_voice_turn()
         self.orb.set_animated(False)
         self.chat_page.shutdown()
         self.tunnels_page.shutdown()
@@ -7416,5 +7911,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if hasattr(self.desktop.speech, "close_dictation_session"):
             self.desktop.speech.close_dictation_session()
         self.desktop.speech.close_local_neural()
+        cog = getattr(self, "cognitive_core", None)
+        if cog is not None:
+            try:
+                cog.close()
+            except Exception:
+                pass
         self.expanded._close_handler = None
         self.close_all()

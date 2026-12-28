@@ -41,6 +41,8 @@ DEFAULT_ACOUSTICS = "mainframe_hall"
 DEFAULT_REPLY_PACE = "auto"
 VALID_STT_ENGINES: tuple[str, ...] = ("auto_hybrid", "whisper_gpu", "parakeet_cpu", "vosk_only")
 DEFAULT_STT_ENGINE = "auto_hybrid"
+VALID_LLM_MODES: tuple[str, ...] = ("auto_hybrid", "gpu_8b", "cpu_eco", "off")
+DEFAULT_LLM_MODE = "auto_hybrid"
 VALID_GPU_IDLE_PARK_SECS: tuple[int, ...] = (30, 60, 300, 600, 1200, 0)
 DEFAULT_GPU_IDLE_PARK_SEC = 1200
 DEFAULT_LIVE_STREAMING_DICTATION = True
@@ -55,6 +57,7 @@ DEFAULT_VOICE_PREFS: dict[str, object] = {
     "acoustics": DEFAULT_ACOUSTICS,
     "reply_pace": DEFAULT_REPLY_PACE,
     "stt_engine": DEFAULT_STT_ENGINE,
+    "llm_mode": DEFAULT_LLM_MODE,
     "gpu_idle_park_sec": DEFAULT_GPU_IDLE_PARK_SEC,
     "live_streaming_dictation": DEFAULT_LIVE_STREAMING_DICTATION,
     "orb_style": DEFAULT_ORB_STYLE,
@@ -113,6 +116,7 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
         ac = str(doc.get("acoustics") or DEFAULT_ACOUSTICS).strip().lower()
         rp = str(doc.get("reply_pace") or DEFAULT_REPLY_PACE).strip().lower()
         stt = str(doc.get("stt_engine") or DEFAULT_STT_ENGINE).strip().lower()
+        llm = str(doc.get("llm_mode") or DEFAULT_LLM_MODE).strip().lower()
         raw_idle = doc.get("gpu_idle_park_sec", DEFAULT_GPU_IDLE_PARK_SEC)
         gpu_idle = (
             raw_idle
@@ -135,6 +139,7 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
             "acoustics": ac if ac in VALID_ACOUSTICS else DEFAULT_ACOUSTICS,
             "reply_pace": rp if rp in VALID_REPLY_PACES else DEFAULT_REPLY_PACE,
             "stt_engine": stt if stt in VALID_STT_ENGINES else DEFAULT_STT_ENGINE,
+            "llm_mode": llm if llm in VALID_LLM_MODES else DEFAULT_LLM_MODE,
             "gpu_idle_park_sec": gpu_idle,
             "live_streaming_dictation": live_dict,
             "orb_style": orb_st if orb_st in VALID_ORB_STYLES else DEFAULT_ORB_STYLE,
@@ -154,6 +159,7 @@ def save_voice_prefs(
     acoustics: str = DEFAULT_ACOUSTICS,
     reply_pace: str = DEFAULT_REPLY_PACE,
     stt_engine: str | None = None,
+    llm_mode: str | None = None,
     gpu_idle_park_sec: int | None = None,
     live_streaming_dictation: bool | None = None,
     orb_style: str | None = None,
@@ -177,6 +183,7 @@ def save_voice_prefs(
         v is None
         for v in (
             stt_engine,
+            llm_mode,
             gpu_idle_park_sec,
             live_streaming_dictation,
             orb_style,
@@ -193,6 +200,12 @@ def save_voice_prefs(
         stt = str(stt_engine or DEFAULT_STT_ENGINE).strip().lower()
         if stt not in VALID_STT_ENGINES:
             stt = DEFAULT_STT_ENGINE
+    if llm_mode is None:
+        llm = str(existing.get("llm_mode") or DEFAULT_LLM_MODE) if existing is not None else DEFAULT_LLM_MODE
+    else:
+        llm = str(llm_mode or DEFAULT_LLM_MODE).strip().lower()
+        if llm not in VALID_LLM_MODES:
+            llm = DEFAULT_LLM_MODE
     if gpu_idle_park_sec is None:
         raw_ex_idle = existing.get("gpu_idle_park_sec") if existing is not None else DEFAULT_GPU_IDLE_PARK_SEC
         gpu_idle = (
@@ -244,6 +257,7 @@ def save_voice_prefs(
         "acoustics": ac,
         "reply_pace": rp,
         "stt_engine": stt,
+        "llm_mode": llm,
         "gpu_idle_park_sec": gpu_idle,
         "live_streaming_dictation": live_dict,
         "orb_style": orb_st,

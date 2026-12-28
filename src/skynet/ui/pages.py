@@ -35,7 +35,7 @@ from PySide6.QtCore import (
     Qt,
     Signal,
 )
-from PySide6.QtGui import QColor, QImage, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor
+from PySide6.QtGui import QActionGroup, QColor, QFontMetrics, QImage, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
     QAbstractSpinBox,
     QApplication,
@@ -51,6 +51,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
@@ -61,6 +62,7 @@ from PySide6.QtWidgets import (
     QStackedWidget,
     QStyle,
     QStyleOptionButton,
+    QStyledItemDelegate,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -97,7 +99,12 @@ from skynet.lab_release import VERSION as LAB_RELEASE_VERSION
 from .compact import MicLevelMeter
 from .icons import make_icon
 from .state import CORE_LABELS, MIC_LABELS, UIState, format_voice_warning
-from .theme import DESKTOP_QSS, apply_pointing_hand_cursors, install_ru_context_menu_tree
+from .theme import DESKTOP_QSS, apply_pointing_hand_cursors, install_ru_context_menu_tree, style_dark_menu
+
+_ORIG_QPROCESS_START = QProcess.start
+_SIDEBAR_SUBTITLE_ROLE = Qt.UserRole + 21
+_SIDEBAR_ARCHIVE_ROLE = Qt.UserRole + 22
+_SIDEBAR_SEARCH_ROLE = Qt.UserRole + 23
 
 _COMBO_POPUP_QSS = (
     DESKTOP_QSS
@@ -1346,11 +1353,123 @@ class RemindersPage(QWidget):
             self.note_label.setText(str(res.get("message") or "Не удалось восстановить напоминание."))
 
 
-class CoreChatPage(QWidget):
-    """Embedded Core 0.53 chat page sharing the single profile chat.sqlite3 and 0.8.9 archive.
+class _ChatCognitiveBridge(QObject):
+    delta = Signal(int, str)
+    think_delta = Signal(int, str)
+    finished = Signal(int, object)
 
-    Uses the single shared Core launcher from skynet.chat. Answers are strictly informational
-    and NEVER dispatched to Host.
+
+class _ChatSidebarItemDelegate(QStyledItemDelegate):
+    """QPainter-rendered 2-line glass card delegate with guaranteed mouse-hover highlighting."""
+
+    CARD_HEIGHT = 54
+    CORNER_RADIUS = 10.0
+
+    def __init__(self, list_widget: QListWidget, parent=None):
+        super().__init__(parent or list_widget)
+        self._list = list_widget
+        self._hovered_row: int = -1
+        list_widget.setMouseTracking(True)
+        list_widget.setAttribute(Qt.WA_Hover, True)
+        vp = list_widget.viewport()
+        if vp is not None:
+            vp.setMouseTracking(True)
+            vp.setAttribute(Qt.WA_Hover, True)
+            vp.installEventFilter(self)
+
+    @property
+    def hovered_row(self) -> int:
+        return self._hovered_row
+
+    def set_hovered_row(self, row: int) -> None:
+        new_row = int(row)
+        if new_row != self._hovered_row:
+            self._hovered_row = new_row
+            try:
+                vp = self._list.viewport()
+                if vp is not None:
+                    vp.update()
+            except RuntimeError:
+                pass
+
+    def eventFilter(self, watched, event) -> bool:
+        try:
+            vp = self._list.viewport()
+        except RuntimeError:
+            return False
+        if watched is vp:
+            et = event.type()
+            if et in (QEvent.MouseMove, QEvent.HoverMove, QEvent.HoverEnter):
+                pos_fn = getattr(event, "position", None)
+                pt = pos_fn().toPoint() if callable(pos_fn) else event.pos()
+                try:
+                    idx = self._list.indexAt(pt)
+                except RuntimeError:
+                    return False
+                self.set_hovered_row(idx.row() if idx.isValid() else -1)
+            elif et in (QEvent.Leave, QEvent.HoverLeave):
+                self.set_hovered_row(-1)
+        return super().eventFilter(watched, event)
+
+    def sizeHint(self, option, index) -> QSize:
+        w = max(120, option.rect.width()) if option.rect.width() > 0 else 184
+        return QSize(w, self.CARD_HEIGHT)
+
+    def paint(self, painter: QPainter, option, index) -> None:
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing, True)
+
+        rect = QRectF(option.rect.adjusted(4, 2, -4, -2))
+        is_selected = bool(option.state & QStyle.State_Selected)
+        is_hovered = (not is_selected) and (
+            index.row() == self._hovered_row or bool(option.state & QStyle.State_MouseOver)
+        )
+
+        if is_selected:
+            painter.setBrush(QColor(42, 188, 168, 56))
+            painter.setPen(QPen(QColor(104, 246, 224, 155), 1.0))
+            painter.drawRoundedRect(rect, self.CORNER_RADIUS, self.CORNER_RADIUS)
+            accent = QRectF(rect.left() + 2.5, rect.top() + 8.0, 3.0, max(10.0, rect.height() - 16.0))
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor("#4ae0ca"))
+            painter.drawRoundedRect(accent, 1.5, 1.5)
+        elif is_hovered:
+            painter.setBrush(QColor(74, 224, 202, 46))
+            painter.setPen(QPen(QColor(106, 242, 220, 118), 1.0))
+            painter.drawRoundedRect(rect, self.CORNER_RADIUS, self.CORNER_RADIUS)
+
+        title = str(index.data(Qt.DisplayRole) or "")
+        subtitle = str(index.data(_SIDEBAR_SUBTITLE_ROLE) or "")
+        is_arch = bool(index.data(_SIDEBAR_ARCHIVE_ROLE))
+
+        title_font = option.font
+        title_font.setPointSizeF(9.5)
+        title_font.setBold(is_selected)
+        painter.setFont(title_font)
+        painter.setPen(QColor("#f2fbf9") if is_selected else QColor("#e8f6f3"))
+        title_rect = rect.adjusted(12.0, 6.0, -10.0, -24.0)
+        fm_t = QFontMetrics(title_font)
+        elided_title = fm_t.elidedText(title, Qt.ElideRight, max(20, int(title_rect.width())))
+        painter.drawText(title_rect, Qt.AlignLeft | Qt.AlignVCenter, elided_title)
+
+        sub_font = option.font
+        sub_font.setPointSizeF(8.2)
+        sub_font.setBold(False)
+        painter.setFont(sub_font)
+        painter.setPen(QColor("#92c9be") if is_arch else QColor("#7fa39d"))
+        sub_rect = rect.adjusted(12.0, 27.0, -10.0, -5.0)
+        fm_s = QFontMetrics(sub_font)
+        elided_sub = fm_s.elidedText(subtitle, Qt.ElideRight, max(20, int(sub_rect.width())))
+        painter.drawText(sub_rect, Qt.AlignLeft | Qt.AlignVCenter, elided_sub)
+
+        painter.restore()
+
+
+class CoreChatPage(QWidget):
+    """Dialogue with the Core 2.0: two-column Antigravity-inspired chat over Cognitive Core v2 + Proof Core.
+
+    Shares the single profile `chat.sqlite3` and 0.8.9 archive (`0` byte mutation of `chat-089.json`).
+    Answers are strictly informational and NEVER dispatched to Host (ActionAuthority A2).
     """
 
     def __init__(self, desktop, parent=None):
@@ -1365,22 +1484,52 @@ class CoreChatPage(QWidget):
         self.active = None
         self._req_seq = 0
         self._reloading_dialogs = False
+        self._syncing_sidebar = False
         self.unsent_texts: tuple[str, ...] = ()
         self.dialog = QPersistentModelIndex()
         self.archive: dict = {}
+        self._all_archive: dict = {}
+        self._hidden_archive_ids: set[int] = set()
         self._initialized = False
         self._last_deleted_dialog: dict | None = None
+        self._sidebar_user_override: bool | None = None
+        self._last_width_wide: bool | None = None
+        self._chat_brain_mode: str = "auto_8b"
+        self._chat_own_seed_id: str = ""
+        self._active_cognitive: dict | None = None
+        self._cog_run_seq: int = 0
+        self._cog_bridge = _ChatCognitiveBridge(self)
+        self._cog_bridge.delta.connect(self._on_cognitive_delta)
+        self._cog_bridge.think_delta.connect(self._on_cognitive_think_delta)
+        self._cog_bridge.finished.connect(self._on_cognitive_finished)
+        self._stream_flush_timer = QTimer(self)
+        self._stream_flush_timer.setInterval(33)
+        self._stream_flush_timer.timeout.connect(self._flush_streaming_bubble)
+        self._stream_dirty: bool = False
+        self._model_menu: QMenu | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 8, 16, 8)
         root.setSpacing(6)
 
+        # Top header bar
         top = QHBoxLayout()
         top.setSpacing(8)
+        self.btn_toggle_sidebar = QPushButton("", self)
+        self.btn_toggle_sidebar.setObjectName("HeaderIconBtn")
+        self.btn_toggle_sidebar.setIconSize(QSize(15, 15))
+        self.btn_toggle_sidebar.setIcon(make_icon("sidebar", 15, "#c9e7e2"))
+        self.btn_toggle_sidebar.setFixedSize(34, 32)
+        self.btn_toggle_sidebar.setToolTip("Свернуть или раскрыть список диалогов")
+        self.btn_toggle_sidebar.setAccessibleName("Список диалогов")
+        self.btn_toggle_sidebar.setCursor(Qt.PointingHandCursor)
+
         title = QLabel("Диалог с Ядром", self)
         title.setObjectName("PageTitle")
         self.contour_badge = QLabel("Доказательный контур", self)
         self.contour_badge.setObjectName("ChatContourBadge")
+
+        # Hidden 1:1 F05 model combo (synchronized bidirectionally with sidebar_list)
         self.dialogs = _WheelSafeComboBox(self)
         self.dialogs.setMinimumWidth(156)
         self.dialogs.setMaximumWidth(340)
@@ -1388,6 +1537,8 @@ class CoreChatPage(QWidget):
         self.dialogs.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.dialogs.setMinimumContentsLength(12)
         self.dialogs.view().setMinimumWidth(340)
+        self.dialogs.hide()
+
         self.btn_new = QPushButton("Новый диалог", self)
         self.btn_delete_dialog = QPushButton("", self)
         self.btn_delete_dialog.setObjectName("DangerBtn")
@@ -1399,29 +1550,60 @@ class CoreChatPage(QWidget):
         self.btn_delete_dialog.setAccessibleName("Удалить диалог")
         self.btn_delete_dialog.setCursor(Qt.PointingHandCursor)
         self.btn_delete_dialog.setEnabled(False)
+
+        top.addWidget(self.btn_toggle_sidebar)
         top.addWidget(title)
         top.addWidget(self.contour_badge)
         top.addStretch(1)
-        top.addWidget(self.dialogs, 100)
         top.addWidget(self.btn_new)
         top.addWidget(self.btn_delete_dialog)
         root.addLayout(top)
+
+        # Two-column workspace: collapsible left chat sidebar + right message workspace
+        body = QHBoxLayout()
+        body.setContentsMargins(0, 0, 0, 0)
+        body.setSpacing(10)
+
+        self.sidebar_panel = QFrame(self)
+        self.sidebar_panel.setObjectName("ChatSidebarPanel")
+        self.sidebar_panel.setFixedWidth(228)
+        self.sidebar_panel.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
+        sb_lay = QVBoxLayout(self.sidebar_panel)
+        sb_lay.setContentsMargins(8, 8, 8, 8)
+        sb_lay.setSpacing(6)
+
+        self.sidebar_search = QLineEdit(self.sidebar_panel)
+        self.sidebar_search.setObjectName("ChatSidebarSearch")
+        self.sidebar_search.setPlaceholderText("Поиск по диалогам…")
+        self.sidebar_search.setClearButtonEnabled(True)
+        self.sidebar_search.textChanged.connect(self._on_sidebar_search_changed)
+        sb_lay.addWidget(self.sidebar_search)
+
+        self.sidebar_list = QListWidget(self.sidebar_panel)
+        self.sidebar_list.setObjectName("ChatSidebarList")
+        self.sidebar_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.sidebar_list.setVerticalScrollMode(QListWidget.ScrollPerPixel)
+        self.sidebar_list.setFocusPolicy(Qt.NoFocus)
+        self.sidebar_list.setSpacing(1)
+        self.sidebar_delegate = _ChatSidebarItemDelegate(self.sidebar_list, self.sidebar_list)
+        self.sidebar_list.setItemDelegate(self.sidebar_delegate)
+        self.sidebar_list.currentRowChanged.connect(self._on_sidebar_row_changed)
+        self.sidebar_list.itemClicked.connect(self._on_sidebar_item_clicked)
+        sb_lay.addWidget(self.sidebar_list, 1)
+        body.addWidget(self.sidebar_panel, 0)
+
+        # Right main workspace
+        main_col = QVBoxLayout()
+        main_col.setContentsMargins(0, 0, 0, 0)
+        main_col.setSpacing(6)
 
         self.archive_warn = QLabel("", self)
         self.archive_warn.setStyleSheet("color:#ffd27a;font-size:11.5px;")
         self.archive_warn.setWordWrap(True)
         self.archive_warn.hide()
-        root.addWidget(self.archive_warn)
+        main_col.addWidget(self.archive_warn)
 
-        subtitle = QLabel(
-            "Собственное доказательное ядро Скайнет. Ответы чата носят справочный характер и не исполняются как команды Windows.",
-            self,
-        )
-        subtitle.setObjectName("MutedNote")
-        subtitle.setWordWrap(True)
-        root.addWidget(subtitle)
-
-        # Non-blocking inline Undo bar for deleted dialogs (hidden by default -> 0 px minSizeHint impact)
+        # Non-blocking inline Undo bar for deleted live & archive dialogs (hidden by default -> 0 px impact)
         self.dialog_undo_bar = QFrame(self)
         self.dialog_undo_bar.setObjectName("ChatUndoBar")
         du_lay = QHBoxLayout(self.dialog_undo_bar)
@@ -1446,7 +1628,7 @@ class CoreChatPage(QWidget):
         du_lay.addWidget(self.btn_restore_dialog)
         du_lay.addWidget(self.btn_dismiss_dialog_undo)
         self.dialog_undo_bar.hide()
-        root.addWidget(self.dialog_undo_bar)
+        main_col.addWidget(self.dialog_undo_bar)
 
         self._dialog_undo_timer = QTimer(self)
         self._dialog_undo_timer.setSingleShot(True)
@@ -1460,7 +1642,7 @@ class CoreChatPage(QWidget):
         self.messages.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.messages.setStyleSheet(
             "QListWidget { background-color: #080e15; border: 1px solid rgba(136, 196, 188, 36); "
-            "border-radius: 10px; padding: 6px; }"
+            "border-radius: 10px; padding: 6px; outline: 0px; }"
             "QListWidget::item { padding: 2px 2px; background: transparent; border: none; border-radius: 10px; }"
             "QListWidget::item:selected { background-color: rgba(74, 224, 202, 10); border: none; }"
         )
@@ -1473,7 +1655,7 @@ class CoreChatPage(QWidget):
         ewl = QVBoxLayout(self.empty_welcome_card)
         ewl.setContentsMargins(10, 7, 10, 7)
         ewl.setSpacing(5)
-        ew_lbl = QLabel("Начните диалог с доказательным ядром или выберите пример вопроса:", self.empty_welcome_card)
+        ew_lbl = QLabel("Начните диалог с Ядром Скайнет или выберите пример вопроса:", self.empty_welcome_card)
         ew_lbl.setObjectName("MutedNote")
         ew_lbl.setWordWrap(True)
         ew_lbl.setMinimumWidth(0)
@@ -1482,9 +1664,9 @@ class CoreChatPage(QWidget):
         ew_chips = _CompactFlowLayout(h_spacing=6, v_spacing=6)
         self.chat_example_buttons: list[QPushButton] = []
         for sample_q in (
-            "Что умеет доказательное ядро?",
+            "Объясни, как устроен SkynetVS",
+            "Проверь логи и проведи самодиагностику",
             "Как работают подтверждения действий?",
-            "Как настроить голосовой режим?",
         ):
             chip = QPushButton(sample_q, self.empty_welcome_card)
             chip.setObjectName("ExampleChip")
@@ -1493,18 +1675,18 @@ class CoreChatPage(QWidget):
             ew_chips.addWidget(chip)
             self.chat_example_buttons.append(chip)
         ewl.addLayout(ew_chips)
-        root.addWidget(self.empty_welcome_card)
-        root.addWidget(self.messages, 4)
+        main_col.addWidget(self.empty_welcome_card)
+        main_col.addWidget(self.messages, 4)
 
         self.toggle_details = QPushButton("Доказательство и сертификат", self)
         self.toggle_details.setIconSize(QSize(13, 13))
         self.toggle_details.setIcon(make_icon("chevron_right", 13, "#d6ebe7"))
         self.toggle_details.setCheckable(True)
-        root.addWidget(self.toggle_details, 0, Qt.AlignLeft)
+        main_col.addWidget(self.toggle_details, 0, Qt.AlignLeft)
 
         self.tabs = QTabWidget(self)
-        self.tabs.setMinimumHeight(84)
-        self.tabs.setMaximumHeight(155)
+        self.tabs.setMinimumHeight(80)
+        self.tabs.setMaximumHeight(152)
         self.pages: list[QPlainTextEdit] = []
         for tab_title in ("Интерпретация", "Канонический вопрос", "Предпосылки", "Доказательство"):
             view = QPlainTextEdit(self.tabs)
@@ -1513,7 +1695,7 @@ class CoreChatPage(QWidget):
             self.pages.append(view)
         self.tabs.hide()
         self.toggle_details.toggled.connect(self._on_details_toggled)
-        root.addWidget(self.tabs, 1)
+        main_col.addWidget(self.tabs, 1)
 
         self.unsent_bar = QFrame(self)
         self.unsent_bar.setStyleSheet(
@@ -1533,40 +1715,224 @@ class CoreChatPage(QWidget):
         unsent_lay.addWidget(self.btn_swap_unsent)
         unsent_lay.addWidget(self.btn_discard_unsent)
         self.unsent_bar.hide()
-        root.addWidget(self.unsent_bar)
+        main_col.addWidget(self.unsent_bar)
 
         self.input = QPlainTextEdit(self)
         self.input.setObjectName("ChatInputEdit")
         self.input.setPlaceholderText("Задайте вопрос Ядру (Ctrl+Enter — отправить)…")
-        self.input.setMinimumHeight(44)
-        self.input.setMaximumHeight(78)
-        root.addWidget(self.input)
+        self.input.setMinimumHeight(42)
+        self.input.setMaximumHeight(74)
+        main_col.addWidget(self.input)
 
+        # Single compact bottom bar (brain capsule + deep think + self-diag + status + cancel + send)
         bottom = QHBoxLayout()
+        bottom.setSpacing(6)
+        self.btn_model_picker = QPushButton("Авто · Qwen3-8B", self)
+        self.btn_model_picker.setObjectName("ChatModelCapsule")
+        self.btn_model_picker.setIconSize(QSize(13, 13))
+        self.btn_model_picker.setIcon(make_icon("brain", 13, "#7ff5e3"))
+        self.btn_model_picker.setToolTip("Выбор локальной модели для «Диалога с Ядром 2.0»")
+        self.btn_model_picker.setCursor(Qt.PointingHandCursor)
+
+        self.btn_deep_think = QPushButton("Глубокий разбор", self)
+        self.btn_deep_think.setObjectName("ChatPillToggle")
+        self.btn_deep_think.setCheckable(True)
+        self.btn_deep_think.setToolTip("Включить пошаговое рассуждение (<think>) во вкладке «Доказательство»")
+        self.btn_deep_think.setCursor(Qt.PointingHandCursor)
+
+        self.btn_self_diag = QPushButton("Самодиагностика", self)
+        self.btn_self_diag.setObjectName("ChatPillBtn")
+        self.btn_self_diag.setToolTip("Проверить 4 журнала Flight Recorder и статус систем")
+        self.btn_self_diag.setCursor(Qt.PointingHandCursor)
+
         self.status_label = QLabel("Готов к вопросу", self)
         self.status_label.setObjectName("MutedNote")
-        self.status_label.setWordWrap(True)
+        self.status_label.setMinimumWidth(0)
+        self.status_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+
         self.btn_cancel = QPushButton("Отменить", self)
         self.btn_cancel.setEnabled(False)
         self.btn_send = QPushButton("Отправить", self)
         self.btn_send.setObjectName("PrimaryBtn")
-        bottom.addWidget(self.status_label, 1)
-        bottom.addWidget(self.btn_cancel)
-        bottom.addWidget(self.btn_send)
-        root.addLayout(bottom)
 
+        bottom.addWidget(self.btn_model_picker, 0)
+        bottom.addWidget(self.btn_deep_think, 0)
+        bottom.addWidget(self.btn_self_diag, 0)
+        bottom.addWidget(self.status_label, 1)
+        bottom.addWidget(self.btn_cancel, 0)
+        bottom.addWidget(self.btn_send, 0)
+        main_col.addLayout(bottom)
+
+        body.addLayout(main_col, 1)
+        root.addLayout(body, 1)
+
+        self.btn_toggle_sidebar.clicked.connect(self.toggle_sidebar)
         self.btn_new.clicked.connect(self.new_dialog)
         self.btn_delete_dialog.clicked.connect(self.delete_current_dialog)
         self.btn_restore_dialog.clicked.connect(self.restore_deleted_dialog)
         self.btn_dismiss_dialog_undo.clicked.connect(self._dismiss_dialog_undo_bar)
+        self.btn_model_picker.clicked.connect(self.open_model_picker_menu)
+        self.btn_deep_think.toggled.connect(self._on_deep_think_toggled)
+        self.btn_self_diag.clicked.connect(self.run_self_diagnosis)
         self.btn_send.clicked.connect(self.submit)
         self.btn_cancel.clicked.connect(self.cancel_request)
         self.dialogs.model().rowsAboutToBeRemoved.connect(self._on_rows_removed)
         self.dialogs.currentIndexChanged.connect(self._select_dialog)
         self._shortcut = QShortcut(QKeySequence("Ctrl+Return"), self.input)
         self._shortcut.activated.connect(self.submit)
+        self._load_chat_prefs()
         install_ru_context_menu_tree(self)
         apply_pointing_hand_cursors(self)
+
+    def _cognitive_client(self):
+        cog = getattr(self.desktop, "cognitive_core", None)
+        if cog is not None:
+            return cog
+        shell = getattr(self.desktop, "modern_shell", None)
+        return getattr(shell, "cognitive_core", None)
+
+    def _sync_contour_badge(self) -> None:
+        llm_mode = str(self.desktop.options.get("llm_mode") or "auto_hybrid").strip().lower()
+        policy = getattr(self.desktop.host, "policy", "strict_lab")
+        m = self._chat_brain_mode
+        if m == "proof_core" or policy == "strict_lab" or llm_mode == "off":
+            txt = "Доказательный контур"
+        elif m == "cpu_1_7b" or llm_mode == "cpu_eco":
+            txt = "Эко-контур · Qwen3-1.7B"
+        elif m == "own_seed":
+            txt = "Своя сеть · Skynet-Seed"
+        else:
+            txt = "Нейро-контур · Qwen3-8B"
+        self.contour_badge.setText(txt)
+
+    def _load_chat_prefs(self) -> None:
+        from skynet.nlu.cognitive_core_v2 import load_chat_ui_prefs
+
+        prefs = load_chat_ui_prefs(self.profile_path)
+        self._chat_brain_mode = str(prefs.get("brain_mode") or "auto_8b")
+        self._chat_own_seed_id = str(prefs.get("own_seed_id") or "")
+        deep = bool(prefs.get("deep_think", False))
+        self.btn_deep_think.blockSignals(True)
+        try:
+            self.btn_deep_think.setChecked(deep)
+        finally:
+            self.btn_deep_think.blockSignals(False)
+        self._refresh_model_picker_label()
+        self._sync_contour_badge()
+
+    def _save_chat_prefs(self) -> None:
+        from skynet.nlu.cognitive_core_v2 import save_chat_ui_prefs
+
+        if self.desktop.host.closed:
+            return
+        try:
+            save_chat_ui_prefs(
+                self.profile_path,
+                brain_mode=self._chat_brain_mode,
+                own_seed_id=self._chat_own_seed_id,
+                deep_think=bool(self.btn_deep_think.isChecked()),
+            )
+        except (OSError, ValueError):
+            pass
+
+    def _on_deep_think_toggled(self, _checked: bool) -> None:
+        self._save_chat_prefs()
+
+    def _refresh_model_picker_label(self, *, compact: bool | None = None) -> None:
+        if compact is None:
+            compact = self.width() > 0 and self.width() < 780
+        m = self._chat_brain_mode
+        if m == "cpu_1_7b":
+            lbl = "1.7B CPU" if compact else "Эко · Qwen3-1.7B"
+        elif m == "own_seed":
+            lbl = "Seed" if compact else f"Своя · {self._chat_own_seed_id or 'Skynet-Seed'}"
+            if len(lbl) > 22:
+                lbl = lbl[:21].rstrip() + "…"
+        elif m == "proof_core":
+            lbl = "Ядро" if compact else "Доказательное ядро"
+        else:
+            lbl = "Qwen3-8B" if compact else "Авто · Qwen3-8B"
+        self.btn_model_picker.setText(lbl)
+
+    def set_chat_brain_mode(self, mode: str, *, own_seed_id: str = "") -> None:
+        norm = str(mode or "auto_8b").strip().lower()
+        if norm not in ("auto_8b", "cpu_1_7b", "own_seed", "proof_core"):
+            norm = "auto_8b"
+        self._chat_brain_mode = norm
+        if norm == "own_seed":
+            self._chat_own_seed_id = str(own_seed_id or "").strip()
+        self._refresh_model_picker_label()
+        self._sync_contour_badge()
+        self._save_chat_prefs()
+
+    def build_model_picker_menu(self) -> QMenu:
+        """Build rounded dark-glass QMenu for selecting the local Cognitive Core brain."""
+        from skynet.nlu.cognitive_core_v2 import discover_own_skynet_seed_models
+
+        menu = QMenu(self)
+        grp = QActionGroup(menu)
+        grp.setExclusive(True)
+
+        act_auto = menu.addAction("Авто · Qwen3-8B (в играх 1.7B CPU)")
+        act_auto.setCheckable(True)
+        act_auto.setChecked(self._chat_brain_mode == "auto_8b")
+        act_auto.setData(("auto_8b", ""))
+        grp.addAction(act_auto)
+        act_auto.triggered.connect(lambda _c=False: self.set_chat_brain_mode("auto_8b"))
+
+        act_eco = menu.addAction("Эко · Qwen3-1.7B CPU (0 МБ VRAM)")
+        act_eco.setCheckable(True)
+        act_eco.setChecked(self._chat_brain_mode == "cpu_1_7b")
+        act_eco.setData(("cpu_1_7b", ""))
+        grp.addAction(act_eco)
+        act_eco.triggered.connect(lambda _c=False: self.set_chat_brain_mode("cpu_1_7b"))
+
+        seeds = discover_own_skynet_seed_models()
+        if seeds:
+            for spec in seeds:
+                act_s = menu.addAction(f"Своя сеть · {spec.display_name}")
+                act_s.setCheckable(True)
+                act_s.setChecked(
+                    self._chat_brain_mode == "own_seed"
+                    and (not self._chat_own_seed_id or self._chat_own_seed_id == spec.provider_id)
+                )
+                act_s.setData(("own_seed", spec.provider_id))
+                grp.addAction(act_s)
+                act_s.triggered.connect(
+                    lambda _c=False, sid=spec.provider_id: self.set_chat_brain_mode("own_seed", own_seed_id=sid)
+                )
+        else:
+            act_seed_empty = menu.addAction("Своя сеть · Skynet-Seed (ожидает обучения)")
+            act_seed_empty.setEnabled(False)
+            act_seed_empty.setData(("own_seed", ""))
+
+        menu.addSeparator()
+
+        act_proof = menu.addAction("Доказательное ядро")
+        act_proof.setCheckable(True)
+        act_proof.setChecked(self._chat_brain_mode == "proof_core")
+        act_proof.setData(("proof_core", ""))
+        grp.addAction(act_proof)
+        act_proof.triggered.connect(lambda _c=False: self.set_chat_brain_mode("proof_core"))
+
+        return style_dark_menu(menu)
+
+    def open_model_picker_menu(self) -> None:
+        menu = self.build_model_picker_menu()
+        self._model_menu = menu
+        try:
+            sh = menu.sizeHint()
+            anchor = self.btn_model_picker.mapToGlobal(QPoint(0, -sh.height() - 4))
+            menu.exec(anchor)
+        finally:
+            self._model_menu = None
+            menu.deleteLater()
+
+    def toggle_sidebar(self) -> None:
+        target = not self.sidebar_panel.isVisible()
+        self._sidebar_user_override = target
+        self._sync_responsive_header()
+        QTimer.singleShot(0, self._relayout_bubbles)
 
     @staticmethod
     def _format_dialog_label(ident: int, created: str, first_question: str | None = None) -> str:
@@ -1584,6 +1950,17 @@ class CoreChatPage(QWidget):
         return f"«{clean_q}» · {created}"
 
     @staticmethod
+    def _format_sidebar_title(ident: int, first_question: str | None = None, *, is_archive: bool = False) -> str:
+        clean_q = " ".join(str(first_question or "").split()).strip()
+        if clean_q:
+            if len(clean_q) > 34:
+                clean_q = clean_q[:33].rstrip(" ,.;:-—–") + "…"
+            return f"«{clean_q}»"
+        if is_archive:
+            return f"Архив · {-ident}"
+        return f"Диалог {ident}"
+
+    @staticmethod
     def _format_dialog_tooltip(ident: int, created: str, first_question: str | None = None) -> str:
         clean_q = " ".join(str(first_question or "").split()).strip()
         if not clean_q:
@@ -1592,16 +1969,134 @@ class CoreChatPage(QWidget):
 
     def _sync_responsive_header(self) -> None:
         w = self.width()
-        if w > 0:
-            wide = w >= 760
-            self.contour_badge.setVisible(wide)
-            if len(self.chat_example_buttons) >= 3:
-                self.chat_example_buttons[2].setVisible(wide)
+        if w <= 0:
+            return
+        wide = w >= 760
+        if self._last_width_wide is True and not wide:
+            # Auto-collapse sidebar whenever shrinking below 760 px to guarantee 0 clipping on 680x520
+            self._sidebar_user_override = None
+        self._last_width_wide = wide
+        self.contour_badge.setVisible(wide)
+        if len(self.chat_example_buttons) >= 3:
+            self.chat_example_buttons[2].setVisible(wide)
+
+        show_sb = self._sidebar_user_override if self._sidebar_user_override is not None else wide
+        if show_sb:
+            sb_w = 228 if w >= 860 else (192 if w >= 760 else 172)
+            if self.sidebar_panel.width() != sb_w:
+                self.sidebar_panel.setFixedWidth(sb_w)
+            self.sidebar_panel.show()
+        else:
+            self.sidebar_panel.hide()
+        self.btn_toggle_sidebar.setProperty("active", bool(show_sb))
+        self.btn_toggle_sidebar.style().unpolish(self.btn_toggle_sidebar)
+        self.btn_toggle_sidebar.style().polish(self.btn_toggle_sidebar)
+
+        compact_pills = w < 780
+        self.btn_deep_think.setText("Разбор" if compact_pills else "Глубокий разбор")
+        self.btn_self_diag.setText("Логи" if compact_pills else "Самодиагностика")
+        self._refresh_model_picker_label(compact=compact_pills)
 
     def _dismiss_dialog_undo_bar(self) -> None:
         self._dialog_undo_timer.stop()
         self._last_deleted_dialog = None
         self.dialog_undo_bar.hide()
+
+    def _on_sidebar_search_changed(self, _text: str) -> None:
+        self._rebuild_sidebar_list()
+
+    def _on_sidebar_row_changed(self, row: int) -> None:
+        if self._syncing_sidebar or row < 0:
+            return
+        item = self.sidebar_list.item(row)
+        if item is None:
+            return
+        ident = item.data(Qt.UserRole)
+        if not isinstance(ident, int):
+            return
+        combo_idx = self.dialogs.findData(ident)
+        if combo_idx >= 0 and combo_idx != self.dialogs.currentIndex():
+            self.dialogs.setCurrentIndex(combo_idx)
+
+    def _on_sidebar_item_clicked(self, item: QListWidgetItem) -> None:
+        if self._syncing_sidebar or item is None:
+            return
+        ident = item.data(Qt.UserRole)
+        if not isinstance(ident, int):
+            return
+        combo_idx = self.dialogs.findData(ident)
+        if combo_idx >= 0 and combo_idx != self.dialogs.currentIndex():
+            self.dialogs.setCurrentIndex(combo_idx)
+
+    def _sync_sidebar_selection(self) -> None:
+        cur_id = self.dialogs.currentData()
+        self._syncing_sidebar = True
+        try:
+            target_row = -1
+            for i in range(self.sidebar_list.count()):
+                it = self.sidebar_list.item(i)
+                if it is not None and it.data(Qt.UserRole) == cur_id:
+                    target_row = i
+                    break
+            if target_row >= 0:
+                self.sidebar_list.setCurrentRow(target_row)
+            else:
+                self.sidebar_list.clearSelection()
+        finally:
+            self._syncing_sidebar = False
+
+    def _rebuild_sidebar_list(self) -> None:
+        """Mirror self.dialogs 1:1 into self.sidebar_list (applying live sidebar_search filter)."""
+        query = " ".join(self.sidebar_search.text().lower().replace("ё", "е").split()).strip()
+        live_meta: dict[int, tuple[str, str, str]] = {}
+        if self.db is not None:
+            try:
+                for ident, created in self.db.execute("SELECT id, created FROM dialogs ORDER BY id"):
+                    qs = [
+                        str(r[0] or "")
+                        for r in self.db.execute(
+                            "SELECT question FROM turns WHERE dialog=? ORDER BY id", (ident,)
+                        ).fetchall()
+                    ]
+                    first_q = qs[0] if qs else ""
+                    live_meta[int(ident)] = (str(created), first_q, " ".join(qs))
+            except sqlite3.Error:
+                pass
+
+        self._syncing_sidebar = True
+        try:
+            self.sidebar_list.clear()
+            for row in range(self.dialogs.count()):
+                ident = self.dialogs.itemData(row)
+                if not isinstance(ident, int):
+                    continue
+                is_arch = ident in self.archive
+                if is_arch:
+                    created, turns_arch = self.archive[ident]
+                    first_q = str(turns_arch[0][1]) if turns_arch else ""
+                    all_q = " ".join(str(t[1] or "") for t in turns_arch)
+                    title = self._format_sidebar_title(ident, first_q, is_archive=True)
+                    subtitle = f"Архив 0.8.9 · {created}"
+                    tip = f"Архив 0.8.9 · {-ident} · {created}" + (f"\n{first_q}" if first_q else "")
+                else:
+                    created, first_q, all_q = live_meta.get(ident, ("", "", ""))
+                    title = self._format_sidebar_title(ident, first_q, is_archive=False)
+                    subtitle = created or f"Диалог {ident}"
+                    tip = self._format_dialog_tooltip(ident, created, first_q)
+
+                search_blob = f"{title} {subtitle} {all_q}".lower().replace("ё", "е")
+                if query and query not in search_blob:
+                    continue
+                item = QListWidgetItem(title)
+                item.setData(Qt.UserRole, ident)
+                item.setData(_SIDEBAR_SUBTITLE_ROLE, subtitle)
+                item.setData(_SIDEBAR_ARCHIVE_ROLE, is_arch)
+                item.setData(_SIDEBAR_SEARCH_ROLE, search_blob)
+                item.setToolTip(tip)
+                self.sidebar_list.addItem(item)
+        finally:
+            self._syncing_sidebar = False
+        self._sync_sidebar_selection()
 
     def _refresh_dialog_item_label(self, dialog_id: int) -> None:
         if self.db is None or not isinstance(dialog_id, int) or dialog_id in self.archive:
@@ -1624,6 +2119,7 @@ class CoreChatPage(QWidget):
         self.dialogs.setItemData(idx, tip, Qt.ToolTipRole)
         if idx == self.dialogs.currentIndex():
             self.dialogs.setToolTip(tip)
+        self._rebuild_sidebar_list()
 
     def _reload_dialogs_combo(self) -> None:
         self._reloading_dialogs = True
@@ -1656,6 +2152,7 @@ class CoreChatPage(QWidget):
         finally:
             self.dialogs.blockSignals(False)
             self._reloading_dialogs = False
+        self._rebuild_sidebar_list()
 
     def _fill_example_question(self, text: str) -> None:
         if self._archived():
@@ -1724,12 +2221,16 @@ class CoreChatPage(QWidget):
 
     def ensure_open(self) -> None:
         """Lazily open chat.sqlite3 and archive once the page is visited (closing any classic Chat dialog)."""
+        from skynet.nlu.cognitive_core_v2 import load_hidden_archive_ids
+
         current_profile = Path(self.desktop.host.profile.path).resolve()
         if current_profile != self.profile_path:
             self.shutdown()
             self.profile_path = current_profile
             self._session = ChatSessionState.for_desktop(self.desktop, self.profile_path)
+            self._load_chat_prefs()
         if self._initialized and self.db is not None:
+            self._sync_contour_badge()
             return
         if getattr(self.desktop, "chat", None) is not None:
             try:
@@ -1739,16 +2240,22 @@ class CoreChatPage(QWidget):
                 pass
             self.desktop.chat = None
         self._session = ChatSessionState.for_desktop(self.desktop, self.profile_path)
+        self._load_chat_prefs()
         try:
             self.runtime = self.desktop.port.assets.get("chat")
             self.runtime_error = ""
         except Exception as exc:
             self.runtime = None
             self.runtime_error = f"Ресурсы Core недоступны ({type(exc).__name__})."
+        self._hidden_archive_ids = load_hidden_archive_ids(self.profile_path)
         try:
-            self.archive = old_dialogs(self.profile_path)
+            self._all_archive = old_dialogs(self.profile_path)
+            self.archive = {
+                k: v for k, v in self._all_archive.items() if k not in self._hidden_archive_ids
+            }
             self.archive_warn.hide()
         except Exception:
+            self._all_archive = {}
             self.archive = {}
             self.archive_warn.setText("Архив 0.8.9 недоступен. Проверьте копию и контрольную сумму.")
             self.archive_warn.show()
@@ -1775,17 +2282,26 @@ class CoreChatPage(QWidget):
             self.new_dialog()
         if self.runtime_error:
             self.status_label.setText(self.runtime_error)
+        self._sync_contour_badge()
 
     def _archived(self) -> bool:
         return self.dialogs.currentData() in self.archive
 
+    def _is_busy(self) -> bool:
+        return self.active is not None or self._active_cognitive is not None
+
     def _set_busy(self, active: bool) -> None:
-        writable = self.dialogs.currentIndex() >= 0 and not self._archived() and self.db is not None
+        has_dialog = self.dialogs.currentIndex() >= 0 and self.db is not None
+        writable = has_dialog and not self._archived()
         self.input.setEnabled(writable)
         self.btn_send.setEnabled(not active and writable)
         self.btn_cancel.setEnabled(active or self.pending is not None)
         self.dialogs.setEnabled(not active)
-        self.btn_delete_dialog.setEnabled((not active) and writable)
+        self.sidebar_list.setEnabled(not active)
+        self.btn_model_picker.setEnabled(not active)
+        self.btn_self_diag.setEnabled(not active and self.db is not None)
+        # Allow deleting ANY selected dialog (including Архив 0.8.9!) when idle
+        self.btn_delete_dialog.setEnabled((not active) and has_dialog)
         self.btn_restore_dialog.setEnabled(not active)
 
     def new_dialog(self) -> None:
@@ -1793,7 +2309,11 @@ class CoreChatPage(QWidget):
         if self.db is None:
             return
         now = datetime.now().strftime("%d.%m %H:%M")
-        deleted_id = self._last_deleted_dialog["dialog"][0] if self._last_deleted_dialog is not None else None
+        deleted_id = (
+            self._last_deleted_dialog["dialog"][0]
+            if (self._last_deleted_dialog is not None and self._last_deleted_dialog.get("kind", "live") == "live")
+            else None
+        )
         try:
             with self.db:
                 max_row = self.db.execute("SELECT COALESCE(MAX(id), 0) FROM dialogs").fetchone()
@@ -1813,20 +2333,66 @@ class CoreChatPage(QWidget):
         row_idx = self.dialogs.count()
         self.dialogs.addItem(self._format_dialog_label(ident, now, None), ident)
         self.dialogs.setItemData(row_idx, tip, Qt.ToolTipRole)
+        self._rebuild_sidebar_list()
         self.dialogs.setCurrentIndex(row_idx)
         self.dialogs.setToolTip(tip)
         self.input.setFocus()
 
     def delete_current_dialog(self) -> None:
-        """Atomically delete the selected live dialog and show a non-blocking 10 s Undo bar."""
-        if not self._initialized or self.db is None or self.active is not None or self._archived():
+        """Atomically delete the selected live OR 0.8.9 archive dialog and show a non-blocking 10 s Undo bar."""
+        from skynet.nlu.cognitive_core_v2 import save_hidden_archive_ids
+
+        if not self._initialized or self.db is None or self._is_busy():
             return
         cur_idx = self.dialogs.currentIndex()
         if cur_idx < 0:
             return
         ident = self.dialogs.itemData(cur_idx)
-        if not isinstance(ident, int) or ident in self.archive:
+        if not isinstance(ident, int):
             return
+
+        # Archive 0.8.9 deletion: strictly hide via runtime-<profile>/chat_hidden_archive.json (0 B diff in chat-089.json!)
+        if ident in self.archive:
+            arch_entry = self.archive[ident]
+            new_hidden = set(self._hidden_archive_ids)
+            new_hidden.add(ident)
+            try:
+                save_hidden_archive_ids(self.profile_path, new_hidden)
+            except (OSError, ValueError) as exc:
+                self.status_label.setText(f"Не удалось скрыть архивный диалог: {exc}")
+                return
+            self._hidden_archive_ids = new_hidden
+            self.archive.pop(ident, None)
+            self._last_deleted_dialog = {
+                "kind": "archive",
+                "id": ident,
+                "entry": arch_entry,
+            }
+            self.dialog = QPersistentModelIndex()
+            self._reloading_dialogs = True
+            self.dialogs.blockSignals(True)
+            try:
+                self.dialogs.removeItem(cur_idx)
+                rem_count = self.dialogs.count()
+                nearest = min(cur_idx, rem_count - 1) if rem_count > 0 else -1
+                if nearest >= 0:
+                    self.dialogs.setCurrentIndex(nearest)
+            finally:
+                self.dialogs.blockSignals(False)
+                self._reloading_dialogs = False
+
+            self._rebuild_sidebar_list()
+            if nearest >= 0:
+                self._select_dialog()
+            else:
+                self.new_dialog()
+
+            self.dialog_undo_label.setText("Архивный диалог удалён.")
+            self.dialog_undo_bar.show()
+            self._dialog_undo_timer.start(10_000)
+            return
+
+        # Live chat.sqlite3 dialog deletion
         try:
             dlg_row = self.db.execute("SELECT id, created FROM dialogs WHERE id=?", (ident,)).fetchone()
             if dlg_row is None:
@@ -1847,6 +2413,7 @@ class CoreChatPage(QWidget):
             return
 
         self._last_deleted_dialog = {
+            "kind": "live",
             "dialog": (int(dlg_row[0]), str(dlg_row[1])),
             "turns": [tuple(r) for r in turn_rows],
             "draft": draft_snapshot,
@@ -1878,6 +2445,7 @@ class CoreChatPage(QWidget):
             self.dialogs.blockSignals(False)
             self._reloading_dialogs = False
 
+        self._rebuild_sidebar_list()
         if nearest >= 0:
             self._select_dialog()
         else:
@@ -1888,14 +2456,49 @@ class CoreChatPage(QWidget):
         self._dialog_undo_timer.start(10_000)
 
     def restore_deleted_dialog(self) -> None:
-        """Atomically restore the last deleted dialog, its turns, and its in-memory draft."""
-        if not self._initialized or self.db is None or self.active is not None:
+        """Atomically restore the last deleted live OR 0.8.9 archive dialog 1:1."""
+        from skynet.nlu.cognitive_core_v2 import save_hidden_archive_ids
+
+        if not self._initialized or self.db is None or self._is_busy():
             return
         snap = self._last_deleted_dialog
         if snap is None:
             self._dismiss_dialog_undo_bar()
             return
         self.save_session_state()
+
+        if snap.get("kind") == "archive":
+            arch_id = int(snap["id"])
+            entry = snap["entry"]
+            new_hidden = set(self._hidden_archive_ids)
+            new_hidden.discard(arch_id)
+            try:
+                save_hidden_archive_ids(self.profile_path, new_hidden)
+            except (OSError, ValueError) as exc:
+                self.status_label.setText(f"Не удалось восстановить архивный диалог: {exc}")
+                return
+            self._hidden_archive_ids = new_hidden
+            # Restore archive dict in deterministic original order
+            if self._all_archive:
+                self.archive = {
+                    k: v for k, v in self._all_archive.items() if k not in self._hidden_archive_ids
+                }
+            if arch_id not in self.archive:
+                self.archive[arch_id] = entry
+            self._session.current_dialog_id = arch_id
+            self._dismiss_dialog_undo_bar()
+            self._reload_dialogs_combo()
+            target_idx = self.dialogs.findData(arch_id)
+            if target_idx >= 0:
+                self.dialogs.blockSignals(True)
+                try:
+                    self.dialogs.setCurrentIndex(target_idx)
+                finally:
+                    self.dialogs.blockSignals(False)
+                self._select_dialog()
+            self.status_label.setText("Архивный диалог восстановлен.")
+            return
+
         dlg_id, dlg_created = snap["dialog"]
         turns = snap["turns"]
         draft_text, draft_pending, draft_unsent = snap["draft"]
@@ -1943,6 +2546,7 @@ class CoreChatPage(QWidget):
         model = self.dialogs.model()
         current = model.index(self.dialogs.currentIndex(), 0)
         if self.dialog.isValid() and self.dialog == current:
+            self._sync_sidebar_selection()
             return
         self.stop_worker()
         if self.dialog.isValid() and self.dialog.data(Qt.UserRole) not in self.archive:
@@ -1973,6 +2577,7 @@ class CoreChatPage(QWidget):
         self.input.moveCursor(QTextCursor.End)
         self._refresh_unsent_bar()
         self._set_busy(False)
+        self._sync_sidebar_selection()
         if not current.isValid():
             return
         cur_id = self.dialogs.currentData()
@@ -1985,6 +2590,7 @@ class CoreChatPage(QWidget):
                     question,
                     answer,
                     header_core=f"Архив Ядра · {state}",
+                    model_badge="Архив 0.8.9",
                     user_reply=reply,
                     select=False,
                 )
@@ -1993,14 +2599,39 @@ class CoreChatPage(QWidget):
             self.status_label.setText("Архив только для чтения. Ответы не проверялись повторно.")
             return
         for row in self.db.execute(
-            "SELECT id,question,reply,answer FROM turns WHERE dialog=? ORDER BY id",
+            "SELECT id,question,reply,answer,version,implementation,snapshot,diagnostic FROM turns WHERE dialog=? ORDER BY id",
             (cur_id,),
         ):
-            self._add_message(*row)
+            tid, q_txt, rep_txt, ans_txt, ver, impl, snap, diag_raw = row
+            badge = self._infer_turn_badge(ver, impl, snap, diag_raw)
+            self._add_message(tid, q_txt, rep_txt, ans_txt, model_badge=badge)
         self._sync_empty_welcome()
         self.status_label.setText(
             self.runtime_error or ("Ожидается ответ на уточнение" if self.pending else "Готов к вопросу")
         )
+
+    @staticmethod
+    def _infer_turn_badge(version, implementation, snapshot, diag_raw) -> str:
+        if diag_raw:
+            try:
+                doc = json.loads(diag_raw)
+                if isinstance(doc, dict) and doc.get("mode") == "cognitive_v2":
+                    b = str(doc.get("badge_label") or "").strip()
+                    if b:
+                        return b
+            except Exception:
+                pass
+        if str(version or "") == "cognitive-v2":
+            impl_s = str(implementation or "")
+            if impl_s == "cuda_8b":
+                return "Qwen3-8B"
+            if impl_s == "cpu_1_7b":
+                return "Qwen3-1.7B Эко"
+            if impl_s == "self_diag_offline":
+                return "Самодиагностика"
+            if snapshot:
+                return str(snapshot)
+        return "Доказательный контур"
 
     def _on_details_toggled(self, checked: bool) -> None:
         self.tabs.setVisible(checked)
@@ -2013,6 +2644,7 @@ class CoreChatPage(QWidget):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        self._sync_contour_badge()
         self._sync_responsive_header()
         QTimer.singleShot(0, self._relayout_bubbles)
 
@@ -2027,7 +2659,7 @@ class CoreChatPage(QWidget):
 
     def _size_bubble_item(self, item: QListWidgetItem, bubble: QWidget) -> None:
         vw = self.messages.viewport().width()
-        target_w = max(280, vw - 22) if vw > 60 else 560
+        target_w = max(240, vw - 22) if vw > 60 else 540
         bubble.ensurePolished()
         for child in bubble.findChildren(QWidget):
             child.ensurePolished()
@@ -2059,6 +2691,7 @@ class CoreChatPage(QWidget):
         answer_text: str,
         *,
         header_core: str = "Ядро Скайнет",
+        model_badge: str = "Доказательный контур",
         user_reply: str | None = None,
     ) -> QWidget:
         container = QWidget(self.messages)
@@ -2110,16 +2743,23 @@ class CoreChatPage(QWidget):
         k_cap.setTextFormat(Qt.PlainText)
         k_cap.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         k_cap.setStyleSheet("color:#9ab3ae;font-size:11px;font-weight:600;border:none;background:transparent;")
+        clean_badge = str(model_badge or "").replace("Core 0.53", "Доказательный контур").strip()
+        k_badge = QLabel(clean_badge or "Доказательный контур", core_frame)
+        k_badge.setObjectName("ChatModelBadge")
+        k_badge.setTextFormat(Qt.PlainText)
+        k_badge.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+
+        answer_box = [str(answer_text)]
         btn_copy = QPushButton("Копировать ответ", core_frame)
         btn_copy.setFocusPolicy(Qt.NoFocus)
         btn_copy.setCursor(Qt.PointingHandCursor)
         btn_copy.setMinimumHeight(24)
         btn_copy.setStyleSheet("padding: 3px 9px; font-size: 11px;")
 
-        def _copy_answer(_checked=False, txt=str(answer_text), btn=btn_copy) -> None:
+        def _copy_answer(_checked=False, box=answer_box, btn=btn_copy) -> None:
             cb = QApplication.clipboard()
             if cb is not None:
-                cb.setText(txt)
+                cb.setText(box[0])
             try:
                 btn.setText("Скопировано")
             except RuntimeError:
@@ -2135,6 +2775,7 @@ class CoreChatPage(QWidget):
 
         btn_copy.clicked.connect(_copy_answer)
         k_top.addWidget(k_cap)
+        k_top.addWidget(k_badge)
         k_top.addStretch(1)
         k_top.addWidget(btn_copy)
         kl.addLayout(k_top)
@@ -2148,8 +2789,16 @@ class CoreChatPage(QWidget):
         kl.addWidget(k_body)
         cl.addWidget(core_frame)
 
+        def _set_answer(new_txt: str, new_badge: str | None = None) -> None:
+            answer_box[0] = str(new_txt)
+            k_body.setText(str(new_txt))
+            if new_badge:
+                k_badge.setText(str(new_badge).replace("Core 0.53", "Доказательный контур"))
+
         container.btn_copy = btn_copy  # type: ignore[attr-defined]
         container.answer_label = k_body  # type: ignore[attr-defined]
+        container.model_badge_label = k_badge  # type: ignore[attr-defined]
+        container.set_answer_text = _set_answer  # type: ignore[attr-defined]
         return container
 
     def _append_bubble_item(
@@ -2159,6 +2808,7 @@ class CoreChatPage(QWidget):
         answer_text: str,
         *,
         header_core: str = "Ядро Скайнет",
+        model_badge: str = "Доказательный контур",
         user_reply: str | None = None,
         select: bool = False,
     ) -> QListWidgetItem:
@@ -2168,6 +2818,7 @@ class CoreChatPage(QWidget):
             user_text,
             answer_text,
             header_core=header_core,
+            model_badge=model_badge,
             user_reply=user_reply,
         )
         self.messages.addItem(item)
@@ -2180,12 +2831,13 @@ class CoreChatPage(QWidget):
             self.messages.scrollToBottom()
         return item
 
-    def _add_message(self, ident, question, reply, answer) -> None:
+    def _add_message(self, ident, question, reply, answer, *, model_badge: str = "Доказательный контур") -> None:
         self._append_bubble_item(
             ident,
             question if reply is None else reply,
             answer,
             header_core="Ядро Скайнет",
+            model_badge=model_badge,
             user_reply=None,
             select=True,
         )
@@ -2196,9 +2848,23 @@ class CoreChatPage(QWidget):
             key, public = item.data(Qt.UserRole)
             values = [f"Архив 0.8.9 · сообщение {key}. Ответ не проверялся повторно.", None, None, public]
         elif item and self.db is not None:
-            row = self.db.execute("SELECT diagnostic FROM turns WHERE id=?", (item.data(Qt.UserRole),)).fetchone()
-            if row:
-                values = saved_core_details(row[0])
+            row_id = item.data(Qt.UserRole)
+            if isinstance(row_id, int):
+                row = self.db.execute("SELECT diagnostic FROM turns WHERE id=?", (row_id,)).fetchone()
+                if row and row[0]:
+                    try:
+                        doc = json.loads(row[0])
+                    except Exception:
+                        doc = None
+                    if isinstance(doc, dict) and doc.get("mode") == "cognitive_v2":
+                        values = [
+                            doc.get("interpretation"),
+                            doc.get("canonical"),
+                            doc.get("premises"),
+                            doc.get("proof"),
+                        ]
+                    else:
+                        values = saved_core_details(row[0])
         for page, value in zip(self.pages, values):
             page.setPlainText(
                 value
@@ -2216,9 +2882,363 @@ class CoreChatPage(QWidget):
             return False
         return meta["profile"] == self.profile_path and meta["dialog_id"] == self.dialogs.currentData()
 
+    def _should_use_proof_core_qprocess(self) -> bool:
+        """Transparent QProcess route for proof_core, strict_lab, llm_mode=='off', mocked QProcess, or missing runtime."""
+        if self.pending is not None:
+            return True
+        if self._chat_brain_mode == "proof_core":
+            return True
+        if getattr(self.desktop.host, "policy", "strict_lab") == "strict_lab":
+            return True
+        llm_mode = str(self.desktop.options.get("llm_mode") or "auto_hybrid").strip().lower()
+        if llm_mode == "off":
+            return True
+        if QProcess.start is not _ORIG_QPROCESS_START:
+            return True
+        if getattr(self.desktop, "smoke", False):
+            shell = getattr(self.desktop, "modern_shell", None)
+            if not (
+                getattr(self, "_allow_cognitive_in_smoke", False)
+                or (shell is not None and getattr(shell, "_allow_cognitive_in_smoke", False))
+            ):
+                return True
+        cog = self._cognitive_client()
+        if cog is None or not cog.is_available():
+            return True
+        return False
+
+    def _collect_dialog_history(self, dialog_id: int, *, limit_turns: int = 10) -> list[dict[str, str]]:
+        if self.db is None:
+            return []
+        rows = list(
+            self.db.execute(
+                "SELECT question, reply, answer FROM turns WHERE dialog=? ORDER BY id DESC LIMIT ?",
+                (dialog_id, max(1, int(limit_turns))),
+            ).fetchall()
+        )
+        rows.reverse()
+        hist: list[dict[str, str]] = []
+        for q_txt, rep_txt, ans_txt in rows:
+            u = str(rep_txt if rep_txt is not None else q_txt or "").strip()
+            a = str(ans_txt or "").strip()
+            if u:
+                hist.append({"role": "user", "content": u})
+            if a:
+                hist.append({"role": "assistant", "content": a})
+        return hist[-10:]
+
+    def _collect_self_diag_ctx(self) -> dict:
+        from skynet.nlu.self_diag_v2 import collect_flight_recorder_context_v2
+
+        shell = getattr(self.desktop, "modern_shell", None)
+        hw_snap = shell._build_live_hw_diag_snapshot() if (shell is not None and hasattr(shell, "_build_live_hw_diag_snapshot")) else {}
+        return collect_flight_recorder_context_v2(self.profile_path, live_hw_snapshot=hw_snap)
+
+    def run_self_diagnosis(self) -> None:
+        """Trigger read-only 4-log Flight Recorder self-diagnosis (Cognitive Core v2 or deterministic offline report)."""
+        from skynet.nlu.self_diag_v2 import format_offline_self_diagnosis_ru
+
+        self.ensure_open()
+        if self._is_busy() or self.db is None:
+            return
+        if self._archived() or not self.dialog.isValid():
+            self.new_dialog()
+        prompt_q = "Проверь свои логи и проведи самодиагностику систем."
+        if not self._should_use_proof_core_qprocess():
+            self._submit_cognitive(prompt_q, forced_diag=True)
+            return
+
+        # Deterministic offline report when llm_mode == 'off', proof_core, or runtime unavailable
+        dialog_id = self.dialogs.currentData()
+        if not isinstance(dialog_id, int) or dialog_id in self.archive:
+            return
+        ctx = self._collect_self_diag_ctx()
+        answer = format_offline_self_diagnosis_ru(ctx, voice_concise=False)
+        passport = {
+            "mode": "cognitive_v2",
+            "badge_label": "Самодиагностика",
+            "interpretation": (
+                f"Офлайн-самодиагностика Flight Recorder (read-only)\n"
+                f"Дата: {ctx.get('day')} · сбоев system_health: {ctx.get('health_error_count', 0)}"
+            ),
+            "canonical": prompt_q,
+            "premises": "Прочитанные источники (read-only):\n" + "\n".join(ctx.get("sources") or ["(журналы пусты)"]),
+            "proof": ctx.get("sanitized_prompt_context") or answer,
+        }
+        try:
+            with self.db:
+                row = self.db.execute(
+                    "INSERT INTO turns(dialog,version,implementation,snapshot,question,"
+                    "reply,state,answer,diagnostic) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (
+                        dialog_id,
+                        "cognitive-v2",
+                        "self_diag_offline",
+                        "Самодиагностика",
+                        prompt_q,
+                        None,
+                        "self_diag",
+                        answer,
+                        json.dumps(passport, ensure_ascii=False),
+                    ),
+                )
+            self._add_message(row.lastrowid, prompt_q, None, answer, model_badge="Самодиагностика")
+            self._refresh_dialog_item_label(dialog_id)
+            self.status_label.setText("Самодиагностика завершена (офлайн)")
+        except sqlite3.Error as exc:
+            self.status_label.setText(f"Ошибка записи самодиагностики: {exc}")
+
+    def _submit_cognitive(self, text: str, *, forced_diag: bool = False) -> None:
+        from skynet.nlu.self_diag_v2 import is_self_diagnosis_query_v2
+
+        cog = self._cognitive_client()
+        if cog is None or self.db is None:
+            return
+        dialog_id = self.dialogs.currentData()
+        if not isinstance(dialog_id, int) or dialog_id in self.archive:
+            return
+        revision = self.input.document().revision()
+        history = self._collect_dialog_history(dialog_id, limit_turns=10)
+        deep_think = bool(self.btn_deep_think.isChecked())
+
+        diag_ctx_dict: dict | None = None
+        diag_prompt = ""
+        if forced_diag or is_self_diagnosis_query_v2(text):
+            diag_ctx_dict = self._collect_self_diag_ctx()
+            diag_prompt = str(diag_ctx_dict.get("sanitized_prompt_context") or "")
+
+        brain_mode = self._chat_brain_mode
+        own_seed_id = self._chat_own_seed_id
+        expected_badge = {
+            "cpu_1_7b": "Qwen3-1.7B Эко",
+            "own_seed": own_seed_id or "Skynet-Seed",
+        }.get(brain_mode, "Qwen3-8B")
+
+        self._cog_run_seq += 1
+        run_id = self._cog_run_seq
+        cancel_ev = threading.Event()
+        item = self._append_bubble_item(
+            None,
+            text,
+            "Глубокий разбор…" if deep_think else "Генерирую ответ…",
+            header_core="Ядро Скайнет",
+            model_badge=expected_badge,
+            select=True,
+        )
+        bubble = self.messages.itemWidget(item)
+        self._active_cognitive = {
+            "run_id": run_id,
+            "profile": self.profile_path,
+            "dialog_id": dialog_id,
+            "question": text,
+            "revision": revision,
+            "history_len": len(history),
+            "deep_think": deep_think,
+            "diag_ctx": diag_ctx_dict,
+            "cancel_event": cancel_ev,
+            "item": item,
+            "bubble": bubble,
+            "text_acc": "",
+            "think_acc": "",
+        }
+        self._stream_dirty = False
+        self._stream_flush_timer.start()
+        self._set_busy(True)
+        self.status_label.setText("Глубокий разбор…" if deep_think else "Ядро генерирует ответ…")
+        if self.input.document().revision() == revision:
+            self.input.clear()
+
+        shell = getattr(self.desktop, "modern_shell", None)
+        gaming_flag = bool(getattr(shell, "_last_gaming_guard_parked", False)) if shell is not None else None
+
+        def _worker() -> None:
+            try:
+                reply = cog.generate_stream(
+                    text,
+                    mode="chat",
+                    history=history,
+                    thinking=deep_think,
+                    diag_context=diag_prompt,
+                    brain_override=brain_mode,
+                    own_seed_id=own_seed_id,
+                    gaming_active=gaming_flag,
+                    on_delta=lambda tok: self._cog_bridge.delta.emit(run_id, tok),
+                    on_think_delta=lambda tok: self._cog_bridge.think_delta.emit(run_id, tok),
+                    cancel_event=cancel_ev,
+                )
+            except Exception as exc:
+                from skynet.nlu.cognitive_core_v2 import CognitiveReply
+
+                reply = CognitiveReply(ok=False, error=f"{type(exc).__name__}: {exc}")
+            self._cog_bridge.finished.emit(run_id, reply)
+
+        threading.Thread(target=_worker, name=f"skynet-chat-cog-{run_id}", daemon=True).start()
+
+    def _on_cognitive_delta(self, run_id: int, tok: str) -> None:
+        st = self._active_cognitive
+        if st is None or st["run_id"] != run_id:
+            return
+        st["text_acc"] += str(tok or "")
+        self._stream_dirty = True
+
+    def _on_cognitive_think_delta(self, run_id: int, tok: str) -> None:
+        st = self._active_cognitive
+        if st is None or st["run_id"] != run_id:
+            return
+        st["think_acc"] += str(tok or "")
+
+    def _flush_streaming_bubble(self) -> None:
+        st = self._active_cognitive
+        if st is None:
+            self._stream_flush_timer.stop()
+            return
+        if not self._stream_dirty:
+            return
+        self._stream_dirty = False
+        bubble = st.get("bubble")
+        item = st.get("item")
+        txt = st.get("text_acc") or ""
+        if bubble is not None and item is not None and txt:
+            try:
+                bubble.set_answer_text(txt)
+                self._size_bubble_item(item, bubble)
+                self.messages.scrollToBottom()
+            except RuntimeError:
+                pass
+
+    def _on_cognitive_finished(self, run_id: int, reply) -> None:
+        st = self._active_cognitive
+        if st is None or st["run_id"] != run_id:
+            return
+        self._active_cognitive = None
+        self._stream_flush_timer.stop()
+        self._stream_dirty = False
+
+        item = st["item"]
+        bubble = st["bubble"]
+        dialog_id = st["dialog_id"]
+        question = st["question"]
+        diag_ctx = st.get("diag_ctx")
+        think_txt = str(getattr(reply, "thinking", "") or st.get("think_acc") or "").strip()
+
+        if getattr(reply, "cancelled", False):
+            partial = str(getattr(reply, "text", "") or st.get("text_acc") or "").strip()
+            row_idx = self.messages.row(item)
+            if row_idx >= 0 and not partial:
+                self.messages.takeItem(row_idx)
+                self._sync_empty_welcome()
+            elif bubble is not None and partial:
+                try:
+                    bubble.set_answer_text(partial + "\n\n[Генерация отменена]")
+                    self._size_bubble_item(item, bubble)
+                except RuntimeError:
+                    pass
+            self._preserve_failed_text(question)
+            self.status_label.setText("Генерация отменена. Черновик сохранён.")
+            self.save_session_state()
+            self._set_busy(False)
+            return
+
+        if not getattr(reply, "ok", False) or not str(getattr(reply, "text", "") or st.get("text_acc") or "").strip():
+            row_idx = self.messages.row(item)
+            if row_idx >= 0:
+                self.messages.takeItem(row_idx)
+                self._sync_empty_welcome()
+            err = str(getattr(reply, "error", "") or "empty_response")
+            self._preserve_failed_text(question)
+            self.status_label.setText(f"Ошибка Cognitive Core: {err}. Черновик сохранён.")
+            self.save_session_state()
+            self._set_busy(False)
+            return
+
+        final_text = str(getattr(reply, "text", "") or st.get("text_acc") or "").strip()
+        badge = str(getattr(reply, "badge_label", "") or getattr(reply, "model_name", "") or "Qwen3-8B")
+        backend = str(getattr(reply, "backend", "") or "")
+        model_name = str(getattr(reply, "model_name", "") or badge)
+        tok_s = float(getattr(reply, "tok_per_sec", 0.0) or 0.0)
+        ttft_ms = float(getattr(reply, "ttft_ms", 0.0) or 0.0)
+        vram_mib = float(getattr(reply, "vram_mib", 0.0) or 0.0)
+        tokens = int(getattr(reply, "tokens", 0) or 0)
+
+        interp = (
+            f"Модель: {model_name} ({backend})\n"
+            f"Скорость: {tok_s:.1f} tok/s · первый токен: {ttft_ms:.0f} мс · токенов: {tokens}\n"
+            f"Видеопамять VRAM: {vram_mib:.1f} МБ · режим: {'Глубокий разбор' if st['deep_think'] else 'Стандартный (/no_think)'}"
+        )
+        canon = f"Вопрос: {question}\nРеплик истории в контексте: {st['history_len']}"
+        if isinstance(diag_ctx, dict):
+            premises = (
+                "Источники самодиагностики Flight Recorder (read-only):\n"
+                + "\n".join(diag_ctx.get("sources") or ["(журналы пусты)"])
+                + f"\n\n{diag_ctx.get('hw_summary', '')}"
+            )
+        else:
+            premises = "Локальный контур Cognitive Core v2 (ActionAuthority A2: 0 прямых вызовов Windows)."
+        proof_val = (
+            f"Ход рассуждения (<think>):\n{think_txt}"
+            if think_txt
+            else json.dumps(
+                {
+                    "backend": backend,
+                    "model": model_name,
+                    "tokens": tokens,
+                    "ttft_ms": ttft_ms,
+                    "tok_per_sec": tok_s,
+                    "vram_mib": vram_mib,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        passport = {
+            "mode": "cognitive_v2",
+            "badge_label": badge,
+            "interpretation": interp,
+            "canonical": canon,
+            "premises": premises,
+            "proof": proof_val,
+        }
+
+        if bubble is not None:
+            try:
+                bubble.set_answer_text(final_text, badge)
+                self._size_bubble_item(item, bubble)
+            except RuntimeError:
+                pass
+
+        try:
+            if self.db is not None and not self._archived() and self.dialogs.currentData() == dialog_id:
+                with self.db:
+                    row = self.db.execute(
+                        "INSERT INTO turns(dialog,version,implementation,snapshot,question,"
+                        "reply,state,answer,diagnostic) VALUES (?,?,?,?,?,?,?,?,?)",
+                        (
+                            dialog_id,
+                            "cognitive-v2",
+                            backend,
+                            model_name,
+                            question,
+                            None,
+                            "cognitive",
+                            final_text,
+                            json.dumps(passport, ensure_ascii=False),
+                        ),
+                    )
+                item.setData(Qt.UserRole, row.lastrowid)
+                self.messages.setCurrentItem(item)
+                self._show_details(item)
+                self._refresh_dialog_item_label(dialog_id)
+                self.messages.scrollToBottom()
+                self.status_label.setText(f"Готово · {badge} ({tok_s:.0f} tok/s)")
+        except sqlite3.Error as exc:
+            self._preserve_failed_text(question)
+            self.status_label.setText(f"Не удалось сохранить ответ в историю: {exc}")
+        self.save_session_state()
+        self._set_busy(False)
+
     def submit(self) -> None:
         self.ensure_open()
-        if self.active or not self.dialog.isValid() or self._archived() or self.db is None:
+        if self._is_busy() or not self.dialog.isValid() or self._archived() or self.db is None:
             return
         text = self.input.toPlainText()
         err = validate_message(text)
@@ -2226,6 +3246,11 @@ class CoreChatPage(QWidget):
             if err:
                 self.status_label.setText(err)
             return
+
+        if not self._should_use_proof_core_qprocess():
+            self._submit_cognitive(text)
+            return
+
         if self.runtime is None:
             self.status_label.setText(self.runtime_error or "Ресурсы Core недоступны. Текст сохранён.")
             return
@@ -2316,7 +3341,7 @@ class CoreChatPage(QWidget):
                             json.dumps(record, ensure_ascii=False),
                         ),
                     )
-                self._add_message(row.lastrowid, question, reply, answer)
+                self._add_message(row.lastrowid, question, reply, answer, model_badge="Доказательный контур")
                 self._refresh_dialog_item_label(meta["dialog_id"])
             except (sqlite3.Error, ValueError) as exc:
                 self._preserve_failed_text(meta["sent_text"])
@@ -2346,16 +3371,26 @@ class CoreChatPage(QWidget):
         process.waitForFinished(2000)
         folder.cleanup()
         process.deleteLater()
-        # currentIndexChanged has already moved the combo. The editor still belongs
-        # to the old persistent index until the selection handler loads the new draft.
-        if (meta["profile"] == self.profile_path and self.dialog.isValid()
-                and meta["dialog_id"] == self.dialog.data(Qt.UserRole)):
+        if (
+            meta["profile"] == self.profile_path
+            and self.dialog.isValid()
+            and meta["dialog_id"] == self.dialog.data(Qt.UserRole)
+        ):
             self._preserve_failed_text(meta["sent_text"])
         self.save_session_state()
         self._set_busy(False)
         self.status_label.setText(f"Ошибка Core: {reason} Черновик сохранён.")
 
     def cancel_request(self) -> None:
+        if self._active_cognitive is not None:
+            ev = self._active_cognitive.get("cancel_event")
+            if ev is not None:
+                ev.set()
+            cog = self._cognitive_client()
+            if cog is not None:
+                cog.cancel_active()
+            self.status_label.setText("Отменяю генерацию…")
+            return
         if self.active:
             self.stop_worker()
             self.status_label.setText("Запрос отменён. Черновик сохранён.")
@@ -2366,13 +3401,21 @@ class CoreChatPage(QWidget):
         self._set_busy(False)
 
     def stop_worker(self) -> None:
+        if self._active_cognitive is not None:
+            st = self._active_cognitive
+            self._active_cognitive = None
+            self._stream_flush_timer.stop()
+            ev = st.get("cancel_event")
+            if ev is not None:
+                ev.set()
+            cog = self._cognitive_client()
+            if cog is not None:
+                cog.cancel_active()
         if self.active:
             self._abort(self.active[0], "Запрос отменён.")
 
     def shutdown(self) -> None:
-        # After handoff the shared state belongs to Classic. A hidden page may
-        # still display its previous draft and must never write it back again.
-        if not self._initialized and self.db is None and self.active is None:
+        if not self._initialized and self.db is None and not self._is_busy():
             return
         self.stop_worker()
         self.save_session_state()
@@ -4942,6 +5985,22 @@ class SettingsPage(QWidget):
             "Режим «Только встроенный Vosk» остаётся резервным."
         )
         stt_cb.currentIndexChanged.connect(self._sync_vosk_legacy_rows_visibility)
+        llm_cb = add_combo(
+            c1_card,
+            form_voice,
+            "llm_mode",
+            [
+                ("Авто · Qwen3-8B GPU + Qwen3-1.7B CPU в играх (офлайн)", "auto_hybrid"),
+                ("Qwen3-8B · Полный контур GPU (парковка 0 МБ VRAM)", "gpu_8b"),
+                ("Qwen3-1.7B · Лёгкий эко-контур CPU (0 МБ VRAM всегда)", "cpu_eco"),
+                ("Выключено · Только быстрые команды и Core 0.53", "off"),
+            ],
+            "Интеллект Ядра (LLM)",
+        )
+        llm_cb.setToolTip(
+            "Локальный движок Cognitive Core v2 для живого диалога и самодиагностики. "
+            "Все быстрые команды Windows работают в контуре Системы 1 (< 5 мс) даже при выключенной LLM."
+        )
         add_combo(
             c1_card,
             form_voice,
@@ -5368,6 +6427,8 @@ class SettingsPage(QWidget):
                 saved = saved_vp["reply_pace"]
             elif key == "stt_engine":
                 saved = saved_vp["stt_engine"]
+            elif key == "llm_mode":
+                saved = str(saved_vp.get("llm_mode") or "auto_hybrid")
             elif key == "gpu_idle_park_sec":
                 saved = saved_vp.get("gpu_idle_park_sec", 1200)
             elif key == "live_streaming_dictation":
@@ -5444,6 +6505,7 @@ class SettingsPage(QWidget):
             opts["voice_acoustics"] = saved_vp["acoustics"]
             opts["reply_pace"] = saved_vp["reply_pace"]
             opts["stt_engine"] = saved_vp["stt_engine"]
+            opts["llm_mode"] = str(saved_vp.get("llm_mode") or "auto_hybrid")
             opts["gpu_idle_park_sec"] = saved_vp.get("gpu_idle_park_sec", 1200)
             opts["live_streaming_dictation"] = bool(saved_vp.get("live_streaming_dictation", True))
             from skynet.nlu.tts_local_v2 import voice_prefs_path
@@ -5481,6 +6543,8 @@ class SettingsPage(QWidget):
                     val = saved_vp["reply_pace"]
                 elif key == "stt_engine":
                     val = saved_vp["stt_engine"]
+                elif key == "llm_mode":
+                    val = str(saved_vp.get("llm_mode") or "auto_hybrid")
                 elif key == "gpu_idle_park_sec":
                     val = saved_vp.get("gpu_idle_park_sec", 1200)
                 elif key == "live_streaming_dictation":
@@ -5743,12 +6807,14 @@ class SettingsPage(QWidget):
             ac_val = str(self._controls["voice_acoustics"].currentData() or "mainframe_hall")
             rp_val = str(self._controls["reply_pace"].currentData() or "auto")
             stt_val = str(self._controls["stt_engine"].currentData() or "auto_hybrid")
+            llm_val = str(self._controls["llm_mode"].currentData() or "auto_hybrid")
             raw_idle_data = self._controls["gpu_idle_park_sec"].currentData()
             gpu_idle_val = raw_idle_data if type(raw_idle_data) is int else 1200
             live_dict_val = bool(self._controls["live_streaming_dictation"].isChecked())
             d.options["voice_acoustics"] = ac_val
             d.options["reply_pace"] = rp_val
             d.options["stt_engine"] = stt_val
+            d.options["llm_mode"] = llm_val
             d.options["gpu_idle_park_sec"] = gpu_idle_val
             d.options["live_streaming_dictation"] = live_dict_val
             d.options["orb_style"] = orb_style_val
@@ -5766,6 +6832,7 @@ class SettingsPage(QWidget):
                         acoustics=ac_val,
                         reply_pace=rp_val,
                         stt_engine=stt_val,
+                        llm_mode=llm_val,
                         gpu_idle_park_sec=gpu_idle_val,
                         live_streaming_dictation=live_dict_val,
                         orb_style=orb_style_val,

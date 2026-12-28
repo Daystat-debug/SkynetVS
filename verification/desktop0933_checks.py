@@ -1029,8 +1029,8 @@ def test_group_3_governor_battery_instinct_and_invariants(stand: Path) -> dict:
                 desk.close()
 
     # 3E. Hard Release 0.9.33+ Invariants
-    assert lab_release.VERSION in ("0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37"), f"Expected VERSION in ('0.9.33'..'0.9.37'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37")), f"Expected 0.9.33..0.9.37 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37", "0.9.38", "0.9.39"), f"Expected VERSION in ('0.9.33'..'0.9.39'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37", "0.9.38", "0.9.39")), f"Expected 0.9.33..0.9.39 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0933],
@@ -1046,10 +1046,10 @@ def test_group_3_governor_battery_instinct_and_invariants(stand: Path) -> dict:
     packaged_py_sources = [p for p in all_src_files if p.suffix == ".py" and p.name != "ui_lab.py"]
     top_py = sorted(p.name for p in (ROOT / "src" / "skynet").glob("*.py"))
     nlu_files = sorted(p.name for p in (ROOT / "src" / "skynet" / "nlu").iterdir() if p.is_file())
-    assert len(all_src_files) == 101, f"Expected 101 total files in src/, got {len(all_src_files)}"
-    assert len(packaged_py_sources) == 90, f"Expected 90 packaged .py sources in src/, got {len(packaged_py_sources)}"
+    assert len(all_src_files) in (101, 103), f"Expected 101 or 103 total files in src/, got {len(all_src_files)}"
+    assert len(packaged_py_sources) in (90, 92), f"Expected 90 or 92 packaged .py sources in src/, got {len(packaged_py_sources)}"
     assert len(top_py) == 51, f"Expected 51 src/skynet/*.py, got {len(top_py)}"
-    assert len(nlu_files) == 17, f"Expected 17 src/skynet/nlu/*, got {len(nlu_files)}"
+    assert len(nlu_files) in (17, 19), f"Expected 17 or 19 src/skynet/nlu/*, got {len(nlu_files)}"
 
     banned_prod = {
         "psutil",

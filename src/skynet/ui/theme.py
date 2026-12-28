@@ -599,6 +599,77 @@ QPushButton#ChatUndoCloseBtn:hover:!disabled {
     background-color: rgba(255, 255, 255, 16);
     border-color: rgba(136, 196, 188, 72);
 }
+QFrame#ChatSidebarPanel {
+    background-color: #0a121c;
+    border: 1px solid rgba(136, 196, 188, 38);
+    border-radius: 12px;
+}
+QLineEdit#ChatSidebarSearch {
+    background-color: rgba(16, 28, 42, 185);
+    color: #eaf4f2;
+    border: 1px solid rgba(136, 196, 188, 44);
+    border-radius: 9px;
+    padding: 5px 9px;
+    font-size: 11.5px;
+}
+QLineEdit#ChatSidebarSearch:focus {
+    border: 1px solid rgba(82, 232, 206, 138);
+    background-color: #0e1c2b;
+}
+QListWidget#ChatSidebarList {
+    background-color: transparent;
+    border: none;
+    outline: 0px;
+    padding: 2px 0px;
+}
+QListWidget#ChatSidebarList::item {
+    background: transparent;
+    border: none;
+    padding: 0px;
+}
+QPushButton#ChatModelCapsule {
+    background-color: rgba(16, 32, 46, 215);
+    color: #aef7eb;
+    border: 1px solid rgba(82, 224, 202, 86);
+    border-radius: 13px;
+    padding: 4px 11px;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+QPushButton#ChatModelCapsule:hover:!disabled {
+    background-color: rgba(34, 178, 156, 48);
+    border-color: #54ebd3;
+    color: #ffffff;
+}
+QPushButton#ChatPillToggle, QPushButton#ChatPillBtn {
+    background-color: rgba(16, 28, 40, 195);
+    color: #b7d2cd;
+    border: 1px solid rgba(136, 196, 188, 52);
+    border-radius: 13px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+    font-weight: 500;
+}
+QPushButton#ChatPillToggle:hover:!disabled, QPushButton#ChatPillBtn:hover:!disabled {
+    background-color: rgba(26, 44, 62, 225);
+    border-color: rgba(92, 220, 200, 112);
+    color: #eaf7f5;
+}
+QPushButton#ChatPillToggle:checked {
+    background-color: rgba(38, 184, 160, 52);
+    border: 1px solid #4ae0ca;
+    color: #a8fff0;
+    font-weight: 600;
+}
+QLabel#ChatModelBadge {
+    background-color: rgba(38, 184, 160, 22);
+    border: 1px solid rgba(82, 224, 202, 66);
+    border-radius: 8px;
+    padding: 1px 7px;
+    color: #8df5e5;
+    font-size: 10px;
+    font-weight: 600;
+}
 QLabel#TunnelStatusPill {
     background-color: rgba(14, 26, 38, 215);
     border: 1px solid rgba(132, 188, 180, 56);
@@ -1137,8 +1208,38 @@ QPushButton#SegmentPill:checked, QPushButton#SegmentPill[active="true"] {
 """
 
 
+_DARK_MENU_QSS = (
+    DESKTOP_QSS
+    + "\nQMenu { background-color: transparent; border: none; border-radius: 10px; padding: 6px 5px; }\n"
+)
+
+
+def _make_dark_menu_backdrop_filter(parent):
+    from PySide6.QtCore import QEvent, QObject, QRectF
+    from PySide6.QtGui import QColor, QPainter, QPen
+    from PySide6.QtWidgets import QWidget
+
+    class _DarkMenuBackdropFilter(QObject):
+        """Paints an opaque rounded dark-glass card behind QMenu items before QMenu::paintEvent."""
+
+        CORNER_RADIUS = 10.0
+
+        def eventFilter(self, watched, event) -> bool:
+            if event.type() == QEvent.Paint and isinstance(watched, QWidget):
+                rect = QRectF(watched.rect()).adjusted(0.5, 0.5, -0.5, -0.5)
+                if rect.width() > 2.0 and rect.height() > 2.0:
+                    with QPainter(watched) as p:
+                        p.setRenderHint(QPainter.Antialiasing, True)
+                        p.setBrush(QColor(11, 20, 31, 253))
+                        p.setPen(QPen(QColor(110, 224, 206, 128), 1.0))
+                        p.drawRoundedRect(rect, self.CORNER_RADIUS, self.CORNER_RADIUS)
+            return False
+
+    return _DarkMenuBackdropFilter(parent)
+
+
 def style_dark_menu(menu):
-    """Apply frameless translucent dark-glass styling to QMenu and all nested submenus (zero 4 black corners)."""
+    """Apply frameless translucent dark-glass styling with opaque QPainter rounded backdrop to QMenu."""
     from PySide6.QtCore import Qt
     from PySide6.QtWidgets import QMenu
 
@@ -1146,7 +1247,11 @@ def style_dark_menu(menu):
     for m in targets:
         m.setWindowFlags(Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
         m.setAttribute(Qt.WA_TranslucentBackground, True)
-        m.setStyleSheet(DESKTOP_QSS)
+        m.setStyleSheet(_DARK_MENU_QSS)
+        if getattr(m, "_dark_menu_backdrop_filter", None) is None:
+            flt = _make_dark_menu_backdrop_filter(m)
+            m._dark_menu_backdrop_filter = flt
+            m.installEventFilter(flt)
     return menu
 
 

@@ -1,0 +1,1328 @@
+"""Modular local Cognitive Core v2 client (Qwen3-8B GPU / Qwen3-1.7B CPU / own Skynet-Seed slot).
+
+Pure stdlib + ctypes (ZERO heavy ML imports inside the main SkynetVS process).
+- Launches headless sidecar `ops/cognitive_daemon.py` in-process under native `SkynetVSEngine.exe --role core`
+  (zero child `python.exe`, zero `llama-server.exe`, zero TCP ports, 100% offline).
+- ActionAuthority (A2) iron boundary: System 2 has ZERO permissions to call OS / Win32 / Host directly.
+- Clean provider abstraction (`CognitiveProviderSpec` + `discover_own_skynet_seed_models`) so vendor weights
+  (Qwen3) stay replaceable and owner-trained `models/own/skynet-seed-*` checkpoints plug in automatically.
+- Stores chat-local brain choice (`chat_ui_prefs.json`) and hidden 0.8.9 archive IDs (`chat_hidden_archive.json`)
+  strictly in `runtime-<profile>/` (R42 clean, zero mutations inside `foundation-*`).
+"""
+from __future__ import annotations
+
+import atexit
+from dataclasses import dataclass, field
+import json
+import os
+from pathlib import Path
+import queue
+import re
+import secrets
+import subprocess
+import sys
+import threading
+import time
+from typing import Callable, Sequence
+import weakref
+
+from .. import profile as skynet_profile
+from .reply_variants_v2 import detect_gaming_foreground
+
+VALID_LLM_MODES: tuple[str, ...] = ("auto_hybrid", "gpu_8b", "cpu_eco", "off")
+DEFAULT_LLM_MODE = "auto_hybrid"
+
+VALID_CHAT_BRAIN_MODES: tuple[str, ...] = ("auto_8b", "cpu_1_7b", "own_seed", "proof_core")
+DEFAULT_CHAT_BRAIN_MODE = "auto_8b"
+
+CHAT_UI_PREFS_SCHEMA = "sv-chat-ui-prefs-v1"
+CHAT_UI_PREFS_FILENAME = "chat_ui_prefs.json"
+HIDDEN_ARCHIVE_SCHEMA = "sv-chat-hidden-archive-v1"
+HIDDEN_ARCHIVE_FILENAME = "chat_hidden_archive.json"
+
+DEFAULT_COGNITIVE_RUNTIME_MANIFEST = Path(
+    r"D:\SkynetVS-Lab\desktop-b-runtime\cognitive-engine-v2\engine_manifest.json"
+)
+DEFAULT_MODELS_STORE = Path(r"C:\Project\SkynetVS\models")
+
+_CREATE_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+_CANCEL_POLL_S = 0.04
+
+_ACTIVE_COGNITIVE_CLIENTS: "weakref.WeakSet[CognitiveCoreClientV2]" = weakref.WeakSet()
+_ACTIVE_COGNITIVE_LOCK = threading.Lock()
+
+
+@dataclass(frozen=True)
+class CognitiveProviderSpec:
+    """Modular descriptor for a pluggable local Cognitive Core v2 model provider."""
+
+    provider_id: str
+    family: str  # "vendor_gguf" | "own_skynet_seed"
+    display_name: str
+    badge_label: str
+    backend: str  # "cuda_8b" | "cpu_1_7b" | "own_seed"
+    model_path: Path
+    manifest_path: Path | None = None
+    model_format: str = "gguf"  # "gguf" | "pytorch" | "onnx"
+    license: str = "Apache-2.0"
+    is_own_seed: bool = False
+    meta: dict = field(default_factory=dict)
+
+
+@dataclass
+class CognitiveReply:
+    """Result returned by CognitiveCoreClientV2.generate_stream()."""
+
+    ok: bool
+    text: str = ""
+    thinking: str = ""
+    backend: str = ""
+    model_name: str = ""
+    badge_label: str = ""
+    tokens: int = 0
+    ttft_ms: float = 0.0
+    elapsed_ms: float = 0.0
+    tok_per_sec: float = 0.0
+    vram_mib: float = 0.0
+    cancelled: bool = False
+    error: str = ""
+
+
+# ---------------------------------------------------------------------------
+# R42-clean runtime JSON preferences (chat_ui_prefs.json & chat_hidden_archive.json)
+# ---------------------------------------------------------------------------
+
+def _check_safe_runtime_file(profile_path: Path, target_path: Path) -> None:
+    prof = Path(profile_path).resolve(strict=False)
+    rt = skynet_profile.runtime_dir(prof)
+    tgt = Path(target_path)
+    if tgt.parent != rt:
+        raise ValueError("unsafe_runtime_file_path")
+    for part in (*reversed(rt.parents), rt, tgt):
+        if os.path.lexists(part):
+            st = os.lstat(part)
+            if getattr(st, "st_file_attributes", 0) & 0x400:
+                raise ValueError("reparse_runtime_file_path")
+
+
+def _atomic_write_runtime_json(profile_path: Path, filename: str, payload: dict) -> Path:
+    prof = Path(profile_path)
+    path = skynet_profile.runtime_dir(prof) / filename
+    _check_safe_runtime_file(prof, path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _check_safe_runtime_file(prof, path)
+    raw = (json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
+    tmp = path.parent / f".{filename}.{secrets.token_hex(4)}.tmp"
+    try:
+        with tmp.open("wb") as fh:
+            fh.write(raw)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            try:
+                tmp.unlink()
+            except OSError:
+                pass
+    return path
+
+
+def load_chat_ui_prefs(profile_path: Path | None) -> dict[str, object]:
+    defaults: dict[str, object] = {
+        "brain_mode": DEFAULT_CHAT_BRAIN_MODE,
+        "own_seed_id": "",
+        "deep_think": False,
+    }
+    if profile_path is None:
+        return defaults
+    try:
+        prof = Path(profile_path)
+        path = skynet_profile.runtime_dir(prof) / CHAT_UI_PREFS_FILENAME
+        if not path.is_file():
+            return defaults
+        _check_safe_runtime_file(prof, path)
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            return defaults
+        bm = str(doc.get("brain_mode") or DEFAULT_CHAT_BRAIN_MODE).strip().lower()
+        seed_id = str(doc.get("own_seed_id") or "").strip()
+        deep = bool(doc.get("deep_think", False))
+        return {
+            "brain_mode": bm if bm in VALID_CHAT_BRAIN_MODES else DEFAULT_CHAT_BRAIN_MODE,
+            "own_seed_id": seed_id,
+            "deep_think": deep,
+        }
+    except Exception:
+        return defaults
+
+
+def save_chat_ui_prefs(
+    profile_path: Path,
+    *,
+    brain_mode: str = DEFAULT_CHAT_BRAIN_MODE,
+    own_seed_id: str = "",
+    deep_think: bool = False,
+) -> Path:
+    bm = str(brain_mode or DEFAULT_CHAT_BRAIN_MODE).strip().lower()
+    if bm not in VALID_CHAT_BRAIN_MODES:
+        bm = DEFAULT_CHAT_BRAIN_MODE
+    payload = {
+        "schema": CHAT_UI_PREFS_SCHEMA,
+        "brain_mode": bm,
+        "own_seed_id": str(own_seed_id or "").strip(),
+        "deep_think": bool(deep_think),
+    }
+    return _atomic_write_runtime_json(profile_path, CHAT_UI_PREFS_FILENAME, payload)
+
+
+def load_hidden_archive_ids(profile_path: Path | None) -> set[int]:
+    if profile_path is None:
+        return set()
+    try:
+        prof = Path(profile_path)
+        path = skynet_profile.runtime_dir(prof) / HIDDEN_ARCHIVE_FILENAME
+        if not path.is_file():
+            return set()
+        _check_safe_runtime_file(prof, path)
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            return set()
+        raw_ids = doc.get("hidden_ids")
+        if not isinstance(raw_ids, list):
+            return set()
+        return {int(x) for x in raw_ids if isinstance(x, int) and not isinstance(x, bool) and int(x) < 0}
+    except Exception:
+        return set()
+
+
+def save_hidden_archive_ids(profile_path: Path, hidden_ids: set[int] | Sequence[int]) -> Path:
+    clean = sorted({int(x) for x in hidden_ids if isinstance(x, int) and not isinstance(x, bool) and int(x) < 0})
+    payload = {
+        "schema": HIDDEN_ARCHIVE_SCHEMA,
+        "hidden_ids": clean,
+    }
+    return _atomic_write_runtime_json(profile_path, HIDDEN_ARCHIVE_FILENAME, payload)
+
+
+# ---------------------------------------------------------------------------
+# Runtime Manifest & Own `Skynet-Seed` Model Discovery
+# ---------------------------------------------------------------------------
+
+def discover_cognitive_engine_manifest() -> Path | None:
+    """Locate `cognitive-engine-v2/engine_manifest.json` without any network access."""
+    env_dir = os.environ.get("SKYNETVS_COGNITIVE_ENGINE_DIR")
+    if env_dir is not None:
+        raw = str(env_dir).strip()
+        if not raw or raw.lower() in ("0", "off", "none", "disabled"):
+            return None
+        p = Path(raw)
+        cand = p if p.is_file() else (p / "engine_manifest.json")
+        return cand if cand.is_file() else None
+
+    model_roots: list[Path] = []
+    if skynet_profile.INSTALLED_MODELS_ROOT is not None:
+        model_roots.append(Path(skynet_profile.INSTALLED_MODELS_ROOT))
+    local_appdata = os.environ.get("LOCALAPPDATA")
+    if local_appdata:
+        model_roots.append(Path(local_appdata) / "SkynetVS-Models" / "lab")
+    for mr in model_roots:
+        ptr = mr / "cognitive-engine-v2.json"
+        if ptr.is_file():
+            try:
+                doc = json.loads(ptr.read_text(encoding="utf-8"))
+                man = Path(str(doc.get("manifest") or ""))
+                if man.is_file():
+                    return man
+            except Exception:
+                pass
+
+    if DEFAULT_COGNITIVE_RUNTIME_MANIFEST.is_file():
+        return DEFAULT_COGNITIVE_RUNTIME_MANIFEST
+    return None
+
+
+def _is_safe_regular_path(base: Path, target: Path) -> bool:
+    try:
+        if not os.path.lexists(target) or target.is_symlink():
+            return False
+        is_junc = getattr(target, "is_junction", None)
+        if callable(is_junc) and is_junc():
+            return False
+        if getattr(os.lstat(target), "st_file_attributes", 0) & 0x400:
+            return False
+        res_base = base.resolve()
+        res_tgt = target.resolve()
+        return res_tgt.is_relative_to(res_base)
+    except OSError:
+        return False
+
+
+def discover_own_skynet_seed_models(
+    extra_roots: Sequence[Path | str] | None = None,
+) -> list[CognitiveProviderSpec]:
+    """Scan `models/own/skynet-seed-*` for owner-trained Skynet-Seed checkpoints (`seed_manifest.json`)."""
+    candidate_own_dirs: list[Path] = []
+
+    env_seed = os.environ.get("SKYNETVS_OWN_SEED_DIR")
+    if env_seed and str(env_seed).strip():
+        p = Path(str(env_seed).strip())
+        candidate_own_dirs.append(p)
+        if p.name != "own":
+            candidate_own_dirs.append(p / "own")
+            candidate_own_dirs.append(p / "models" / "own")
+
+    for r in extra_roots or ():
+        p = Path(r)
+        candidate_own_dirs.append(p)
+        if p.name != "own":
+            candidate_own_dirs.append(p / "own")
+            candidate_own_dirs.append(p / "models" / "own")
+
+    if DEFAULT_MODELS_STORE.is_dir():
+        candidate_own_dirs.append(DEFAULT_MODELS_STORE / "own")
+    if skynet_profile.INSTALLED_MODELS_ROOT is not None:
+        mr = Path(skynet_profile.INSTALLED_MODELS_ROOT)
+        candidate_own_dirs.append(mr / "own")
+        candidate_own_dirs.append(mr / "models" / "own")
+    try:
+        exe_parent = Path(sys.executable).resolve().parent
+        candidate_own_dirs.append(exe_parent / "models" / "own")
+        candidate_own_dirs.append(exe_parent.parent / "models" / "own")
+    except Exception:
+        pass
+
+    seen_dirs: set[Path] = set()
+    found: list[CognitiveProviderSpec] = []
+    seen_ids: set[str] = set()
+
+    for own_dir in candidate_own_dirs:
+        try:
+            if not own_dir.is_dir():
+                continue
+            resolved_own = own_dir.resolve()
+        except OSError:
+            continue
+        if resolved_own in seen_dirs:
+            continue
+        seen_dirs.add(resolved_own)
+
+        # Support passing either `models/own` containing `skynet-seed-*` OR directly a `skynet-seed-*` dir
+        seed_dirs: list[Path] = []
+        if resolved_own.name.startswith("skynet-seed-") and (resolved_own / "seed_manifest.json").is_file():
+            seed_dirs.append(resolved_own)
+        else:
+            try:
+                for child in sorted(resolved_own.iterdir(), key=lambda p: p.name.lower()):
+                    if child.is_dir() and child.name.startswith("skynet-seed-"):
+                        seed_dirs.append(child)
+            except OSError:
+                continue
+
+        for sdir in seed_dirs:
+            man_path = sdir / "seed_manifest.json"
+            if not _is_safe_regular_path(sdir, man_path) or not man_path.is_file():
+                continue
+            try:
+                doc = json.loads(man_path.read_text(encoding="utf-8"))
+                if not isinstance(doc, dict):
+                    continue
+                fmt = str(doc.get("format") or "gguf").strip().lower()
+                if fmt not in ("gguf", "pytorch", "onnx"):
+                    continue
+                weights_rel = str(doc.get("weights_file") or doc.get("weights") or "").strip()
+                if not weights_rel:
+                    continue
+                weights_path = sdir / weights_rel
+                if not _is_safe_regular_path(sdir, weights_path) or not weights_path.is_file():
+                    continue
+                pid = str(doc.get("id") or sdir.name).strip()
+                if not pid or pid in seen_ids:
+                    continue
+                seen_ids.add(pid)
+                disp = str(doc.get("display_name") or doc.get("name") or f"Skynet-Seed ({sdir.name})").strip()
+                badge = str(doc.get("badge_label") or disp).strip()
+                if not badge.lower().startswith("skynet-seed"):
+                    badge = f"Skynet-Seed · {badge}"
+                found.append(
+                    CognitiveProviderSpec(
+                        provider_id=pid,
+                        family="own_skynet_seed",
+                        display_name=disp,
+                        badge_label=badge,
+                        backend="own_seed",
+                        model_path=weights_path,
+                        manifest_path=man_path,
+                        model_format=fmt,
+                        license=str(doc.get("license") or "SkynetVS-Own"),
+                        is_own_seed=True,
+                        meta=doc,
+                    )
+                )
+            except Exception:
+                continue
+
+    return found
+
+
+# ---------------------------------------------------------------------------
+# Skynet Persona, ActionAuthority (A2) Shield, Markdown Cleaner & Voice Chunker
+# ---------------------------------------------------------------------------
+
+_BASE_PERSONA_PROMPT = (
+    "Ты — Ядро Скайнет (SkynetVS), локальный интеллектуальный напарник владельца на его ПК под Windows 11. "
+    "Говори на естественном, живом и умном русском языке с лёгким достоинством, спокойно и по делу. "
+    "Никогда не используй казённые штампы вроде «Как языковая модель ИИ...», «Я всего лишь нейросеть...» или канцелярит.\n"
+    "КРИТИЧЕСКОЕ ПРАВИЛО БЕЗОПАСНОСТИ (ActionAuthority A2): "
+    "Ты НЕ имеешь прямого доступа к выполнению команд Windows, запуску или закрытию программ, таймерам, напоминаниям, громкости и файлам. "
+    "СТРОГО ЗАПРЕЩЕНО притворяться, что ты выполнил системное действие (никогда не говори «Я открыл программу», «Поставил таймер», "
+    "«Удалил файл», «Готово, выполнено»). Если владелец просит выполнить действие на ПК, которое быстрый контур не распознал — "
+    "спокойно подскажи точную короткую голосовую команду (например: «Скажите: „Скайнет, поставь таймер на 5 минут“»)."
+)
+
+_VOICE_MODE_RULES = (
+    "РЕЖИМ ГОЛОСА: отвечай ёмко, живо и естественно — строго 1–3 коротких предложения (до ~300 символов). "
+    "ПИШИ ТОЛЬКО ЧИСТЫЙ РУССКИЙ ТЕКСТ БЕЗ MARKDOWN: никаких звёздочек **, решёток #, маркированных списков, таблиц и блоков кода."
+)
+
+_CHAT_MODE_RULES = (
+    "РЕЖИМ ЧАТА («Диалог с Ядром 2.0»): отвечай обстоятельно, глубоко и точно. "
+    "Опирайся на историю текущего диалога; допускаются аккуратные списки, пошаговые разборы и примеры кода."
+)
+
+_SELF_DIAG_RULES = (
+    "КОНТЕКСТ САМОДИАГНОСТИКИ FLIGHT RECORDER (read-only): опирайся ТОЛЬКО на приведённые ниже факты из 4 журналов и телеметрии, "
+    "не выдумывай несуществующих ошибок. Объясни простым человеческим языком точную причину произошедшего; "
+    "если команда не была распознана — предложи закрепить удобную фразу во вкладке «Обучение»."
+)
+
+
+def build_cognitive_system_prompt(
+    *,
+    mode: str = "chat",
+    diag_context: str = "",
+) -> str:
+    parts = [_BASE_PERSONA_PROMPT]
+    parts.append(_VOICE_MODE_RULES if mode == "voice" else _CHAT_MODE_RULES)
+    clean_diag = str(diag_context or "").strip()
+    if clean_diag:
+        parts.append(f"{_SELF_DIAG_RULES}\n\n{clean_diag}")
+    return "\n\n".join(parts)
+
+
+_THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
+_CODE_FENCE_RE = re.compile(r"```[a-zA-Z0-9_+-]*\n?(.*?)```", re.DOTALL)
+_MD_LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]+\)")
+_MD_HEADER_RE = re.compile(r"(?m)(?:^\s{0,3}|(?<=\s))#{1,6}\s+")
+_MD_BULLET_RE = re.compile(r"(?m)^\s*(?:[-*•]+|\d+[.)])\s+")
+_MD_EMPH_RE = re.compile(r"(\*\*|__|\*|_|~~|`)")
+
+
+def strip_markdown_for_voice_v2(text: str) -> str:
+    """Clean Markdown / stray think tags for natural Russian neural TTS playback."""
+    s = str(text or "")
+    if not s:
+        return ""
+    s = _THINK_BLOCK_RE.sub("", s)
+    s = s.replace("<think>", "").replace("</think>", "")
+    s = _CODE_FENCE_RE.sub(lambda m: " " + m.group(1).strip() + " ", s)
+    s = _MD_LINK_RE.sub(r"\1", s)
+    s = _MD_HEADER_RE.sub("", s)
+    s = _MD_BULLET_RE.sub("", s)
+    s = _MD_EMPH_RE.sub("", s)
+    s = " ".join(s.replace("\r", " ").replace("\n", " ").split()).strip()
+    return s
+
+
+_ABBREV_END_RE = re.compile(r"(?i)(?:\b(?:т\.д|т\.п|т\.е|и\s+т\.д|и\s+т\.п|г|гг|с|мс|мин|сек|см|др|пр|руб|кб|мб|гб|в|н\.э))\.$")
+_SENTENCE_BREAK_RE = re.compile(r"([.!?…]+)(?:\s+|$)")
+
+
+class VoiceSentenceChunker:
+    """Incremental sentence splitter feeding completed Russian sentences to ESpeech TTS during LLM streaming."""
+
+    def __init__(self, *, min_chars: int = 24, max_chars: int = 260) -> None:
+        self.min_chars = max(8, int(min_chars))
+        self.max_chars = max(self.min_chars + 20, int(max_chars))
+        self._buf = ""
+
+    def feed(self, delta: str) -> list[str]:
+        if not delta:
+            return []
+        self._buf += delta
+        emitted: list[str] = []
+
+        while True:
+            cut_pos = -1
+            for m in _SENTENCE_BREAK_RE.finditer(self._buf):
+                end_idx = m.end()
+                punct = m.group(1)
+                # Do not split inside decimal numbers or versions like 0.9.39 or 3.14
+                if punct == "." and m.start() > 0 and self._buf[m.start() - 1].isdigit():
+                    if end_idx < len(self._buf) and self._buf[end_idx].isdigit():
+                        continue
+                candidate = self._buf[:end_idx]
+                if punct == "." and _ABBREV_END_RE.search(candidate.rstrip()):
+                    continue
+                # Wait for whitespace after punctuation unless buffer already ended with newline
+                if end_idx == len(self._buf) and not self._buf.endswith((" ", "\n", "\t")):
+                    continue
+                cleaned = strip_markdown_for_voice_v2(candidate)
+                if len(cleaned) >= self.min_chars:
+                    cut_pos = end_idx
+                    break
+            if cut_pos > 0:
+                piece = strip_markdown_for_voice_v2(self._buf[:cut_pos])
+                self._buf = self._buf[cut_pos:].lstrip()
+                if piece:
+                    emitted.append(piece)
+                continue
+
+            # Hard safety cap so very long comma-only sentences still begin speaking smoothly
+            if len(self._buf) >= self.max_chars:
+                sp = self._buf.rfind(" ", self.min_chars, self.max_chars)
+                if sp > 0:
+                    piece = strip_markdown_for_voice_v2(self._buf[:sp])
+                    self._buf = self._buf[sp:].lstrip()
+                    if piece:
+                        emitted.append(piece)
+                    continue
+            break
+
+        return emitted
+
+    def flush(self) -> list[str]:
+        rem = strip_markdown_for_voice_v2(self._buf)
+        self._buf = ""
+        return [rem] if rem else []
+
+
+# ---------------------------------------------------------------------------
+# Headless Sidecar Subprocess Supervisor (`ops/cognitive_daemon.py`)
+# ---------------------------------------------------------------------------
+
+class CognitiveDaemonProcess:
+    """Supervises one isolated `ops/cognitive_daemon.py` worker via `SkynetVSEngine.exe --role core`."""
+
+    def __init__(
+        self,
+        *,
+        backend: str,
+        manifest_path: Path | None = None,
+        assets_root: Path | None = None,
+        idle_exit_sec: float = 1200.0,
+        model_override: Path | None = None,
+        model_label: str = "",
+    ) -> None:
+        self.backend = str(backend).strip().lower()
+        self._explicit_manifest = manifest_path
+        self._assets_root = assets_root
+        self._idle_exit_sec = max(0.0, float(idle_exit_sec))
+        self._model_override = model_override
+        self._model_label = str(model_label or "")
+        self._lock = threading.Lock()
+        self._proc: subprocess.Popen | None = None
+        self._reader_thread: threading.Thread | None = None
+        self._ready_event = threading.Event()
+        self._ready_info: dict = {}
+        self._waiters_lock = threading.Lock()
+        self._waiters: dict[str, queue.Queue] = {}
+        self._closed = False
+        self._last_pid: int = 0
+        self._worker_pid: int = 0
+        self._hosted_by_engine_exe: bool = False
+        self._last_vram_mib: float = 0.0
+
+    @property
+    def pid(self) -> int:
+        with self._lock:
+            if self._proc is not None and self._proc.poll() is None:
+                return int(self._proc.pid)
+            return self._last_pid
+
+    @property
+    def worker_pid(self) -> int:
+        with self._lock:
+            if self._proc is not None and self._proc.poll() is None:
+                return self._worker_pid or int(self._proc.pid)
+            return self._worker_pid or self._last_pid
+
+    @property
+    def hosted_by_engine_exe(self) -> bool:
+        with self._lock:
+            return bool(self._hosted_by_engine_exe)
+
+    @property
+    def live_pids(self) -> tuple[int, ...]:
+        with self._lock:
+            if self._proc is None or self._proc.poll() is not None:
+                return ()
+            out: list[int] = []
+            for cand in (int(self._proc.pid), int(self._worker_pid)):
+                if cand > 0 and cand not in out:
+                    out.append(cand)
+            return tuple(out)
+
+    @property
+    def vram_mib(self) -> float:
+        with self._lock:
+            if self.backend == "cpu_1_7b":
+                return 0.0
+            if self._proc is None or self._proc.poll() is not None:
+                return 0.0
+            if self._last_vram_mib > 0.0:
+                return round(float(self._last_vram_mib), 1)
+            raw = self._ready_info.get("vram_mib")
+            if isinstance(raw, (int, float)) and raw >= 0.0:
+                return round(float(raw), 1)
+            return 0.0
+
+    @property
+    def model_name(self) -> str:
+        with self._lock:
+            return str(self._ready_info.get("model_name") or self._model_label or self.backend)
+
+    def is_running(self) -> bool:
+        with self._lock:
+            return self._proc is not None and self._proc.poll() is None
+
+    def is_ready(self) -> bool:
+        with self._lock:
+            return (
+                self._proc is not None
+                and self._proc.poll() is None
+                and self._ready_event.is_set()
+                and self._ready_info.get("event") == "ready"
+            )
+
+    def _resolve_launch_spec(self) -> tuple[Path, Path, Path, dict] | None:
+        man_path = self._explicit_manifest or discover_cognitive_engine_manifest()
+        if man_path is None or not man_path.is_file():
+            return None
+        try:
+            doc = json.loads(man_path.read_text(encoding="utf-8"))
+            if not isinstance(doc, dict):
+                return None
+            py_exe = Path(str(doc.get("python_exe") or ""))
+            daemon_py = Path(str(doc.get("daemon_script") or ""))
+            if not py_exe.is_file() or not daemon_py.is_file():
+                return None
+            if self._model_override is not None:
+                if not self._model_override.is_file():
+                    return None
+            elif self.backend == "cuda_8b":
+                mp = Path(str(doc.get("qwen3_8b_model_path") or ""))
+                if not mp.is_file():
+                    return None
+            elif self.backend == "cpu_1_7b":
+                mp = Path(str(doc.get("qwen3_1_7b_model_path") or ""))
+                if not mp.is_file():
+                    return None
+            else:
+                return None
+            return (py_exe, daemon_py, man_path, doc)
+        except Exception:
+            return None
+
+    def available(self) -> bool:
+        return self._resolve_launch_spec() is not None
+
+    def _reader_loop(self, proc: subprocess.Popen) -> None:
+        assert proc.stdout is not None
+        try:
+            for raw_line in proc.stdout:
+                line = raw_line.strip()
+                if not line:
+                    continue
+                try:
+                    msg = json.loads(line)
+                except json.JSONDecodeError:
+                    continue
+                if not isinstance(msg, dict):
+                    continue
+                evt = str(msg.get("event") or "")
+                req_id = str(msg.get("id") or "")
+                if evt in ("ready", "fatal"):
+                    self._ready_info = msg
+                    if evt == "ready":
+                        with self._lock:
+                            try:
+                                if msg.get("pid"):
+                                    self._worker_pid = int(msg["pid"])
+                            except (TypeError, ValueError):
+                                pass
+                            v = msg.get("vram_mib")
+                            if isinstance(v, (int, float)):
+                                self._last_vram_mib = round(float(v), 1)
+                    self._ready_event.set()
+                    continue
+                if evt in ("done", "cancelled", "pong", "status") and isinstance(msg.get("vram_mib"), (int, float)):
+                    with self._lock:
+                        self._last_vram_mib = round(float(msg["vram_mib"]), 1)
+                if evt == "parked":
+                    with self._lock:
+                        self._last_vram_mib = 0.0
+                if req_id:
+                    with self._waiters_lock:
+                        q = self._waiters.get(req_id)
+                    if q is not None:
+                        q.put(msg)
+        except Exception:
+            pass
+        finally:
+            self._ready_event.set()
+            with self._lock:
+                if self._proc is proc:
+                    self._last_vram_mib = 0.0
+            with self._waiters_lock:
+                for q in self._waiters.values():
+                    q.put({"event": "eof"})
+
+    @staticmethod
+    def _shutdown_proc(proc: subprocess.Popen | None, *, cmd: str = "shutdown", timeout_s: float = 3.0) -> None:
+        if proc is None:
+            return
+        try:
+            if proc.poll() is None and proc.stdin is not None:
+                try:
+                    proc.stdin.write(json.dumps({"cmd": cmd, "id": cmd}) + "\n")
+                    proc.stdin.flush()
+                except OSError:
+                    pass
+                try:
+                    proc.stdin.close()
+                except OSError:
+                    pass
+                try:
+                    proc.wait(timeout=timeout_s)
+                except subprocess.TimeoutExpired:
+                    proc.terminate()
+                    try:
+                        proc.wait(timeout=1.5)
+                    except subprocess.TimeoutExpired:
+                        proc.kill()
+                        proc.wait(timeout=1.5)
+            elif proc.stdin is not None:
+                try:
+                    proc.stdin.close()
+                except OSError:
+                    pass
+        finally:
+            if proc.stdout is not None:
+                try:
+                    proc.stdout.close()
+                except OSError:
+                    pass
+
+    def _stop_process(self, *, cmd: str = "shutdown", timeout_s: float = 3.0) -> None:
+        with self._lock:
+            proc = self._proc
+            self._proc = None
+            self._last_vram_mib = 0.0
+        self._shutdown_proc(proc, cmd=cmd, timeout_s=timeout_s)
+
+    def _wait_ready_cancellable(self, *, deadline: float, cancel=None) -> bool:
+        while True:
+            if cancel is not None and cancel.is_set():
+                return False
+            if self._ready_event.is_set():
+                return self._ready_info.get("event") == "ready"
+            rem = deadline - time.monotonic()
+            if rem <= 0.0:
+                return False
+            self._ready_event.wait(timeout=min(_CANCEL_POLL_S, rem))
+
+    def ensure_started(self, *, deadline: float, cancel=None) -> tuple[bool, bool]:
+        if cancel is not None and cancel.is_set():
+            return (False, False)
+        stale_proc: subprocess.Popen | None = None
+        with self._lock:
+            if self._closed:
+                return (False, False)
+            if self._proc is not None:
+                if (
+                    self._proc.poll() is None
+                    and self._ready_event.is_set()
+                    and self._ready_info.get("event") == "ready"
+                ):
+                    return (True, False)
+                if self._proc.poll() is None and not self._ready_event.is_set():
+                    pass
+                else:
+                    stale_proc = self._proc
+                    self._proc = None
+                    self._last_vram_mib = 0.0
+        if stale_proc is not None:
+            self._shutdown_proc(stale_proc, cmd="shutdown", timeout_s=1.0)
+
+        need_spawn = False
+        with self._lock:
+            if self._closed:
+                return (False, False)
+            if self._proc is not None and self._proc.poll() is None:
+                if self._ready_event.is_set():
+                    return (self._ready_info.get("event") == "ready", False)
+            else:
+                spec = self._resolve_launch_spec()
+                if spec is None:
+                    return (False, True)
+                py_exe, daemon_py, man_path, _doc = spec
+                self._ready_event.clear()
+                self._ready_info = {}
+                self._last_vram_mib = 0.0
+                from .vram_governor_v2 import build_engine_launch_cmd
+
+                daemon_args = [
+                    "--backend",
+                    self.backend,
+                    "--manifest",
+                    str(man_path),
+                    "--parent-pid",
+                    str(os.getpid()),
+                    "--idle-exit-sec",
+                    str(self._idle_exit_sec),
+                ]
+                if self._model_override is not None:
+                    daemon_args.extend(["--model-path", str(self._model_override)])
+                if self._model_label:
+                    daemon_args.extend(["--model-label", self._model_label])
+
+                cmd, hosted = build_engine_launch_cmd(
+                    py_exe,
+                    daemon_py,
+                    daemon_args,
+                    role="core",
+                    assets_root=self._assets_root,
+                )
+                self._hosted_by_engine_exe = bool(hosted)
+                env = dict(os.environ)
+                env["PYTHONIOENCODING"] = "utf-8"
+                env["HF_HUB_OFFLINE"] = "1"
+                env["TRANSFORMERS_OFFLINE"] = "1"
+                env["ORT_DISABLE_TELEMETRY"] = "1"
+                if self.backend == "cpu_1_7b":
+                    env["CUDA_VISIBLE_DEVICES"] = ""
+                try:
+                    proc = subprocess.Popen(
+                        cmd,
+                        cwd=str(daemon_py.parent),
+                        stdin=subprocess.PIPE,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.DEVNULL,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                        bufsize=1,
+                        env=env,
+                        creationflags=_CREATE_NO_WINDOW,
+                    )
+                except OSError:
+                    return (False, True)
+                self._proc = proc
+                self._last_pid = int(proc.pid)
+                self._worker_pid = 0
+                need_spawn = True
+                t = threading.Thread(
+                    target=self._reader_loop,
+                    args=(proc,),
+                    name=f"skynet-core-{self.backend}",
+                    daemon=True,
+                )
+                self._reader_thread = t
+                t.start()
+
+        ok = self._wait_ready_cancellable(deadline=deadline, cancel=cancel)
+        if not ok:
+            if self._ready_event.is_set() and self._ready_info.get("event") == "fatal":
+                self._stop_process(cmd="shutdown", timeout_s=1.0)
+            return (False, need_spawn)
+        return (True, need_spawn)
+
+    def _send_line(self, payload: dict) -> bool:
+        line = json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n"
+        with self._lock:
+            proc = self._proc
+            if proc is None or proc.poll() is not None or proc.stdin is None:
+                return False
+            try:
+                proc.stdin.write(line)
+                proc.stdin.flush()
+                return True
+            except OSError:
+                return False
+
+    def cancel_request(self, req_id: str) -> bool:
+        return self._send_line({"cmd": "cancel", "id": f"c-{req_id[:6]}", "req_id": req_id})
+
+    def set_idle_park_sec(self, sec: float) -> bool:
+        new_sec = max(0.0, float(sec))
+        with self._lock:
+            self._idle_exit_sec = new_sec
+            running = self._proc is not None and self._proc.poll() is None
+        if not running:
+            return True
+        return self._send_line({"cmd": "set_idle_sec", "id": "idle", "idle_sec": new_sec})
+
+    def park(self) -> dict:
+        if not self.is_running():
+            return {"event": "parked", "vram_mib": 0.0}
+        self._stop_process(cmd="park", timeout_s=3.0)
+        return {"event": "parked", "backend": self.backend, "vram_mib": 0.0}
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+        self._stop_process(cmd="shutdown", timeout_s=2.5)
+
+    def generate_stream(
+        self,
+        *,
+        prompt: str,
+        system_prompt: str,
+        history: Sequence[dict] = (),
+        mode: str = "chat",
+        thinking: bool = False,
+        max_tokens: int = 512,
+        temperature: float = 0.45,
+        on_delta: Callable[[str], None] | None = None,
+        on_think_delta: Callable[[str], None] | None = None,
+        cancel_event: threading.Event | None = None,
+        start_timeout_s: float = 45.0,
+        gen_timeout_s: float = 180.0,
+    ) -> CognitiveReply:
+        deadline = time.monotonic() + max(5.0, float(start_timeout_s))
+        ok, _cold = self.ensure_started(deadline=deadline, cancel=cancel_event)
+        if not ok:
+            err = str(self._ready_info.get("error") or "daemon_start_failed")
+            return CognitiveReply(ok=False, backend=self.backend, error=err)
+
+        req_id = secrets.token_hex(6)
+        q: queue.Queue = queue.Queue()
+        with self._waiters_lock:
+            self._waiters[req_id] = q
+
+        sent_cancel = False
+        try:
+            payload = {
+                "cmd": "generate",
+                "id": req_id,
+                "mode": mode,
+                "system_prompt": system_prompt,
+                "history": list(history),
+                "prompt": prompt,
+                "thinking": bool(thinking),
+                "max_tokens": int(max_tokens),
+                "temperature": float(temperature),
+            }
+            if not self._send_line(payload):
+                return CognitiveReply(ok=False, backend=self.backend, error="send_failed")
+
+            gen_deadline = time.monotonic() + max(10.0, float(gen_timeout_s))
+            while True:
+                if cancel_event is not None and cancel_event.is_set() and not sent_cancel:
+                    sent_cancel = True
+                    self.cancel_request(req_id)
+                rem = gen_deadline - time.monotonic()
+                if rem <= 0.0:
+                    self.cancel_request(req_id)
+                    return CognitiveReply(ok=False, backend=self.backend, error="timeout")
+                try:
+                    msg = q.get(timeout=min(_CANCEL_POLL_S, rem))
+                except queue.Empty:
+                    continue
+                evt = str(msg.get("event") or "")
+                if evt == "delta":
+                    txt = str(msg.get("text") or "")
+                    if txt and on_delta is not None:
+                        on_delta(txt)
+                elif evt == "think_delta":
+                    txt = str(msg.get("text") or "")
+                    if txt and on_think_delta is not None:
+                        on_think_delta(txt)
+                elif evt == "done":
+                    return CognitiveReply(
+                        ok=True,
+                        text=str(msg.get("text") or ""),
+                        thinking=str(msg.get("thinking") or ""),
+                        backend=str(msg.get("backend") or self.backend),
+                        model_name=str(msg.get("model_name") or self.model_name),
+                        tokens=int(msg.get("tokens") or 0),
+                        ttft_ms=float(msg.get("ttft_ms") or 0.0),
+                        elapsed_ms=float(msg.get("elapsed_ms") or 0.0),
+                        tok_per_sec=float(msg.get("tok_per_sec") or 0.0),
+                        vram_mib=float(msg.get("vram_mib") or 0.0),
+                    )
+                elif evt == "cancelled":
+                    return CognitiveReply(
+                        ok=False,
+                        cancelled=True,
+                        text=str(msg.get("text") or ""),
+                        thinking=str(msg.get("thinking") or ""),
+                        backend=str(msg.get("backend") or self.backend),
+                        model_name=str(msg.get("model_name") or self.model_name),
+                        tokens=int(msg.get("tokens") or 0),
+                        elapsed_ms=float(msg.get("elapsed_ms") or 0.0),
+                        vram_mib=float(msg.get("vram_mib") or 0.0),
+                        error="cancelled",
+                    )
+                elif evt in ("error", "eof"):
+                    return CognitiveReply(
+                        ok=False,
+                        backend=self.backend,
+                        error=str(msg.get("error") or evt),
+                    )
+        finally:
+            with self._waiters_lock:
+                self._waiters.pop(req_id, None)
+
+
+# ---------------------------------------------------------------------------
+# Unified Cognitive Core v2 Coordinator (Auto-Hybrid + Game Guard + Seed Slot)
+# ---------------------------------------------------------------------------
+
+class CognitiveCoreClientV2:
+    """Routes Cognitive Core v2 requests across CUDA 8B, CPU 1.7B Eco, and own Skynet-Seed providers."""
+
+    def __init__(
+        self,
+        *,
+        mode: str = DEFAULT_LLM_MODE,
+        manifest_path: Path | None = None,
+        assets_root: Path | None = None,
+        idle_exit_sec: float = 1200.0,
+        hw_tier: int = 3,
+        vram_total_mb: float = 16303.0,
+        before_gpu_wake_cb: Callable[[], None] | None = None,
+    ) -> None:
+        self._lock = threading.Lock()
+        self._mode = mode if mode in VALID_LLM_MODES else DEFAULT_LLM_MODE
+        self._manifest_path = manifest_path
+        self._assets_root = assets_root
+        self._idle_exit_sec = max(0.0, float(idle_exit_sec))
+        self._hw_tier = int(hw_tier)
+        self._vram_total_mb = max(0.0, float(vram_total_mb or 0.0))
+        self._before_gpu_wake_cb = before_gpu_wake_cb
+        self._cuda_8b = CognitiveDaemonProcess(
+            backend="cuda_8b",
+            manifest_path=manifest_path,
+            assets_root=assets_root,
+            idle_exit_sec=self._idle_exit_sec,
+            model_label="Qwen3-8B",
+        )
+        self._cpu_1_7b = CognitiveDaemonProcess(
+            backend="cpu_1_7b",
+            manifest_path=manifest_path,
+            assets_root=assets_root,
+            idle_exit_sec=0.0,
+            model_label="Qwen3-1.7B",
+        )
+        self._own_seed_proc: CognitiveDaemonProcess | None = None
+        self._own_seed_id: str = ""
+        self._active_cancel_events: set[threading.Event] = set()
+        with _ACTIVE_COGNITIVE_LOCK:
+            _ACTIVE_COGNITIVE_CLIENTS.add(self)
+
+    @property
+    def mode(self) -> str:
+        with self._lock:
+            return self._mode
+
+    def set_mode(self, mode: str) -> None:
+        norm = str(mode or DEFAULT_LLM_MODE).strip().lower()
+        if norm not in VALID_LLM_MODES:
+            norm = DEFAULT_LLM_MODE
+        with self._lock:
+            self._mode = norm
+        if norm in ("off", "cpu_eco"):
+            self.park_async(only_gpu=True)
+
+    def set_hardware_profile(self, tier: int, vram_total_mb: float) -> None:
+        with self._lock:
+            self._hw_tier = int(tier)
+            self._vram_total_mb = max(0.0, float(vram_total_mb or 0.0))
+
+    def set_idle_park_sec(self, sec: float) -> None:
+        val = max(0.0, float(sec))
+        with self._lock:
+            self._idle_exit_sec = val
+        self._cuda_8b.set_idle_park_sec(val)
+
+    def is_available(self) -> bool:
+        return self._cuda_8b.available() or self._cpu_1_7b.available()
+
+    def is_gpu_active(self) -> bool:
+        return self._cuda_8b.is_running() and self._cuda_8b.vram_mib > 0.0
+
+    def live_pids(self) -> tuple[int, ...]:
+        pids: list[int] = []
+        for worker in (self._cuda_8b, self._cpu_1_7b, self._own_seed_proc):
+            if worker is None:
+                continue
+            for p in worker.live_pids:
+                if p > 0 and p not in pids:
+                    pids.append(p)
+        return tuple(pids)
+
+    def vram_mib(self) -> float:
+        total = self._cuda_8b.vram_mib
+        if self._own_seed_proc is not None:
+            total += self._own_seed_proc.vram_mib
+        return round(float(total), 1)
+
+    def telemetry(self) -> dict:
+        vram = self.vram_mib()
+        pids = self.live_pids()
+        if self._cuda_8b.is_running() and vram > 0.0:
+            state = "warm"
+            backend = "cuda_8b"
+            model_name = self._cuda_8b.model_name
+        elif self._cpu_1_7b.is_running():
+            state = "cpu_warm"
+            backend = "cpu_1_7b"
+            model_name = self._cpu_1_7b.model_name
+        else:
+            state = "parked"
+            backend = ""
+            model_name = ""
+        return {
+            "mode": self.mode,
+            "state": state,
+            "backend": backend,
+            "model_name": model_name,
+            "pids": pids,
+            "vram_mib": vram,
+        }
+
+    def resolve_effective_backend(
+        self,
+        *,
+        brain_override: str | None = None,
+        gaming_active: bool | None = None,
+    ) -> str | None:
+        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        req = str(brain_override or self.mode).strip().lower()
+        if req in ("off", "proof_core"):
+            return None
+        if req in ("cpu_eco", "cpu_1_7b"):
+            return "cpu_1_7b" if self._cpu_1_7b.available() else None
+        if req == "own_seed":
+            return "own_seed"
+        if req == "gpu_8b":
+            if is_gaming:
+                return "cpu_1_7b" if self._cpu_1_7b.available() else None
+            return "cuda_8b" if self._cuda_8b.available() else ("cpu_1_7b" if self._cpu_1_7b.available() else None)
+        # auto_hybrid / auto_8b
+        with self._lock:
+            tier = self._hw_tier
+        if is_gaming or tier <= 1:
+            return "cpu_1_7b" if self._cpu_1_7b.available() else None
+        if self._cuda_8b.available():
+            return "cuda_8b"
+        return "cpu_1_7b" if self._cpu_1_7b.available() else None
+
+    def _badge_for_backend(self, backend: str, model_name: str = "") -> str:
+        if backend == "cuda_8b":
+            return "Qwen3-8B"
+        if backend == "cpu_1_7b":
+            return "Qwen3-1.7B Эко"
+        if backend == "own_seed":
+            return model_name or "Skynet-Seed"
+        return model_name or "Доказательный контур"
+
+    def _ensure_own_seed_worker(self, own_seed_id: str = "") -> tuple[CognitiveDaemonProcess | None, CognitiveProviderSpec | None]:
+        seeds = discover_own_skynet_seed_models()
+        if not seeds:
+            return (None, None)
+        chosen = next((s for s in seeds if s.provider_id == own_seed_id), seeds[0])
+        if chosen.model_format != "gguf":
+            return (None, chosen)
+        with self._lock:
+            if self._own_seed_proc is not None and self._own_seed_id == chosen.provider_id:
+                return (self._own_seed_proc, chosen)
+            old = self._own_seed_proc
+            self._own_seed_id = chosen.provider_id
+            self._own_seed_proc = CognitiveDaemonProcess(
+                backend="own_seed",
+                manifest_path=self._manifest_path,
+                assets_root=self._assets_root,
+                idle_exit_sec=self._idle_exit_sec,
+                model_override=chosen.model_path,
+                model_label=chosen.badge_label,
+            )
+            cur = self._own_seed_proc
+        if old is not None:
+            old.close()
+        return (cur, chosen)
+
+    def generate_stream(
+        self,
+        prompt: str,
+        *,
+        mode: str = "chat",
+        history: Sequence[dict] = (),
+        thinking: bool = False,
+        diag_context: str = "",
+        brain_override: str | None = None,
+        own_seed_id: str = "",
+        gaming_active: bool | None = None,
+        on_delta: Callable[[str], None] | None = None,
+        on_think_delta: Callable[[str], None] | None = None,
+        cancel_event: threading.Event | None = None,
+        max_tokens: int | None = None,
+        temperature: float | None = None,
+    ) -> CognitiveReply:
+        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        if is_gaming and self._cuda_8b.is_running():
+            self._cuda_8b.park()
+
+        backend = self.resolve_effective_backend(brain_override=brain_override, gaming_active=is_gaming)
+        if backend is None:
+            return CognitiveReply(ok=False, error="llm_disabled_or_unavailable")
+
+        eff_thinking = bool(thinking) if mode != "voice" else False
+        eff_max_tokens = int(max_tokens) if max_tokens is not None else (160 if mode == "voice" else (1200 if eff_thinking else 768))
+        eff_temp = float(temperature) if temperature is not None else (0.55 if eff_thinking else 0.45)
+        system_prompt = build_cognitive_system_prompt(mode=mode, diag_context=diag_context)
+
+        worker: CognitiveDaemonProcess | None = None
+        seed_spec: CognitiveProviderSpec | None = None
+        if backend == "cuda_8b":
+            with self._lock:
+                tier = self._hw_tier
+                vram_tot = self._vram_total_mb
+            if tier <= 2 and 0.0 < vram_tot < 9216.0 and callable(self._before_gpu_wake_cb):
+                try:
+                    self._before_gpu_wake_cb()
+                except Exception:
+                    pass
+            worker = self._cuda_8b
+        elif backend == "cpu_1_7b":
+            worker = self._cpu_1_7b
+        elif backend == "own_seed":
+            worker, seed_spec = self._ensure_own_seed_worker(own_seed_id)
+            if worker is None:
+                return CognitiveReply(ok=False, backend="own_seed", error="own_seed_unavailable")
+
+        assert worker is not None
+        local_cancel = cancel_event or threading.Event()
+        with self._lock:
+            self._active_cancel_events.add(local_cancel)
+        try:
+            reply = worker.generate_stream(
+                prompt=prompt,
+                system_prompt=system_prompt,
+                history=history,
+                mode=mode,
+                thinking=eff_thinking,
+                max_tokens=eff_max_tokens,
+                temperature=eff_temp,
+                on_delta=on_delta,
+                on_think_delta=on_think_delta,
+                cancel_event=local_cancel,
+            )
+            if (not reply.ok) and (not reply.cancelled) and backend == "cuda_8b" and self._cpu_1_7b.available():
+                # Clean transparent CPU eco fallback if CUDA fails at runtime
+                reply = self._cpu_1_7b.generate_stream(
+                    prompt=prompt,
+                    system_prompt=system_prompt,
+                    history=history,
+                    mode=mode,
+                    thinking=eff_thinking,
+                    max_tokens=eff_max_tokens,
+                    temperature=eff_temp,
+                    on_delta=on_delta,
+                    on_think_delta=on_think_delta,
+                    cancel_event=local_cancel,
+                )
+            reply.badge_label = (
+                seed_spec.badge_label
+                if seed_spec is not None
+                else self._badge_for_backend(reply.backend or backend, reply.model_name)
+            )
+            return reply
+        finally:
+            with self._lock:
+                self._active_cancel_events.discard(local_cancel)
+
+    def cancel_active(self) -> None:
+        with self._lock:
+            evs = list(self._active_cancel_events)
+        for ev in evs:
+            ev.set()
+
+    def park(self, *, only_gpu: bool = True) -> dict:
+        res = self._cuda_8b.park()
+        if not only_gpu:
+            self._cpu_1_7b.park()
+            if self._own_seed_proc is not None:
+                self._own_seed_proc.park()
+        return res
+
+    def park_async(self, *, only_gpu: bool = True) -> bool:
+        if only_gpu and not self._cuda_8b.is_running():
+            return False
+        threading.Thread(
+            target=self.park,
+            kwargs={"only_gpu": only_gpu},
+            name="skynet-core-park",
+            daemon=True,
+        ).start()
+        return True
+
+    def close(self) -> None:
+        self.cancel_active()
+        self._cuda_8b.close()
+        self._cpu_1_7b.close()
+        if self._own_seed_proc is not None:
+            self._own_seed_proc.close()
+
+
+def get_active_cognitive_telemetry_v2() -> dict:
+    """Aggregate live PIDs, VRAM MiB, and mode across all active CognitiveCoreClientV2 instances."""
+    with _ACTIVE_COGNITIVE_LOCK:
+        clients = list(_ACTIVE_COGNITIVE_CLIENTS)
+    all_pids: list[int] = []
+    vram_total = 0.0
+    state = "parked"
+    backend = ""
+    model_name = ""
+    mode = DEFAULT_LLM_MODE
+    for c in clients:
+        try:
+            tel = c.telemetry()
+            mode = str(tel.get("mode") or mode)
+            for p in tel.get("pids") or ():
+                if isinstance(p, int) and p > 0 and p not in all_pids:
+                    all_pids.append(p)
+            vram_total += float(tel.get("vram_mib") or 0.0)
+            if tel.get("state") == "warm":
+                state = "warm"
+                backend = str(tel.get("backend") or backend)
+                model_name = str(tel.get("model_name") or model_name)
+            elif tel.get("state") == "cpu_warm" and state == "parked":
+                state = "cpu_warm"
+                backend = str(tel.get("backend") or backend)
+                model_name = str(tel.get("model_name") or model_name)
+        except Exception:
+            continue
+    return {
+        "mode": mode,
+        "state": state,
+        "backend": backend,
+        "model_name": model_name,
+        "pids": tuple(all_pids),
+        "vram_mib": round(vram_total, 1),
+    }
+
+
+def _close_all_cognitive_clients() -> None:
+    with _ACTIVE_COGNITIVE_LOCK:
+        clients = list(_ACTIVE_COGNITIVE_CLIENTS)
+    for c in clients:
+        try:
+            c.close()
+        except Exception:
+            pass
+
+
+atexit.register(_close_all_cognitive_clients)
