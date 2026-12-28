@@ -1,0 +1,164 @@
+{
+  "release": "0.9.38",
+  "channel": "lab",
+  "build": "build94-lab-0938-a2",
+  "base_commit": "86ed2a6d34f50941810788d71d779e1881739696",
+  "stage": "READY FOR LAB PUBLICATION (Stage A.2 + Stage B LIVE Win11 PASS)",
+  "title": "Версия SkynetVS 0.9.38 в верхней рамке окна + Удаление диалогов с восстановлением в Диалоге с Ядром",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228",
+  "artifacts": {
+    "pin": "11d6b8485c67cdccf5465ff73121341e961e2c7633c8d74fdd174fdbb5887615",
+    "slot": "slot-9f333b3a339c",
+    "previous_slot": "slot-ceaeb7c21712",
+    "zip_bytes": 252132384,
+    "zip_files": 695,
+    "zip_sha256": "57d9c7781a9031cb4d1a4a723c25af74fd02af20353f4493824dfbc05be267f8",
+    "exe_bytes": 6634307,
+    "exe_sha256": "1f57eb67cd03bf4511ca8f170d7e0fdd936987b98489f6028214350f8f11f86a",
+    "manifest_bytes": 97812,
+    "manifest_sha256": "3c8891a2066052f543ab851faaac52cc4788e923e6fe958b9b910879d6b6cba0",
+    "setup_exe_name": "SkynetVS-Setup-0.9.38.exe",
+    "setup_exe_stand_path": "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\build94-lab-0938-a2\\SkynetVS-Setup-0.9.38.exe",
+    "setup_exe_project_copy": "C:\\Project\\SkynetVS-Setup-0.9.38.exe",
+    "setup_bytes": 241909848,
+    "setup_sha256": "51ec6285004a760bf6afb2130160fd13f2962daf2e56016f9bf09137feb38018",
+    "setup_stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+    "setup_payload_bytes": 241460696,
+    "setup_payload_sha256": "6955f22888f958cd25cc2f5ac5fe4fa739f52ef426b82d8e1bd048c805f80d98",
+    "setup_unpacked_bytes": 447202011,
+    "setup_block_count": 54,
+    "setup_compression_ratio": 0.5399,
+    "setup_vs_zip_ratio": 0.9595,
+    "setup_verify_payload_rc": 0,
+    "contents_json": "contents-10b352043958.json",
+    "probe_json": "desk-probe-b5a38f47d1.json",
+    "cycle_json": "desk-cycle-db833e39b103e57ccf784617.json",
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "s0936_slots_preserved": {
+      "active": "slot-fc50ce96a136",
+      "previous": "slot-2dc4bd312ed6"
+    },
+    "s0937_slots_preserved": {
+      "active": "slot-97c1b4f6eebc",
+      "previous": "slot-4959e5f577ca"
+    }
+  },
+  "blocks": {
+    "block1_window_title_version": {
+      "window_title": "SkynetVS 0.9.38",
+      "set_in_init_and_install_production_pages": true,
+      "no_desktop_lab_foundation_tokens": true,
+      "desktop0936_group3_updated": true
+    },
+    "block2_core_chat_delete_undo_labels_and_combo_popup": {
+      "btn_delete_dialog_icon_size": [36, 34],
+      "btn_new_label_preserved": "Новый диалог",
+      "btn_delete_disabled_when_busy_or_archived": true,
+      "responsive_header_breakpoint_px": 760,
+      "dialogs_min_width_px": 156,
+      "dialogs_popup_min_width_px": 340,
+      "human_readable_dialog_labels": true,
+      "bubble_core_header": "Ядро Скайнет",
+      "busy_status_text": "Ядро обрабатывает вопрос…",
+      "atomic_sqlite_delete_and_restore": true,
+      "non_blocking_undo_bar_timeout_ms": 10000,
+      "modals_count": 0,
+      "f05_classic_chat_handoff_intact": true,
+      "stage_a2_win11_qwindows_combo_popup_fix": "_ComboPopupBackdropFilter paints 10px rounded dark-glass card directly in QEvent.Paint on QComboBoxPrivateContainer (0 white strips, 0 black corners, 0 transparency bleed-through on real Win11 qwindows.dll)"
+    }
+  },
+  "stage_a_checks": {
+    "renders_125_dpi_dir": "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\stage_a_renders_125",
+    "renders_125_dpi_count": 5,
+    "renders_125_dpi_visually_verified": true,
+    "desktop0938_checks": "4/4 PASS (popup corners_alpha=[0,0,0,0], top/bot dark [12,21,32,250], 0 clipping 1180..680, 1280x552 min_h<=415<=494)",
+    "desktop0937_checks": "5/5 PASS",
+    "desktop0936_checks": "7/7 PASS",
+    "desktop094_checks": "5/5 PASS (dpi100 + dpi125)",
+    "desktop321_checks": "4/4 PASS (F05 handoff intact)",
+    "desktop091b_checks": "6/6 PASS (0 clipping, 1280x552 chat=415<=494)",
+    "modern_release_checks": "5/5 PASS",
+    "r36_unit_checks": "PASS",
+    "desktop096_checks_exe": "4/4 PASS (launch 2875.0 / 1719.0 ms, 0 leftover, R42=0)",
+    "sv_test": "161980 PASS (p95=10.238 ms)",
+    "frozen_diff_bytes": 0,
+    "extra_frozen_diff_bytes": 0,
+    "crlf_files": 0
+  },
+  "stage_b_live_win11": {
+    "pass": true,
+    "silent_zero_audio": true,
+    "duration_s": 10.79,
+    "dpi_ratio": 1.25,
+    "orb_backend": "opengl",
+    "evidence_dir": "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\live_evidence",
+    "acceptance_json": "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\live_evidence\\live-acceptance-0938.json",
+    "zip_sha256_unchanged": "57d9c7781a9031cb4d1a4a723c25af74fd02af20353f4493824dfbc05be267f8",
+    "setup_sha256_unchanged": "51ec6285004a760bf6afb2130160fd13f2962daf2e56016f9bf09137feb38018",
+    "clipboard_unchanged": {
+      "len": 4475,
+      "sha16": "c3b3ced9be5ee4b4"
+    },
+    "volume_unchanged": [1.0, false],
+    "leaked_processes": 0,
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\slot-9f333b3a339c\\SkynetVS.exe",
+      "pid": 15632,
+      "hwnd": 4328500,
+      "window_title": "SkynetVS 0.9.38",
+      "ready_ms": 2018.3,
+      "has_icon": true,
+      "dwm_title_rgb": [11, 19, 30],
+      "exit_code": 0,
+      "r42_subdirs": 0,
+      "process_alive_after": false
+    },
+    "live_ui": {
+      "hwnd": 3673076,
+      "window_title": "SkynetVS 0.9.38",
+      "dialog_label": "«Как работают подтверждения…» · 28.12 16:13",
+      "popup_win11_screen_pixels": {
+        "popup_phys_size": [425, 103],
+        "top_3px_rgb": [12, 21, 31],
+        "bot_4px_rgb": [13, 22, 32],
+        "white_px_count": 0,
+        "corner_rgbs": [
+          [9, 16, 25],
+          [9, 16, 25],
+          [13, 36, 40],
+          [21, 40, 44]
+        ],
+        "border_max_g": 96,
+        "interior_rgb": [13, 22, 32]
+      },
+      "delete_sqlite_verified": {
+        "dialogs": 0,
+        "turns": 0
+      },
+      "restore_sqlite_verified": {
+        "dialogs": 1,
+        "turns": 1,
+        "draft_restored": true,
+        "proof_restored": true
+      },
+      "r42_qt_subdirs": 0,
+      "screenshots": [
+        "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\live_evidence\\live_0938_exe_stage_titlebar.png",
+        "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\live_evidence\\live_0938_chat_normal.png",
+        "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\live_evidence\\live_0938_chat_dropdown_win11.png",
+        "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\live_evidence\\live_0938_chat_deleted_undo.png",
+        "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\live_evidence\\live_0938_chat_restored.png"
+      ]
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "ready_for_architect_review_and_owner_approval": true,
+    "current_active_lab_version": "0.9.37",
+    "current_active_lab_catalog": "catalog-0.9.37-c2f00283386b",
+    "current_recovery_catalog": "catalog-0.9.36-c622d755ecc9"
+  }
+}

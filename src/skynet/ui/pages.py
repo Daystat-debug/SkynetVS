@@ -22,6 +22,7 @@ from PySide6 import __version__ as PYSIDE_VERSION
 from PySide6.QtCore import (
     QEasingCurve,
     QEvent,
+    QObject,
     QPersistentModelIndex,
     QPoint,
     QPointF,
@@ -96,7 +97,34 @@ from skynet.lab_release import VERSION as LAB_RELEASE_VERSION
 from .compact import MicLevelMeter
 from .icons import make_icon
 from .state import CORE_LABELS, MIC_LABELS, UIState, format_voice_warning
-from .theme import apply_pointing_hand_cursors, install_ru_context_menu_tree
+from .theme import DESKTOP_QSS, apply_pointing_hand_cursors, install_ru_context_menu_tree
+
+_COMBO_POPUP_QSS = (
+    DESKTOP_QSS
+    + "\nQFrame { background: transparent; border: none; }\n"
+    + "QAbstractItemView { background: transparent; border: none; outline: 0px; padding: 2px 4px; }"
+)
+
+
+class _ComboPopupBackdropFilter(QObject):
+    """Draws a crisp translucent rounded dark-glass backdrop on QComboBoxPrivateContainer across all Qt styles."""
+
+    CORNER_RADIUS = 10.0
+
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() == QEvent.Paint and isinstance(watched, QWidget):
+            w, h = float(watched.width()), float(watched.height())
+            if w > 2.0 and h > 2.0:
+                rect = QRectF(0.75, 0.75, w - 1.5, h - 1.5)
+                path = QPainterPath()
+                path.addRoundedRect(rect, self.CORNER_RADIUS, self.CORNER_RADIUS)
+                with QPainter(watched) as p:
+                    p.setRenderHint(QPainter.Antialiasing, True)
+                    p.setPen(QPen(QColor(136, 196, 188, 96), 1.1))
+                    p.setBrush(QColor(12, 21, 32, 250))
+                    p.drawPath(path)
+                return True
+        return super().eventFilter(watched, event)
 
 APP_VERSION = f"SkynetVS Desktop {LAB_RELEASE_VERSION} Lab"
 
@@ -142,6 +170,30 @@ class _WheelSafeComboBox(QComboBox):
         super().__init__(parent)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setCursor(Qt.PointingHandCursor)
+        self._style_popup_container()
+
+    def _style_popup_container(self) -> None:
+        view = self.view()
+        pop = view.window() if view is not None else None
+        if pop is None or pop is self.window():
+            return
+        if not bool(pop.property("_sv_popup_styled")):
+            pop.setProperty("_sv_popup_styled", True)
+            pop.setWindowFlags(Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
+            pop.setAttribute(Qt.WA_TranslucentBackground, True)
+            pop.setAttribute(Qt.WA_StyledBackground, True)
+            if isinstance(pop, QFrame):
+                pop.setFrameShape(QFrame.NoFrame)
+            pop.setStyleSheet(_COMBO_POPUP_QSS)
+            backdrop = _ComboPopupBackdropFilter(pop)
+            pop.installEventFilter(backdrop)
+            pop._sv_backdrop_filter = backdrop  # type: ignore[attr-defined]
+            if view is not None and view.viewport() is not None:
+                view.viewport().setAutoFillBackground(False)
+
+    def showPopup(self) -> None:
+        self._style_popup_container()
+        super().showPopup()
 
     def wheelEvent(self, event) -> None:
         event.ignore()
@@ -1317,6 +1369,7 @@ class CoreChatPage(QWidget):
         self.dialog = QPersistentModelIndex()
         self.archive: dict = {}
         self._initialized = False
+        self._last_deleted_dialog: dict | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 8, 16, 8)
@@ -1329,13 +1382,29 @@ class CoreChatPage(QWidget):
         self.contour_badge = QLabel("Доказательный контур", self)
         self.contour_badge.setObjectName("ChatContourBadge")
         self.dialogs = _WheelSafeComboBox(self)
-        self.dialogs.setMinimumWidth(200)
+        self.dialogs.setMinimumWidth(156)
+        self.dialogs.setMaximumWidth(340)
+        self.dialogs.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.dialogs.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.dialogs.setMinimumContentsLength(12)
+        self.dialogs.view().setMinimumWidth(340)
         self.btn_new = QPushButton("Новый диалог", self)
+        self.btn_delete_dialog = QPushButton("", self)
+        self.btn_delete_dialog.setObjectName("DangerBtn")
+        self.btn_delete_dialog.setProperty("iconOnly", True)
+        self.btn_delete_dialog.setIconSize(QSize(15, 15))
+        self.btn_delete_dialog.setIcon(make_icon("trash", 15, "#ffc5cc"))
+        self.btn_delete_dialog.setFixedSize(36, 34)
+        self.btn_delete_dialog.setToolTip("Удалить выбранный диалог")
+        self.btn_delete_dialog.setAccessibleName("Удалить диалог")
+        self.btn_delete_dialog.setCursor(Qt.PointingHandCursor)
+        self.btn_delete_dialog.setEnabled(False)
         top.addWidget(title)
         top.addWidget(self.contour_badge)
         top.addStretch(1)
-        top.addWidget(self.dialogs)
+        top.addWidget(self.dialogs, 100)
         top.addWidget(self.btn_new)
+        top.addWidget(self.btn_delete_dialog)
         root.addLayout(top)
 
         self.archive_warn = QLabel("", self)
@@ -1352,10 +1421,42 @@ class CoreChatPage(QWidget):
         subtitle.setWordWrap(True)
         root.addWidget(subtitle)
 
+        # Non-blocking inline Undo bar for deleted dialogs (hidden by default -> 0 px minSizeHint impact)
+        self.dialog_undo_bar = QFrame(self)
+        self.dialog_undo_bar.setObjectName("ChatUndoBar")
+        du_lay = QHBoxLayout(self.dialog_undo_bar)
+        du_lay.setContentsMargins(10, 6, 10, 6)
+        du_lay.setSpacing(8)
+        self.dialog_undo_label = QLabel("Диалог удалён.", self.dialog_undo_bar)
+        self.dialog_undo_label.setTextFormat(Qt.PlainText)
+        self.dialog_undo_label.setWordWrap(True)
+        self.dialog_undo_label.setStyleSheet("color:#c7f7ee;font-size:12px;border:none;background:transparent;")
+        self.btn_restore_dialog = QPushButton("Восстановить", self.dialog_undo_bar)
+        self.btn_restore_dialog.setObjectName("PrimaryBtn")
+        self.btn_restore_dialog.setIconSize(QSize(13, 13))
+        self.btn_restore_dialog.setIcon(make_icon("undo", 13, "#041614"))
+        self.btn_dismiss_dialog_undo = QPushButton("", self.dialog_undo_bar)
+        self.btn_dismiss_dialog_undo.setObjectName("ChatUndoCloseBtn")
+        self.btn_dismiss_dialog_undo.setIconSize(QSize(12, 12))
+        self.btn_dismiss_dialog_undo.setIcon(make_icon("close", 12, "#9debe0"))
+        self.btn_dismiss_dialog_undo.setFixedSize(26, 26)
+        self.btn_dismiss_dialog_undo.setToolTip("Скрыть уведомление")
+        self.btn_dismiss_dialog_undo.setAccessibleName("Скрыть уведомление")
+        du_lay.addWidget(self.dialog_undo_label, 1)
+        du_lay.addWidget(self.btn_restore_dialog)
+        du_lay.addWidget(self.btn_dismiss_dialog_undo)
+        self.dialog_undo_bar.hide()
+        root.addWidget(self.dialog_undo_bar)
+
+        self._dialog_undo_timer = QTimer(self)
+        self._dialog_undo_timer.setSingleShot(True)
+        self._dialog_undo_timer.setInterval(10_000)
+        self._dialog_undo_timer.timeout.connect(self._dismiss_dialog_undo_bar)
+
         self.messages = QListWidget(self)
         self.messages.setWordWrap(True)
         self.messages.setSpacing(6)
-        self.messages.setMinimumHeight(76)
+        self.messages.setMinimumHeight(56)
         self.messages.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.messages.setStyleSheet(
             "QListWidget { background-color: #080e15; border: 1px solid rgba(136, 196, 188, 36); "
@@ -1455,6 +1556,9 @@ class CoreChatPage(QWidget):
         root.addLayout(bottom)
 
         self.btn_new.clicked.connect(self.new_dialog)
+        self.btn_delete_dialog.clicked.connect(self.delete_current_dialog)
+        self.btn_restore_dialog.clicked.connect(self.restore_deleted_dialog)
+        self.btn_dismiss_dialog_undo.clicked.connect(self._dismiss_dialog_undo_bar)
         self.btn_send.clicked.connect(self.submit)
         self.btn_cancel.clicked.connect(self.cancel_request)
         self.dialogs.model().rowsAboutToBeRemoved.connect(self._on_rows_removed)
@@ -1463,6 +1567,95 @@ class CoreChatPage(QWidget):
         self._shortcut.activated.connect(self.submit)
         install_ru_context_menu_tree(self)
         apply_pointing_hand_cursors(self)
+
+    @staticmethod
+    def _format_dialog_label(ident: int, created: str, first_question: str | None = None) -> str:
+        clean_q = " ".join(str(first_question or "").split()).strip()
+        if not clean_q:
+            return f"Диалог {ident} · {created}"
+        if len(clean_q) > 26:
+            raw_cut = clean_q[:26]
+            if clean_q[26:27] != " " and " " in raw_cut:
+                wb = raw_cut.rsplit(" ", 1)[0].rstrip(" ,.;:-—–")
+                if len(wb) >= 12:
+                    raw_cut = wb
+            snippet = raw_cut.rstrip(" ,.;:-—–") or clean_q[:26]
+            return f"«{snippet}…» · {created}"
+        return f"«{clean_q}» · {created}"
+
+    @staticmethod
+    def _format_dialog_tooltip(ident: int, created: str, first_question: str | None = None) -> str:
+        clean_q = " ".join(str(first_question or "").split()).strip()
+        if not clean_q:
+            return f"Диалог {ident} · {created}"
+        return f"{clean_q}\n{created}"
+
+    def _sync_responsive_header(self) -> None:
+        w = self.width()
+        if w > 0:
+            wide = w >= 760
+            self.contour_badge.setVisible(wide)
+            if len(self.chat_example_buttons) >= 3:
+                self.chat_example_buttons[2].setVisible(wide)
+
+    def _dismiss_dialog_undo_bar(self) -> None:
+        self._dialog_undo_timer.stop()
+        self._last_deleted_dialog = None
+        self.dialog_undo_bar.hide()
+
+    def _refresh_dialog_item_label(self, dialog_id: int) -> None:
+        if self.db is None or not isinstance(dialog_id, int) or dialog_id in self.archive:
+            return
+        idx = self.dialogs.findData(dialog_id)
+        if idx < 0:
+            return
+        row = self.db.execute(
+            "SELECT d.created, "
+            "(SELECT t.question FROM turns t WHERE t.dialog = d.id ORDER BY t.id ASC LIMIT 1) "
+            "FROM dialogs d WHERE d.id = ?",
+            (dialog_id,),
+        ).fetchone()
+        if not row:
+            return
+        created, first_q = row
+        label = self._format_dialog_label(dialog_id, created, first_q)
+        tip = self._format_dialog_tooltip(dialog_id, created, first_q)
+        self.dialogs.setItemText(idx, label)
+        self.dialogs.setItemData(idx, tip, Qt.ToolTipRole)
+        if idx == self.dialogs.currentIndex():
+            self.dialogs.setToolTip(tip)
+
+    def _reload_dialogs_combo(self) -> None:
+        self._reloading_dialogs = True
+        self.dialogs.blockSignals(True)
+        try:
+            self.dialogs.clear()
+            self.dialog = QPersistentModelIndex()
+            for ident, (created, _) in self.archive.items():
+                idx = self.dialogs.count()
+                arch_label = f"Архив 0.8.9 · {-ident} · {created}"
+                self.dialogs.addItem(arch_label, ident)
+                self.dialogs.setItemData(idx, arch_label, Qt.ToolTipRole)
+            live_ids = []
+            model = self.dialogs.model()
+            for ident, created, first_q in self.db.execute(
+                "SELECT d.id, d.created, "
+                "(SELECT t.question FROM turns t WHERE t.dialog = d.id ORDER BY t.id ASC LIMIT 1) "
+                "FROM dialogs d ORDER BY d.id"
+            ):
+                idx = self.dialogs.count()
+                self.dialogs.addItem(self._format_dialog_label(ident, created, first_q), ident)
+                self.dialogs.setItemData(idx, self._format_dialog_tooltip(ident, created, first_q), Qt.ToolTipRole)
+                live_ids.append(ident)
+            self._session.prune(live_ids)
+            for row in range(self.dialogs.count()):
+                ident = self.dialogs.itemData(row)
+                if ident in self._session.drafts:
+                    saved = self._session.load(ident)
+                    model.setData(model.index(row, 0), (saved.text, saved.pending, saved.unsent), DRAFT)
+        finally:
+            self.dialogs.blockSignals(False)
+            self._reloading_dialogs = False
 
     def _fill_example_question(self, text: str) -> None:
         if self._archived():
@@ -1568,27 +1761,7 @@ class CoreChatPage(QWidget):
                 state TEXT, answer TEXT, diagnostic TEXT);
             """
         )
-        self._reloading_dialogs = True
-        self.dialogs.blockSignals(True)
-        try:
-            self.dialogs.clear()
-            self.dialog = QPersistentModelIndex()
-            for ident, (created, _) in self.archive.items():
-                self.dialogs.addItem(f"Архив 0.8.9 · {-ident} · {created}", ident)
-            live_ids = []
-            model = self.dialogs.model()
-            for ident, created in self.db.execute("SELECT id, created FROM dialogs ORDER BY id"):
-                self.dialogs.addItem(f"Диалог {ident} · {created}", ident)
-                live_ids.append(ident)
-            self._session.prune(live_ids)
-            for row in range(self.dialogs.count()):
-                ident = self.dialogs.itemData(row)
-                if ident in self._session.drafts:
-                    saved = self._session.load(ident)
-                    model.setData(model.index(row, 0), (saved.text, saved.pending, saved.unsent), DRAFT)
-        finally:
-            self.dialogs.blockSignals(False)
-            self._reloading_dialogs = False
+        self._reload_dialogs_combo()
         self._initialized = True
         if self.dialogs.count() > len(self.archive):
             target = self.dialogs.count() - 1
@@ -1612,22 +1785,157 @@ class CoreChatPage(QWidget):
         self.btn_send.setEnabled(not active and writable)
         self.btn_cancel.setEnabled(active or self.pending is not None)
         self.dialogs.setEnabled(not active)
+        self.btn_delete_dialog.setEnabled((not active) and writable)
+        self.btn_restore_dialog.setEnabled(not active)
 
     def new_dialog(self) -> None:
         self.ensure_open()
         if self.db is None:
             return
         now = datetime.now().strftime("%d.%m %H:%M")
+        deleted_id = self._last_deleted_dialog["dialog"][0] if self._last_deleted_dialog is not None else None
         try:
             with self.db:
-                ident = self.db.execute("INSERT INTO dialogs(created) VALUES (?)", (now,)).lastrowid
+                max_row = self.db.execute("SELECT COALESCE(MAX(id), 0) FROM dialogs").fetchone()
+                max_id = int(max_row[0]) if max_row else 0
+                if deleted_id is not None and max_id < deleted_id:
+                    ident = self.db.execute(
+                        "INSERT INTO dialogs(id, created) VALUES (?, ?)",
+                        (deleted_id + 1, now),
+                    ).lastrowid
+                else:
+                    ident = self.db.execute("INSERT INTO dialogs(created) VALUES (?)", (now,)).lastrowid
         except sqlite3.Error as exc:
             self.status_label.setText(f"Не удалось создать диалог: {exc}")
             return
         self._session.drop(ident)
-        self.dialogs.addItem(f"Диалог {ident} · {now}", ident)
-        self.dialogs.setCurrentIndex(self.dialogs.count() - 1)
+        tip = self._format_dialog_tooltip(ident, now, None)
+        row_idx = self.dialogs.count()
+        self.dialogs.addItem(self._format_dialog_label(ident, now, None), ident)
+        self.dialogs.setItemData(row_idx, tip, Qt.ToolTipRole)
+        self.dialogs.setCurrentIndex(row_idx)
+        self.dialogs.setToolTip(tip)
         self.input.setFocus()
+
+    def delete_current_dialog(self) -> None:
+        """Atomically delete the selected live dialog and show a non-blocking 10 s Undo bar."""
+        if not self._initialized or self.db is None or self.active is not None or self._archived():
+            return
+        cur_idx = self.dialogs.currentIndex()
+        if cur_idx < 0:
+            return
+        ident = self.dialogs.itemData(cur_idx)
+        if not isinstance(ident, int) or ident in self.archive:
+            return
+        try:
+            dlg_row = self.db.execute("SELECT id, created FROM dialogs WHERE id=?", (ident,)).fetchone()
+            if dlg_row is None:
+                return
+            turn_rows = list(
+                self.db.execute(
+                    "SELECT id, dialog, version, implementation, snapshot, question, reply, state, answer, diagnostic "
+                    "FROM turns WHERE dialog=? ORDER BY id",
+                    (ident,),
+                ).fetchall()
+            )
+            draft_snapshot = (self.input.toPlainText(), self.pending, tuple(self.unsent_texts))
+            with self.db:
+                self.db.execute("DELETE FROM turns WHERE dialog=?", (ident,))
+                self.db.execute("DELETE FROM dialogs WHERE id=?", (ident,))
+        except sqlite3.Error as exc:
+            self.status_label.setText(f"Не удалось удалить диалог: {exc}")
+            return
+
+        self._last_deleted_dialog = {
+            "dialog": (int(dlg_row[0]), str(dlg_row[1])),
+            "turns": [tuple(r) for r in turn_rows],
+            "draft": draft_snapshot,
+        }
+        self._session.drop(ident)
+        self.dialog = QPersistentModelIndex()
+        self.pending = None
+        self.unsent_texts = ()
+        self.input.clear()
+        self._refresh_unsent_bar()
+
+        self._reloading_dialogs = True
+        self.dialogs.blockSignals(True)
+        try:
+            self.dialogs.removeItem(cur_idx)
+            live_indices = [
+                i
+                for i in range(self.dialogs.count())
+                if isinstance(self.dialogs.itemData(i), int) and self.dialogs.itemData(i) not in self.archive
+            ]
+            nearest = (
+                min(live_indices, key=lambda i: (abs(i - cur_idx), 0 if i < cur_idx else 1))
+                if live_indices
+                else -1
+            )
+            if nearest >= 0:
+                self.dialogs.setCurrentIndex(nearest)
+        finally:
+            self.dialogs.blockSignals(False)
+            self._reloading_dialogs = False
+
+        if nearest >= 0:
+            self._select_dialog()
+        else:
+            self.new_dialog()
+
+        self.dialog_undo_label.setText("Диалог удалён.")
+        self.dialog_undo_bar.show()
+        self._dialog_undo_timer.start(10_000)
+
+    def restore_deleted_dialog(self) -> None:
+        """Atomically restore the last deleted dialog, its turns, and its in-memory draft."""
+        if not self._initialized or self.db is None or self.active is not None:
+            return
+        snap = self._last_deleted_dialog
+        if snap is None:
+            self._dismiss_dialog_undo_bar()
+            return
+        self.save_session_state()
+        dlg_id, dlg_created = snap["dialog"]
+        turns = snap["turns"]
+        draft_text, draft_pending, draft_unsent = snap["draft"]
+        try:
+            with self.db:
+                self.db.execute("INSERT INTO dialogs(id, created) VALUES (?, ?)", (dlg_id, dlg_created))
+                if turns:
+                    existing_tids = {r[0] for r in self.db.execute("SELECT id FROM turns").fetchall()}
+                    for t in turns:
+                        if t[0] not in existing_tids:
+                            self.db.execute(
+                                "INSERT INTO turns(id, dialog, version, implementation, snapshot, question, "
+                                "reply, state, answer, diagnostic) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                                t,
+                            )
+                        else:
+                            self.db.execute(
+                                "INSERT INTO turns(dialog, version, implementation, snapshot, question, "
+                                "reply, state, answer, diagnostic) VALUES (?,?,?,?,?,?,?,?,?)",
+                                t[1:],
+                            )
+        except sqlite3.Error as exc:
+            self.status_label.setText(f"Не удалось восстановить диалог: {exc}")
+            return
+
+        self._session.save(dlg_id, draft_text, draft_pending, draft_unsent)
+        self._session.current_dialog_id = dlg_id
+        self._dismiss_dialog_undo_bar()
+        self._reload_dialogs_combo()
+
+        target_idx = self.dialogs.findData(dlg_id)
+        if target_idx >= 0:
+            self.dialogs.blockSignals(True)
+            try:
+                self.dialogs.setCurrentIndex(target_idx)
+            finally:
+                self.dialogs.blockSignals(False)
+            self._select_dialog()
+            self.save_session_state()
+        self.status_label.setText("Диалог восстановлен.")
 
     def _select_dialog(self) -> None:
         if not self._initialized or self.db is None:
@@ -1643,6 +1951,9 @@ class CoreChatPage(QWidget):
             self._session.save(prev_id, self.input.toPlainText(), self.pending, self.unsent_texts)
         self.dialog = QPersistentModelIndex(current)
         self.messages.clear()
+        self._show_details(None)
+        cur_tip = str(current.data(Qt.ToolTipRole) or "") if current.isValid() else ""
+        self.dialogs.setToolTip(cur_tip)
         saved = current.data(DRAFT)
         if saved is None and current.isValid():
             cur_id = current.data(Qt.UserRole)
@@ -1702,7 +2013,12 @@ class CoreChatPage(QWidget):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        self._sync_responsive_header()
         QTimer.singleShot(0, self._relayout_bubbles)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._sync_responsive_header()
 
     def eventFilter(self, watched, event) -> bool:
         if watched is self.messages.viewport() and event.type() == QEvent.Resize:
@@ -1869,7 +2185,7 @@ class CoreChatPage(QWidget):
             ident,
             question if reply is None else reply,
             answer,
-            header_core="Core 0.53",
+            header_core="Ядро Скайнет",
             user_reply=None,
             select=True,
         )
@@ -1959,7 +2275,7 @@ class CoreChatPage(QWidget):
         }
         self.active = (process, folder, question, reply, revision, meta)
         self._set_busy(True)
-        self.status_label.setText("Core обрабатывает вопрос…")
+        self.status_label.setText("Ядро обрабатывает вопрос…")
         try:
             launch()
         except OSError:
@@ -2001,6 +2317,7 @@ class CoreChatPage(QWidget):
                         ),
                     )
                 self._add_message(row.lastrowid, question, reply, answer)
+                self._refresh_dialog_item_label(meta["dialog_id"])
             except (sqlite3.Error, ValueError) as exc:
                 self._preserve_failed_text(meta["sent_text"])
                 self.status_label.setText(
@@ -2059,6 +2376,7 @@ class CoreChatPage(QWidget):
             return
         self.stop_worker()
         self.save_session_state()
+        self._dismiss_dialog_undo_bar()
         if self.db is not None:
             try:
                 self.db.close()

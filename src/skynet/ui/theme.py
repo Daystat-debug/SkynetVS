@@ -524,6 +524,10 @@ QPushButton#DangerBtn:disabled {
     color: #636b73;
     border: 1px solid rgba(136, 160, 170, 26);
 }
+QPushButton#DangerBtn[iconOnly="true"] {
+    padding: 0px;
+    border-radius: 8px;
+}
 QPushButton#IconBtn {
     padding: 0px;
     font-size: 13px;
@@ -579,6 +583,21 @@ QLabel#ChatContourBadge {
     color: #9debe0;
     font-size: 11px;
     font-weight: 600;
+}
+QFrame#ChatUndoBar {
+    background-color: rgba(38, 184, 160, 24);
+    border: 1px solid rgba(62, 224, 198, 105);
+    border-radius: 8px;
+}
+QPushButton#ChatUndoCloseBtn {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 13px;
+    padding: 0px;
+}
+QPushButton#ChatUndoCloseBtn:hover:!disabled {
+    background-color: rgba(255, 255, 255, 16);
+    border-color: rgba(136, 196, 188, 72);
 }
 QLabel#TunnelStatusPill {
     background-color: rgba(14, 26, 38, 215);
@@ -660,10 +679,16 @@ QListWidget::item:selected {
     color: #ffffff;
 }
 QComboBox QAbstractItemView {
-    background-color: #0c1520;
+    background-color: transparent;
     color: #eaf4f2;
     selection-background-color: rgba(46, 198, 174, 60);
-    border: 1px solid rgba(136, 196, 188, 72);
+    border: none;
+    outline: 0px;
+    padding: 2px 4px;
+}
+QComboBox QAbstractItemView::item {
+    padding: 4px 8px;
+    border-radius: 6px;
 }
 QCheckBox {
     color: #dcebe8;

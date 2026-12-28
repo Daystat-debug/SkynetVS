@@ -456,8 +456,10 @@ def check_group3_title_dwm_and_buttons(app: QApplication, assets: Assets) -> dic
         host, desk, shell = _make_shell(app, assets, "d0936-g3-" + token()[:8], now)
         with closing(host):
             exp = shell.expanded
-            assert exp.windowTitle() == "SkynetVS", f"Dirty title: {exp.windowTitle()!r}"
+            expected_title = f"SkynetVS {lab_release.VERSION}"
+            assert exp.windowTitle() == expected_title, f"Dirty title: {exp.windowTitle()!r}"
             assert "foundation" not in exp.windowTitle().lower()
+            assert "lab" not in exp.windowTitle().lower()
 
             # Safe DWM call in smoke=True returns False without error
             assert apply_win11_dwm_frame(exp, smoke=True) is False
@@ -523,7 +525,7 @@ def check_group3_title_dwm_and_buttons(app: QApplication, assets: Assets) -> dic
             shell.shutdown()
             desk.exit()
             _pump(app, 3)
-    return {"pass": True, "window_title": "SkynetVS", "dwm_attrs": [20, 35, 36, 33]}
+    return {"pass": True, "window_title": f"SkynetVS {lab_release.VERSION}", "dwm_attrs": [20, 35, 36, 33]}
 
 
 # =============================================================================
@@ -1226,7 +1228,7 @@ def check_group7_voice_tts_and_invariants(app: QApplication, assets: Assets) -> 
         assert stt_calls[0] == 2
 
     # 7E. Hard 0.9.36+ invariants
-    assert lab_release.VERSION in ("0.9.36", "0.9.37"), f"Expected VERSION in ('0.9.36', '0.9.37'), got {lab_release.VERSION!r}"
+    assert lab_release.VERSION in ("0.9.36", "0.9.37", "0.9.38"), f"Expected VERSION in ('0.9.36', '0.9.37', '0.9.38'), got {lab_release.VERSION!r}"
     diff_res = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0936],
         cwd=str(ROOT),

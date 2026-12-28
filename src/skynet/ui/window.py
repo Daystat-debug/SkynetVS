@@ -66,6 +66,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from skynet import lab_release
 from skynet.indication import Core, Mic
 from .card_events import bind_card
 from .compact import MicLevelMeter
@@ -1259,7 +1260,7 @@ class ExpandedWindow(QWidget):
     def __init__(self, parent=None, *, animated: bool = True):
         super().__init__(parent)
         self.setObjectName("SkynetExpandedWindow")
-        self.setWindowTitle("SkynetVS")
+        self.setWindowTitle(f"SkynetVS {lab_release.VERSION}")
         self.setStyleSheet(DESKTOP_QSS)
         self._animated = bool(animated)
         self._smoke_mode = False
@@ -3176,7 +3177,7 @@ class ExpandedWindow(QWidget):
             self._page_indices[key] = self.stack.addWidget(widget)
         self.btn_classic_ui.hide()
         self.sidebar_footer.setText(f"{app_version}\nПрофиль: {profile_label}")
-        self.setWindowTitle("SkynetVS")
+        self.setWindowTitle(f"SkynetVS {lab_release.VERSION}")
 
     def closeEvent(self, event) -> None:
         if callable(self._close_handler):
