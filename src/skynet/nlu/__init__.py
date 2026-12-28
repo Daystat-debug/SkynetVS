@@ -54,6 +54,7 @@ from .cognitive_core_v2 import (
     load_hidden_archive_ids,
     save_chat_ui_prefs,
     save_hidden_archive_ids,
+    strip_assistant_self_prefix_v2,
     strip_markdown_for_voice_v2,
 )
 from .context_v2 import (
@@ -351,6 +352,7 @@ __all__ = [
     "split_ergonomic_chain_v2",
     "split_raw_scenario_steps",
     "stabilize_streaming_dictation_v2",
+    "strip_assistant_self_prefix_v2",
     "strip_markdown_for_voice_v2",
     "toggle_scenario_v2",
     "upsert_devtunnel_profile",

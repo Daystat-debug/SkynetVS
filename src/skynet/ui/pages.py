@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 from datetime import datetime
+import html
 import json
 import os
 from pathlib import Path
@@ -132,6 +133,104 @@ class _ComboPopupBackdropFilter(QObject):
                     p.drawPath(path)
                 return True
         return super().eventFilter(watched, event)
+
+_FENCE_SPLIT_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*?)```", re.DOTALL)
+_UNCLOSED_FENCE_RE = re.compile(r"```([a-zA-Z0-9_+-]*)\n(.*)$", re.DOTALL)
+_INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
+_BOLD_MD_RE = re.compile(r"\*\*(.+?)\*\*")
+_HEADING_MD_RE = re.compile(r"^\s*#{1,4}\s+(.+)$")
+_BULLET_MD_RE = re.compile(r"^(\s*)[-*]\s+(.+)$")
+
+
+def _render_code_block_html(lang: str, code_raw: str) -> str:
+    escaped = html.escape(code_raw.rstrip("\n"), quote=False)
+    rendered_lines: list[str] = []
+    for ln in escaped.split("\n"):
+        lead = len(ln) - len(ln.lstrip(" "))
+        if lead > 0:
+            ln = ("&nbsp;" * lead) + ln[lead:]
+        rendered_lines.append(ln.replace("\t", "&nbsp;&nbsp;&nbsp;&nbsp;"))
+    body = "<br>".join(rendered_lines)
+    hdr = ""
+    clean_lang = html.escape(str(lang or "").strip(), quote=False)
+    if clean_lang:
+        hdr = (
+            f'<span style="color:#78a8a0;font-size:10px;'
+            f'font-family:\'Segoe UI\',sans-serif;">{clean_lang}</span><br>'
+        )
+    return (
+        '<div style="background-color:#060c13;color:#d8f5ef;'
+        "font-family:'Cascadia Mono','Consolas',monospace;font-size:11.5px;"
+        f'padding:7px 9px;margin:5px 0;">{hdr}{body}</div>'
+    )
+
+
+def _render_prose_md_html(text: str) -> str:
+    escaped = html.escape(text, quote=False)
+    out_lines: list[str] = []
+    for raw_ln in escaped.split("\n"):
+        # Protect inline code spans before bold/heading replacements
+        placeholders: list[str] = []
+
+        def _stash_code(m: re.Match) -> str:
+            idx = len(placeholders)
+            code_span = (
+                '<span style="background-color:#112334;color:#98f6e5;'
+                "font-family:'Cascadia Mono','Consolas',monospace;font-size:11.5px;\">"
+                f"&nbsp;{m.group(1)}&nbsp;</span>"
+            )
+            placeholders.append(code_span)
+            return f"\x00CODE{idx}\x00"
+
+        ln = _INLINE_CODE_RE.sub(_stash_code, raw_ln)
+        m_h = _HEADING_MD_RE.match(ln)
+        if m_h:
+            inner = _BOLD_MD_RE.sub(r'<b style="color:#f5fdfc;">\1</b>', m_h.group(1).strip())
+            ln = f'<b style="color:#8df5e5;font-size:13px;">{inner}</b>'
+        else:
+            m_b = _BULLET_MD_RE.match(ln)
+            if m_b:
+                indent = "&nbsp;&nbsp;" if len(m_b.group(1)) >= 2 else ""
+                body_b = _BOLD_MD_RE.sub(r'<b style="color:#f5fdfc;">\1</b>', m_b.group(2))
+                ln = f"{indent}• {body_b}"
+            else:
+                ln = _BOLD_MD_RE.sub(r'<b style="color:#f5fdfc;">\1</b>', ln)
+        for idx, snippet in enumerate(placeholders):
+            ln = ln.replace(f"\x00CODE{idx}\x00", snippet)
+        out_lines.append(ln)
+    return "<br>".join(out_lines)
+
+
+def render_chat_markdown_html_v2(raw_text: str) -> str:
+    """Safe deterministic Markdown-to-RichText HTML converter for Cognitive Core v2 chat bubbles.
+
+    Escapes all HTML first (zero injection / zero eaten <tags>), renders soft-wrapping dark code blocks,
+    inline code, bold, headings, and bullets cleanly with 0 horizontal clipping even at 680x520.
+    """
+    from skynet.nlu.cognitive_core_v2 import strip_assistant_self_prefix_v2
+
+    s = strip_assistant_self_prefix_v2(str(raw_text or "")).replace("\r\n", "\n").replace("\r", "\n")
+    parts: list[str] = []
+    pos = 0
+    for m in _FENCE_SPLIT_RE.finditer(s):
+        before = s[pos : m.start()]
+        if before.strip():
+            parts.append(_render_prose_md_html(before.strip("\n")))
+        parts.append(_render_code_block_html(m.group(1), m.group(2)))
+        pos = m.end()
+    tail = s[pos:]
+    if tail:
+        m_open = _UNCLOSED_FENCE_RE.search(tail)
+        if m_open:
+            before_open = tail[: m_open.start()]
+            if before_open.strip():
+                parts.append(_render_prose_md_html(before_open.strip("\n")))
+            parts.append(_render_code_block_html(m_open.group(1), m_open.group(2)))
+        elif tail.strip() or not parts:
+            parts.append(_render_prose_md_html(tail.strip("\n") if parts else tail))
+    inner = "".join(parts)
+    return f'<div style="color:#eaf4f2;font-size:12.5px;line-height:138%;">{inner}</div>'
+
 
 APP_VERSION = f"SkynetVS Desktop {LAB_RELEASE_VERSION} Lab"
 
@@ -2604,11 +2703,27 @@ class CoreChatPage(QWidget):
         ):
             tid, q_txt, rep_txt, ans_txt, ver, impl, snap, diag_raw = row
             badge = self._infer_turn_badge(ver, impl, snap, diag_raw)
-            self._add_message(tid, q_txt, rep_txt, ans_txt, model_badge=badge)
+            is_cog_md = self._is_cognitive_markdown_turn(ver, diag_raw, badge)
+            self._add_message(tid, q_txt, rep_txt, ans_txt, model_badge=badge, rich_markdown=is_cog_md)
         self._sync_empty_welcome()
         self.status_label.setText(
             self.runtime_error or ("Ожидается ответ на уточнение" if self.pending else "Готов к вопросу")
         )
+
+    @staticmethod
+    def _is_cognitive_markdown_turn(version, diag_raw, badge: str) -> bool:
+        if badge in ("Доказательный контур", "Архив 0.8.9"):
+            return False
+        if str(version or "") == "cognitive-v2":
+            return True
+        if diag_raw:
+            try:
+                doc = json.loads(diag_raw)
+                if isinstance(doc, dict) and doc.get("mode") == "cognitive_v2":
+                    return True
+            except Exception:
+                pass
+        return False
 
     @staticmethod
     def _infer_turn_badge(version, implementation, snapshot, diag_raw) -> str:
@@ -2693,6 +2808,7 @@ class CoreChatPage(QWidget):
         header_core: str = "Ядро Скайнет",
         model_badge: str = "Доказательный контур",
         user_reply: str | None = None,
+        rich_markdown: bool = False,
     ) -> QWidget:
         container = QWidget(self.messages)
         cl = QVBoxLayout(container)
@@ -2749,7 +2865,11 @@ class CoreChatPage(QWidget):
         k_badge.setTextFormat(Qt.PlainText)
         k_badge.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
 
-        answer_box = [str(answer_text)]
+        from skynet.nlu.cognitive_core_v2 import strip_assistant_self_prefix_v2
+
+        use_rich = bool(rich_markdown)
+        initial_plain = strip_assistant_self_prefix_v2(str(answer_text)) if use_rich else str(answer_text)
+        answer_box = [initial_plain]
         btn_copy = QPushButton("Копировать ответ", core_frame)
         btn_copy.setFocusPolicy(Qt.NoFocus)
         btn_copy.setCursor(Qt.PointingHandCursor)
@@ -2780,8 +2900,11 @@ class CoreChatPage(QWidget):
         k_top.addWidget(btn_copy)
         kl.addLayout(k_top)
 
-        k_body = QLabel(str(answer_text), core_frame)
-        k_body.setTextFormat(Qt.PlainText)
+        k_body = QLabel(
+            render_chat_markdown_html_v2(initial_plain) if use_rich else initial_plain,
+            core_frame,
+        )
+        k_body.setTextFormat(Qt.RichText if use_rich else Qt.PlainText)
         k_body.setWordWrap(True)
         k_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         k_body.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
@@ -2790,8 +2913,9 @@ class CoreChatPage(QWidget):
         cl.addWidget(core_frame)
 
         def _set_answer(new_txt: str, new_badge: str | None = None) -> None:
-            answer_box[0] = str(new_txt)
-            k_body.setText(str(new_txt))
+            plain = strip_assistant_self_prefix_v2(str(new_txt)) if use_rich else str(new_txt)
+            answer_box[0] = plain
+            k_body.setText(render_chat_markdown_html_v2(plain) if use_rich else plain)
             if new_badge:
                 k_badge.setText(str(new_badge).replace("Core 0.53", "Доказательный контур"))
 
@@ -2799,6 +2923,7 @@ class CoreChatPage(QWidget):
         container.answer_label = k_body  # type: ignore[attr-defined]
         container.model_badge_label = k_badge  # type: ignore[attr-defined]
         container.set_answer_text = _set_answer  # type: ignore[attr-defined]
+        container.raw_answer_box = answer_box  # type: ignore[attr-defined]
         return container
 
     def _append_bubble_item(
@@ -2811,6 +2936,7 @@ class CoreChatPage(QWidget):
         model_badge: str = "Доказательный контур",
         user_reply: str | None = None,
         select: bool = False,
+        rich_markdown: bool = False,
     ) -> QListWidgetItem:
         item = QListWidgetItem("")
         item.setData(Qt.UserRole, data)
@@ -2820,6 +2946,7 @@ class CoreChatPage(QWidget):
             header_core=header_core,
             model_badge=model_badge,
             user_reply=user_reply,
+            rich_markdown=rich_markdown,
         )
         self.messages.addItem(item)
         self.messages.setItemWidget(item, bubble)
@@ -2831,7 +2958,16 @@ class CoreChatPage(QWidget):
             self.messages.scrollToBottom()
         return item
 
-    def _add_message(self, ident, question, reply, answer, *, model_badge: str = "Доказательный контур") -> None:
+    def _add_message(
+        self,
+        ident,
+        question,
+        reply,
+        answer,
+        *,
+        model_badge: str = "Доказательный контур",
+        rich_markdown: bool = False,
+    ) -> None:
         self._append_bubble_item(
             ident,
             question if reply is None else reply,
@@ -2840,6 +2976,7 @@ class CoreChatPage(QWidget):
             model_badge=model_badge,
             user_reply=None,
             select=True,
+            rich_markdown=rich_markdown,
         )
 
     def _show_details(self, item, previous=None) -> None:
@@ -2982,7 +3119,14 @@ class CoreChatPage(QWidget):
                         json.dumps(passport, ensure_ascii=False),
                     ),
                 )
-            self._add_message(row.lastrowid, prompt_q, None, answer, model_badge="Самодиагностика")
+            self._add_message(
+                row.lastrowid,
+                prompt_q,
+                None,
+                answer,
+                model_badge="Самодиагностика",
+                rich_markdown=True,
+            )
             self._refresh_dialog_item_label(dialog_id)
             self.status_label.setText("Самодиагностика завершена (офлайн)")
         except sqlite3.Error as exc:
@@ -3024,6 +3168,7 @@ class CoreChatPage(QWidget):
             header_core="Ядро Скайнет",
             model_badge=expected_badge,
             select=True,
+            rich_markdown=True,
         )
         bubble = self.messages.itemWidget(item)
         self._active_cognitive = {
@@ -3151,7 +3296,11 @@ class CoreChatPage(QWidget):
             self._set_busy(False)
             return
 
-        final_text = str(getattr(reply, "text", "") or st.get("text_acc") or "").strip()
+        from skynet.nlu.cognitive_core_v2 import strip_assistant_self_prefix_v2
+
+        final_text = strip_assistant_self_prefix_v2(
+            str(getattr(reply, "text", "") or st.get("text_acc") or "")
+        ).strip()
         badge = str(getattr(reply, "badge_label", "") or getattr(reply, "model_name", "") or "Qwen3-8B")
         backend = str(getattr(reply, "backend", "") or "")
         model_name = str(getattr(reply, "model_name", "") or badge)

@@ -80,9 +80,11 @@ from skynet.nlu.cognitive_core_v2 import (
     CognitiveCoreClientV2,
     CognitiveReply,
     VoiceSentenceChunker,
+    build_cognitive_system_prompt,
     discover_own_skynet_seed_models,
     load_chat_ui_prefs,
     load_hidden_archive_ids,
+    strip_assistant_self_prefix_v2,
     strip_markdown_for_voice_v2,
 )
 from skynet.nlu.self_diag_v2 import (
@@ -92,10 +94,10 @@ from skynet.nlu.self_diag_v2 import (
     is_self_diagnosis_query_v2,
     sanitize_diag_context_v2,
 )
-from skynet.nlu.tts_local_v2 import load_voice_prefs, voice_prefs_path
+from skynet.nlu.tts_local_v2 import load_voice_prefs, local_pcm_cache_key, voice_prefs_path
 from skynet.profile import runtime_dir, token
 from skynet.ui.desktop_shell import ProductionDesktopShell
-from skynet.ui.pages import APP_VERSION
+from skynet.ui.pages import APP_VERSION, render_chat_markdown_html_v2
 from skynet.ui.state import SurfaceMode
 
 START_CLOCK = 1_776_300_000
@@ -566,9 +568,28 @@ def check_group1_models_and_live_benchmark(app: QApplication, assets: Assets, st
 # GROUP 2: ActionAuthority A2, Voice Streaming TTS + Stop, Gaming Fallback & Self-Diagnosis
 # =============================================================================
 def check_group2_voice_a2_streaming_and_self_diag(app: QApplication, assets: Assets, stand: Path) -> dict:
-    # 2A. Markdown cleaner & VoiceSentenceChunker unit invariants
-    cleaned = strip_markdown_for_voice_v2("<think>secret</think> **Привет**, версия `0.9.39` готова! # Тест\n- Пункт один.")
-    assert "<think>" not in cleaned and "**" not in cleaned and "`" not in cleaned and "#" not in cleaned, cleaned
+    # 2A. Female persona, self-prefix stripper, ESpeech 1.08 base_speed + pcm-v23c salt, Markdown cleaner & VoiceSentenceChunker
+    sys_prompt = build_cognitive_system_prompt(mode="voice")
+    assert "женский род" in sys_prompt and "я проверила" in sys_prompt and "я готова" in sys_prompt
+    assert "Скайнет VS:" in sys_prompt and "напарник" not in sys_prompt
+
+    assert strip_assistant_self_prefix_v2("Скайнет VS:\nДобрый вечер. Я проверила логи.") == "Добрый вечер. Я проверила логи."
+    assert strip_assistant_self_prefix_v2("Ядро Скайнет: Готова к работе.") == "Готова к работе."
+    assert strip_assistant_self_prefix_v2("Skynet: Система в норме.") == "Система в норме."
+    assert strip_assistant_self_prefix_v2("Обычный текст без префикса.") == "Обычный текст без префикса."
+
+    espeech_src = (ROOT / "ops" / "espeech_daemon.py").read_text(encoding="utf-8")
+    assert 'manifest.get("base_speed") or 1.08' in espeech_src
+    espeech_rt = Path(r"D:\SkynetVS-Lab\desktop-b-runtime\voice-engine-v23\espeech_daemon.py")
+    if espeech_rt.is_file():
+        assert espeech_rt.read_bytes() == (ROOT / "ops" / "espeech_daemon.py").read_bytes(), "espeech_daemon.py out of sync!"
+    assert (
+        local_pcm_cache_key("тест", acoustics="mainframe_hall", speed=100)
+        == hashlib.sha256("pcm-v23c|mainframe_hall|100|тест".encode("utf-8")).hexdigest()
+    )
+
+    cleaned = strip_markdown_for_voice_v2("Скайнет VS: <think>secret</think> **Привет**, версия `0.9.39` готова! # Тест\n- Пункт один.")
+    assert "<think>" not in cleaned and "**" not in cleaned and "`" not in cleaned and "#" not in cleaned and not cleaned.startswith("Скайнет"), cleaned
     chunker = VoiceSentenceChunker(min_chars=24)
     got_s: list[str] = []
     for tok in [
@@ -958,6 +979,54 @@ def check_group3_chat2_hover_archive_and_geometry(app: QApplication, assets: Ass
                 _click(app, cp.btn_toggle_sidebar)
                 assert cp.sidebar_panel.isVisible() is True
 
+                # 3A-MD. Safe Markdown-to-RichText renderer (HTML escaping, zero raw ** / ```, raw copy text, PlainText for Core 0.53 / Archive)
+                md_sample = (
+                    "Скайнет VS:\n### Проверка <PROFILE> и a < b\n"
+                    "- **Состояние:** `OK` без `<script>alert(1)</script>`\n"
+                    "```python\ndef check_lt(a, b):\n    return a < b\n```"
+                )
+                rendered_html = render_chat_markdown_html_v2(md_sample)
+                assert "Скайнет VS:" not in rendered_html
+                assert "&lt;PROFILE&gt;" in rendered_html and "&lt;script&gt;" in rendered_html and "a &lt; b" in rendered_html
+                assert "<script>" not in rendered_html
+                assert "**" not in rendered_html and "```" not in rendered_html
+                assert "nowrap" not in rendered_html.lower()
+                assert "<b " in rendered_html and "#060c13" in rendered_html and "#112334" in rendered_html and "• " in rendered_html
+
+                md_item = cp._append_bubble_item(
+                    999,
+                    "Тест Markdown",
+                    md_sample,
+                    header_core="Ядро Скайнет",
+                    model_badge="Qwen3-8B",
+                    select=True,
+                    rich_markdown=True,
+                )
+                md_bubble = cp.messages.itemWidget(md_item)
+                assert md_bubble.answer_label.textFormat() == Qt.RichText
+                assert "**" not in md_bubble.answer_label.text() and "```" not in md_bubble.answer_label.text()
+                assert md_bubble.raw_answer_box[0].startswith("### Проверка <PROFILE>")
+                assert "<div" not in md_bubble.raw_answer_box[0]
+                _pump(app, 4)
+                ans_lbl = md_bubble.answer_label
+                hfw = ans_lbl.heightForWidth(max(1, ans_lbl.width()))
+                assert ans_lbl.height() >= hfw - 1, f"RichText label clipped vertically: h={ans_lbl.height()} < hfw={hfw}"
+
+                plain_item = cp._append_bubble_item(
+                    1000,
+                    "Тест Proof Core",
+                    "Ответ **классического** ядра.",
+                    header_core="Ядро Скайнет",
+                    model_badge="Доказательный контур",
+                    select=False,
+                    rich_markdown=False,
+                )
+                plain_bubble = cp.messages.itemWidget(plain_item)
+                assert plain_bubble.answer_label.textFormat() == Qt.PlainText
+                cp.messages.takeItem(cp.messages.row(plain_item))
+                cp.messages.takeItem(cp.messages.row(md_item))
+                _pump(app, 3)
+
                 # 3B. Archive 0.8.9 Delete + Undo (chat-089.json untouched, R42 clean!)
                 arch_id = next(iter(cp.archive.keys()))
                 cp.dialogs.setCurrentIndex(cp.dialogs.findData(arch_id))
@@ -1289,13 +1358,17 @@ def export_renders(app: QApplication, assets: Assets, out_dir: Path) -> list[str
                 d1 = cp.dialogs.currentData()
                 q1 = "Покажи быстрый способ вычислить SHA-256 файла на Python"
                 a1 = (
-                    "Для больших файлов вроде весов GGUF лучше читать поток чанками через hashlib.file_digest:\n\n"
+                    "### Потоковый расчёт SHA-256\n"
+                    "Для больших файлов вроде весов GGUF лучше использовать **потоковое чтение** через `hashlib.file_digest`:\n"
+                    "```python\n"
                     "import hashlib\n"
                     "from pathlib import Path\n\n"
                     "def file_sha256(path: Path) -> str:\n"
                     "    with path.open('rb') as fh:\n"
-                    "        return hashlib.file_digest(fh, 'sha256').hexdigest()\n\n"
-                    "Такой код не загружает весь файл в ОЗУ и работает на максимальной скорости SSD."
+                    "        return hashlib.file_digest(fh, 'sha256').hexdigest()\n"
+                    "```\n"
+                    "- **Память:** файл не загружается целиком в ОЗУ.\n"
+                    "- **Скорость:** работает на максимальной пропускной способности SSD."
                 )
                 p1 = json.dumps(
                     {

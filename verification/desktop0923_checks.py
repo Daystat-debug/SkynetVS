@@ -388,8 +388,9 @@ def check_group1_semver_tts_and_question_intonation() -> dict:
     new_key = local_pcm_cache_key(sample_q, acoustics="mainframe_hall", speed=100)
     old_key_v1 = hashlib.sha256(f"espeech-v23|mainframe_hall|100|{sample_q}".encode("utf-8")).hexdigest()
     old_key_v2 = hashlib.sha256(f"pcm-v23|mainframe_hall|100|{sample_q}".encode("utf-8")).hexdigest()
-    assert new_key != old_key_v1 and new_key != old_key_v2, "local_pcm_cache_key salt was not updated to pcm-v23b"
-    assert new_key == hashlib.sha256(f"pcm-v23b|mainframe_hall|100|{sample_q}".encode("utf-8")).hexdigest()
+    old_key_v3 = hashlib.sha256(f"pcm-v23b|mainframe_hall|100|{sample_q}".encode("utf-8")).hexdigest()
+    assert new_key != old_key_v1 and new_key != old_key_v2 and new_key != old_key_v3, "local_pcm_cache_key salt was not updated to pcm-v23c"
+    assert new_key == hashlib.sha256(f"pcm-v23c|mainframe_hall|100|{sample_q}".encode("utf-8")).hexdigest()
 
     # 1.3 Live SkynetESpeechEngine acoustic verification (when voice-engine-v23 runtime is installed)
     acoustic: dict = {"skipped": True}
@@ -933,7 +934,7 @@ def check_group6_spotlight_alignment_and_7tabs(assets: Assets) -> dict:
 # =============================================================================
 
 def check_group7_release_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37"), f"Expected VERSION in ('0.9.23'..'0.9.37'), got {lab_release.VERSION}"
+    assert lab_release.VERSION in ("0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37", "0.9.38", "0.9.39"), f"Expected VERSION in ('0.9.23'..'0.9.39'), got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
 
     ctx_proc = subprocess.run(

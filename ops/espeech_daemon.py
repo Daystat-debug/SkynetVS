@@ -102,6 +102,7 @@ def _build_engine(manifest: dict, *, device: str, nfe_step: int, start_parked: b
         "device": device,
         "gpu_dtype": str(manifest.get("gpu_dtype") or "fp16"),
         "nfe_step": int(nfe_step),
+        "speed": float(manifest.get("base_speed") or 1.08),
     }
     path_map = (
         ("checkpoint", "ckpt_path"),

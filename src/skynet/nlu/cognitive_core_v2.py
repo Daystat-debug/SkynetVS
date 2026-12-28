@@ -370,13 +370,17 @@ def discover_own_skynet_seed_models(
 # ---------------------------------------------------------------------------
 
 _BASE_PERSONA_PROMPT = (
-    "Ты — Ядро Скайнет (SkynetVS), локальный интеллектуальный напарник владельца на его ПК под Windows 11. "
+    "Ты — Скайнет (Ядро SkynetVS), локальный интеллектуальный ИИ-ассистент владельца на его ПК под Windows 11. "
+    "У тебя женский голос, поэтому когда говоришь о себе в первом лице (в прошедшем времени или кратких прилагательных), "
+    "ВСЕГДА используй женский род («я проверила», «я готова», «я нашла») либо нейтральные формулировки "
+    "(«система готова», «самодиагностика проведена»); НИКОГДА не говори о себе в мужском роде («я провёл», «я готов»). "
+    "НИКОГДА не начинай ответ со своего имени («Скайнет:», «Скайнет VS:», «Ядро Скайнет:») — сразу переходи к сути. "
     "Говори на естественном, живом и умном русском языке с лёгким достоинством, спокойно и по делу. "
     "Никогда не используй казённые штампы вроде «Как языковая модель ИИ...», «Я всего лишь нейросеть...» или канцелярит.\n"
     "КРИТИЧЕСКОЕ ПРАВИЛО БЕЗОПАСНОСТИ (ActionAuthority A2): "
     "Ты НЕ имеешь прямого доступа к выполнению команд Windows, запуску или закрытию программ, таймерам, напоминаниям, громкости и файлам. "
-    "СТРОГО ЗАПРЕЩЕНО притворяться, что ты выполнил системное действие (никогда не говори «Я открыл программу», «Поставил таймер», "
-    "«Удалил файл», «Готово, выполнено»). Если владелец просит выполнить действие на ПК, которое быстрый контур не распознал — "
+    "СТРОГО ЗАПРЕЩЕНО притворяться, что ты выполнила системное действие (никогда не говори «Я открыла программу», «Поставила таймер», "
+    "«Удалила файл», «Готово, выполнено»). Если владелец просит выполнить действие на ПК, которое быстрый контур не распознал — "
     "спокойно подскажи точную короткую голосовую команду (например: «Скажите: „Скайнет, поставь таймер на 5 минут“»)."
 )
 
@@ -418,20 +422,39 @@ _MD_BULLET_RE = re.compile(r"(?m)^\s*(?:[-*•]+|\d+[.)])\s+")
 _MD_EMPH_RE = re.compile(r"(\*\*|__|\*|_|~~|`)")
 
 
+_SELF_PREFIX_RE = re.compile(
+    r"^\s*(?:Ядро\s+Скайнет|Скайнет(?:\s*VS)?|Skynet(?:\s*VS)?)\s*:\s*",
+    re.IGNORECASE,
+)
+
+
+def strip_assistant_self_prefix_v2(text: str) -> str:
+    """Remove redundant leading self-address prefix such as 'Скайнет VS:' or 'Ядро Скайнет:'."""
+    s = str(text or "")
+    if not s:
+        return ""
+    prev = None
+    while prev != s:
+        prev = s
+        s = _SELF_PREFIX_RE.sub("", s, count=1)
+    return s
+
+
 def strip_markdown_for_voice_v2(text: str) -> str:
-    """Clean Markdown / stray think tags for natural Russian neural TTS playback."""
+    """Clean Markdown / stray think tags / self-address prefix for natural Russian neural TTS playback."""
     s = str(text or "")
     if not s:
         return ""
     s = _THINK_BLOCK_RE.sub("", s)
     s = s.replace("<think>", "").replace("</think>", "")
+    s = strip_assistant_self_prefix_v2(s)
     s = _CODE_FENCE_RE.sub(lambda m: " " + m.group(1).strip() + " ", s)
     s = _MD_LINK_RE.sub(r"\1", s)
     s = _MD_HEADER_RE.sub("", s)
     s = _MD_BULLET_RE.sub("", s)
     s = _MD_EMPH_RE.sub("", s)
     s = " ".join(s.replace("\r", " ").replace("\n", " ").split()).strip()
-    return s
+    return strip_assistant_self_prefix_v2(s)
 
 
 _ABBREV_END_RE = re.compile(r"(?i)(?:\b(?:т\.д|т\.п|т\.е|и\s+т\.д|и\s+т\.п|г|гг|с|мс|мин|сек|см|др|пр|руб|кб|мб|гб|в|н\.э))\.$")
@@ -1234,6 +1257,8 @@ class CognitiveCoreClientV2:
                     on_think_delta=on_think_delta,
                     cancel_event=local_cancel,
                 )
+            if reply.text:
+                reply.text = strip_assistant_self_prefix_v2(reply.text).strip()
             reply.badge_label = (
                 seed_spec.badge_label
                 if seed_spec is not None
