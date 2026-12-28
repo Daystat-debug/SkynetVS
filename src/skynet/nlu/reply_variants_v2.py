@@ -572,6 +572,108 @@ _NON_GAME_FOREGROUND_IMAGES: frozenset[str] = frozenset({
     "obs64.exe",
 })
 
+# Game launchers/stores that stay open in background without running a 3D game engine.
+_GAME_LAUNCHER_EXCLUDED_IMAGES: frozenset[str] = frozenset({
+    "steam.exe",
+    "steamwebhelper.exe",
+    "epicgameslauncher.exe",
+    "epicwebhelper.exe",
+    "battle.net.exe",
+    "agent.exe",
+    "eadesktop.exe",
+    "eabackgroundservice.exe",
+    "upc.exe",
+    "ubisoftconnect.exe",
+    "riotclientux.exe",
+    "riotclientservices.exe",
+    "riotclientuxrender.exe",
+    "goggalaxy.exe",
+    "wgc.exe",
+    "wargaminggamecenter.exe",
+    "evelauncher.exe",
+    "eve-online.exe",
+    "playnite.desktopapp.exe",
+    "playnite.fullscreenapp.exe",
+    "launcher.exe",
+    "rockstarlauncher.exe",
+    "socialclubhelper.exe",
+    "bsglauncher.exe",
+    "lghub.exe",
+    "nvidia overlay.exe",
+    "nvidia app.exe",
+    "geforceexperience.exe",
+    "radeonsoftware.exe",
+})
+
+# Well-known 3D game client executables (supplements AppAtlas `kind == "game"` for background/windowed games).
+_KNOWN_GAME_PROCESS_IMAGES: frozenset[str] = frozenset({
+    "exefile.exe",  # EVE Online 3D client
+    "cs2.exe",
+    "csgo.exe",
+    "dota2.exe",
+    "valorant-win64-shipping.exe",
+    "escapefromtarkov.exe",
+    "cyberpunk2077.exe",
+    "witcher3.exe",
+    "gta5.exe",
+    "gta5_enhanced.exe",
+    "rdr2.exe",
+    "eldenring.exe",
+    "baldursgate3.exe",
+    "bg3.exe",
+    "bg3_dx11.exe",
+    "starfield.exe",
+    "helldivers2.exe",
+    "worldoftanks.exe",
+    "worldofwarships64.exe",
+    "warthunder.exe",
+    "aces.exe",
+    "wow.exe",
+    "wowclassic.exe",
+    "ffxiv_dx11.exe",
+    "destiny2.exe",
+    "r5apex.exe",
+    "overwatch.exe",
+    "fortniteclient-win64-shipping.exe",
+    "tslgame.exe",
+    "pathofexile.exe",
+    "pathofexile_x64.exe",
+    "pathofexilesteam.exe",
+    "pathofexile2.exe",
+    "diablo iv.exe",
+    "starcitizen.exe",
+    "stalker2-win64-shipping.exe",
+    "warframe.x64.exe",
+    "minecraft.windows.exe",
+    "factorio.exe",
+    "factorygame-win64-shipping.exe",
+    "rustclient.exe",
+    "dayz_x64.exe",
+    "armareforgersteam.exe",
+    "arma3_x64.exe",
+    "squadgame.exe",
+    "kingdomcome.exe",
+    "kcd2.exe",
+    "doom eternalx64vk.exe",
+    "doometernalx64vk.exe",
+    "pubg.exe",
+    "rainbowsix.exe",
+    "rainbowsix_vulkan.exe",
+    "cod.exe",
+    "bf2042.exe",
+    "apex_legends.exe",
+    "starwarsjedifallenorder.exe",
+    "jedisf.exe",
+    "hogwartslegacy.exe",
+    "alanwake2.exe",
+    "horizonforbiddenwest.exe",
+    "godofwar.exe",
+    "gowr.exe",
+    "ghostoftsushima.exe",
+    "spacemarine2.exe",
+    "warhammer 40000 space marine 2 - retail.exe",
+})
+
 _PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 _K32_PROC_QUERY = None
 
@@ -662,9 +764,99 @@ def detect_gaming_foreground() -> bool:
             return ent.kind == "game"
     except Exception:
         pass
-    if exe_low in _NON_GAME_FOREGROUND_IMAGES:
+    if exe_low in _NON_GAME_FOREGROUND_IMAGES or exe_low in _GAME_LAUNCHER_EXCLUDED_IMAGES:
         return False
+    if exe_low in _KNOWN_GAME_PROCESS_IMAGES:
+        return True
     return bool(is_fs and exe_low)
+
+
+def _is_game_process_image_v2(exe_name: str) -> bool:
+    """Classify whether an executable basename belongs to a running 3D game (strictly excluding 61 non-game apps & launchers)."""
+    exe_low = Path(str(exe_name or "").strip()).name.lower()
+    if not exe_low:
+        return False
+    if (
+        exe_low in _SHELL_EXCLUDED_IMAGES
+        or exe_low in _NON_GAME_FOREGROUND_IMAGES
+        or exe_low in _GAME_LAUNCHER_EXCLUDED_IMAGES
+    ):
+        return False
+    if exe_low in _KNOWN_GAME_PROCESS_IMAGES:
+        return True
+    try:
+        from .app_atlas import lookup_atlas_by_image
+
+        ent = lookup_atlas_by_image(exe_low)
+        if ent is not None:
+            return ent.kind == "game"
+    except Exception:
+        pass
+    return False
+
+
+def _enumerate_visible_window_images_v2() -> tuple[str, ...]:
+    """Enumerate lowercase executable names of all visible top-level Win32 windows via pure ctypes (zero psutil)."""
+    if os.name != "nt":
+        return ()
+    try:
+        u32 = ctypes.windll.user32
+        k32 = _get_k32_proc_query()
+        my_pid = os.getpid()
+        seen_pids: set[int] = set()
+        images: list[str] = []
+
+        enum_proc_t = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+        def _cb(hwnd, _lparam) -> bool:
+            try:
+                if not hwnd or not u32.IsWindowVisible(hwnd):
+                    return True
+                pid = wintypes.DWORD(0)
+                u32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+                pid_i = int(pid.value)
+                if pid_i <= 0 or pid_i == my_pid or pid_i in seen_pids:
+                    return True
+                seen_pids.add(pid_i)
+                hproc = k32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, pid_i)
+                if not hproc:
+                    return True
+                try:
+                    buf_len = wintypes.DWORD(1024)
+                    buf = ctypes.create_unicode_buffer(1024)
+                    if k32.QueryFullProcessImageNameW(hproc, 0, buf, ctypes.byref(buf_len)) and buf_len.value > 0:
+                        exe_low = Path(buf.value).name.lower()
+                        if exe_low:
+                            images.append(exe_low)
+                finally:
+                    k32.CloseHandle(hproc)
+            except Exception:
+                pass
+            return True
+
+        cb_ref = enum_proc_t(_cb)
+        u32.EnumWindows(cb_ref, 0)
+        return tuple(images)
+    except Exception:
+        return ()
+
+
+def detect_running_game_process_v2(*, visible_images: tuple[str, ...] | list[str] | None = None) -> str:
+    """Detect a running 3D game window even when backgrounded/windowed (e.g. after Alt+Tab into SkynetVS).
+
+    Returns lowercase executable name (e.g. ``'exefile.exe'``) or ``''`` when no 3D game is running.
+    """
+    imgs = _enumerate_visible_window_images_v2() if visible_images is None else tuple(visible_images)
+    for raw in imgs:
+        exe_low = Path(str(raw or "").strip()).name.lower()
+        if _is_game_process_image_v2(exe_low):
+            return exe_low
+    return ""
+
+
+def detect_any_game_active_v2() -> bool:
+    """Return True if a 3D game is either in the foreground OR running in a visible background/windowed state."""
+    return bool(detect_gaming_foreground() or detect_running_game_process_v2())
 
 
 class ReplyVariantsV2:

@@ -17,6 +17,7 @@ ENGINE_HOST_FILENAME = "SkynetVSEngine.exe"
 ENGINE_HOST_SHA256 = "09c8588b8c1a331d6a6be518919422f08c8dfbafb81ac6e5ccf0abdf205cbaae"
 DEFAULT_BATTERY_IDLE_CAP_SEC = 15
 DEFAULT_ECO_BATTERY_MODE = True
+MIN_FREE_VRAM_FOR_CUDA_8B_MIB = 6200.0
 
 _DISABLE_TOKENS = frozenset({"0", "disabled", "off", "false", "none"})
 _ENGINE_HOST_SHA_LOCK = threading.Lock()
@@ -237,3 +238,71 @@ class VramGovernorV2:
         vram_tot = float(vram_total_mb or 0.0)
         peer = float(peer_vram_mb or 0.0)
         return bool(int(tier) <= 2 and 0.0 < vram_tot < 9216.0 and peer > 0.0)
+
+    @staticmethod
+    def has_enough_free_vram_for_llm_8b(
+        *,
+        gpu_vram_total_mb: float,
+        gpu_vram_used_mb: float,
+        min_free_mib: float = MIN_FREE_VRAM_FOR_CUDA_8B_MIB,
+    ) -> bool:
+        """Return False when discrete GPU free VRAM headroom is below 6200 MiB before cold cuda_8b wake."""
+        tot = float(gpu_vram_total_mb or 0.0)
+        used = max(0.0, float(gpu_vram_used_mb or 0.0))
+        if tot <= 0.0:
+            return True
+        return max(0.0, tot - used) >= float(min_free_mib)
+
+
+def query_gpu_free_vram_mib_v2() -> float | None:
+    """Fast read-only ctypes probe for current GPU free VRAM (MiB) via NVML or nvcuda (zero subprocesses)."""
+    if os.name != "nt":
+        return None
+    nvml = None
+    for cand in (
+        "nvml.dll",
+        r"C:\Windows\System32\nvml.dll",
+        r"C:\Program Files\NVIDIA Corporation\NVSMI\nvml.dll",
+    ):
+        try:
+            nvml = ctypes.WinDLL(cand)
+            break
+        except OSError:
+            continue
+    if nvml is not None:
+        class _NvmlMem(ctypes.Structure):
+            _fields_ = [
+                ("total", ctypes.c_ulonglong),
+                ("free", ctypes.c_ulonglong),
+                ("used", ctypes.c_ulonglong),
+            ]
+
+        inited = False
+        try:
+            if int(nvml.nvmlInit_v2()) == 0:
+                inited = True
+                handle = ctypes.c_void_p()
+                if int(nvml.nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(handle))) == 0:
+                    mem = _NvmlMem()
+                    if int(nvml.nvmlDeviceGetMemoryInfo(handle, ctypes.byref(mem))) == 0 and mem.total > 0:
+                        return round(float(mem.free) / (1024.0 * 1024.0), 1)
+        except Exception:
+            pass
+        finally:
+            if inited:
+                try:
+                    nvml.nvmlShutdown()
+                except Exception:
+                    pass
+    try:
+        lib = ctypes.WinDLL("nvcuda.dll")
+        fn = lib.cuMemGetInfo_v2
+        fn.argtypes = (ctypes.POINTER(ctypes.c_size_t), ctypes.POINTER(ctypes.c_size_t))
+        fn.restype = ctypes.c_int
+        free_b = ctypes.c_size_t(0)
+        total_b = ctypes.c_size_t(0)
+        if int(fn(ctypes.byref(free_b), ctypes.byref(total_b))) == 0 and total_b.value > 0:
+            return round(float(free_b.value) / (1024.0 * 1024.0), 1)
+    except Exception:
+        pass
+    return None

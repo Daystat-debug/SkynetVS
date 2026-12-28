@@ -1267,9 +1267,9 @@ def check_group3_chat2_hover_archive_and_geometry(app: QApplication, assets: Ass
     for pk, mh in dpi_data["min_h_552"].items():
         assert mh <= 494, f"125% DPI 1280x552 minSizeHint={mh} > 494 on {pk!r}"
 
-    # 3G. Hard 0.9.39 invariants
-    assert lab_release.VERSION == "0.9.39"
-    assert "0.9.39" in APP_VERSION
+    # 3G. Hard 0.9.39+ invariants
+    assert lab_release.VERSION in ("0.9.39", "0.9.40")
+    assert any(v in APP_VERSION for v in ("0.9.39", "0.9.40"))
     r_git = subprocess.run(
         ["git", "diff", "--name-only", "HEAD", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0939],
         cwd=str(ROOT),

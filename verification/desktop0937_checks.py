@@ -458,9 +458,10 @@ def check_group1_espeech_and_update_voice(app: QApplication, assets: Assets) -> 
                 assert Path(pw_calls[0]["disk_dir"]) == cache_dir
                 desk.smoke = True
 
-            # Case 1: Active fullscreen game -> instant universal phrase (< 100 ms, 0 daemon spawns), card shows 0.9.40
+            # Case 1: Active fullscreen game -> instant universal phrase (< 100 ms, 0 daemon spawns), card shows future version
             spoken_phrases: list[str] = []
-            rel40 = SimpleNamespace(version="0.9.40", digest="c" * 64)
+            future_ver = "0.9.99"
+            rel_next = SimpleNamespace(version=future_ver, digest="c" * 64)
             with (
                 patch.object(desk, "speak_reply", side_effect=lambda txt, **_kw: spoken_phrases.append(str(txt))),
                 patch.object(
@@ -474,35 +475,35 @@ def check_group1_espeech_and_update_voice(app: QApplication, assets: Assets) -> 
                 shell._voice_update_run_id = 11
                 shell._voice_update_source = "voice"
                 t0 = time.perf_counter()
-                shell._on_voice_update_check_finished(11, True, rel40, "")
+                shell._on_voice_update_check_finished(11, True, rel_next, "")
                 elapsed_game_ms = round((time.perf_counter() - t0) * 1000.0, 2)
                 assert elapsed_game_ms < 100.0, f"Too slow: {elapsed_game_ms} ms"
                 assert spoken_phrases[-1] == UNIVERSAL_UPDATE_ANNOUNCE_PHRASE
                 assert shell.state.pending_clarification is not None
-                assert "0.9.40" in shell.state.pending_clarification.prompt
+                assert future_ver in shell.state.pending_clarification.prompt
 
                 # Case 2: Cold daemon outside game -> still uses instant cached universal phrase
                 shell._last_gaming_guard_parked = False
                 shell._voice_update_state = "checking"
                 shell._voice_update_run_id = 12
-                shell._on_voice_update_check_finished(12, True, rel40, "")
+                shell._on_voice_update_check_finished(12, True, rel_next, "")
                 assert spoken_phrases[-1] == UNIVERSAL_UPDATE_ANNOUNCE_PHRASE
 
-                # Case 3: Warm/RAM-parked ready daemon outside game -> speaks exact version 0.9.40
+                # Case 3: Warm/RAM-parked ready daemon outside game -> speaks exact future version
                 with patch.object(eng.daemon, "is_ready", return_value=True):
                     shell._voice_update_state = "checking"
                     shell._voice_update_run_id = 13
-                    shell._on_voice_update_check_finished(13, True, rel40, "")
-                    assert spoken_phrases[-1] == "Вышло новое обновление 0.9.40. Запустить обновление?"
+                    shell._on_voice_update_check_finished(13, True, rel_next, "")
+                    assert spoken_phrases[-1] == f"Вышло новое обновление {future_ver}. Запустить обновление?"
 
-                # Case 4: Exact 0.9.40 phrase in LocalPcmCache -> speaks exact version EVEN in a game!
-                exact_txt = "Вышло новое обновление 0.9.40. Запустить обновление?"
+                # Case 4: Exact future version phrase in LocalPcmCache -> speaks exact version EVEN in a game!
+                exact_txt = f"Вышло новое обновление {future_ver}. Запустить обновление?"
                 ekey = local_pcm_cache_key(normalize_for_tts_ru(exact_txt), acoustics="mainframe_hall", speed=100)
                 eng.cache.put(ekey, fake_pcm, 24000, disk_dir=cache_dir)
                 shell._last_gaming_guard_parked = True
                 shell._voice_update_state = "checking"
                 shell._voice_update_run_id = 14
-                shell._on_voice_update_check_finished(14, True, rel40, "")
+                shell._on_voice_update_check_finished(14, True, rel_next, "")
                 assert spoken_phrases[-1] == exact_txt
 
             assert sorted(p.name for p in host.profile.path.iterdir()) == profile_before
@@ -1014,8 +1015,8 @@ def check_group4_controls_and_pages(app: QApplication, assets: Assets) -> dict:
 # GROUP 5: Hard 0.9.37 Invariants
 # =============================================================================
 def check_group5_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.37", "0.9.38", "0.9.39"), f"Expected VERSION in ('0.9.37', '0.9.38', '0.9.39'), got {lab_release.VERSION!r}"
-    assert any(v in APP_VERSION for v in ("0.9.37", "0.9.38", "0.9.39"))
+    assert lab_release.VERSION in ("0.9.37", "0.9.38", "0.9.39", "0.9.40"), f"Expected VERSION in ('0.9.37', '0.9.38', '0.9.39', '0.9.40'), got {lab_release.VERSION!r}"
+    assert any(v in APP_VERSION for v in ("0.9.37", "0.9.38", "0.9.39", "0.9.40"))
 
     # Byte-for-byte sync with D:\SkynetVS-Lab\desktop-b-runtime\voice-engine-v23\espeech_daemon.py when accessible
     daemon_py = ROOT / "ops" / "espeech_daemon.py"

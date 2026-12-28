@@ -670,6 +670,51 @@ QLabel#ChatModelBadge {
     font-size: 10px;
     font-weight: 600;
 }
+QLabel#ChatWebSourcesLabel {
+    color: #8fd8ce;
+    font-size: 11px;
+    border: none;
+    background: transparent;
+    padding-top: 2px;
+}
+QFrame#MemoryWorkspacePanel {
+    background-color: #080e15;
+    border: 1px solid rgba(136, 196, 188, 36);
+    border-radius: 12px;
+}
+QFrame#MemoryFactCard {
+    background-color: #0c1724;
+    border: 1px solid rgba(136, 196, 188, 46);
+    border-radius: 10px;
+}
+QFrame#MemoryFactCard:hover {
+    border-color: rgba(82, 224, 202, 108);
+    background-color: #102030;
+}
+QLabel#MemorySourceBadge {
+    background-color: rgba(38, 184, 160, 24);
+    border: 1px solid rgba(82, 224, 202, 74);
+    border-radius: 8px;
+    padding: 1px 8px;
+    color: #9af8e8;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+QLabel#MemorySourceBadge[memSource="voice"] {
+    background-color: rgba(74, 224, 202, 28);
+    border-color: rgba(74, 224, 202, 102);
+    color: #a6fff0;
+}
+QLabel#MemorySourceBadge[memSource="chat"] {
+    background-color: rgba(92, 174, 245, 24);
+    border-color: rgba(114, 190, 255, 88);
+    color: #b7dcff;
+}
+QLabel#MemorySourceBadge[memSource="manual"] {
+    background-color: rgba(245, 179, 66, 22);
+    border-color: rgba(245, 179, 66, 86);
+    color: #ffe0a3;
+}
 QLabel#TunnelStatusPill {
     background-color: rgba(14, 26, 38, 215);
     border: 1px solid rgba(132, 188, 180, 56);

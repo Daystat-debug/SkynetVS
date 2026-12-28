@@ -2,8 +2,9 @@
 
 Protocol: stdin/stdout JSON-lines (UTF-8), zero TCP ports, zero console windows, 100% offline.
 Launched in-process under native `SkynetVSEngine.exe --role core` (zero child python.exe / llama-server.exe).
-- `--backend cuda_8b`: Qwen3-8B-Q4_K_M fully offloaded to GPU (n_gpu_layers=-1, n_ctx=8192, FlashAttention).
-  Honest 0.0 MiB VRAM parking: upon `park` command or `--idle-exit-sec` idle timeout, frees the model,
+- `--backend cuda_8b`: Qwen3-8B-Q4_K_M fully offloaded to GPU (n_gpu_layers=-1, default n_ctx=4096,
+  FlashAttention + Q8_0 quantized KV cache). Honest per-process DXGI VRAM self-reporting and 0.0 MiB VRAM
+  parking: upon `park` command or `--idle-exit-sec` idle timeout, frees the model,
   emits `{"event":"parked","vram_mib":0.0}` and cleanly exits so WDDM releases 100% of GPU VRAM.
 - `--backend cpu_1_7b`: strictly disables CUDA (`CUDA_VISIBLE_DEVICES=""`) BEFORE importing llama_cpp,
   loads Qwen3-1.7B-Q4_K_M on CPU only (0.0 MiB VRAM always — fullscreen games & Tier 0..1 laptops).
@@ -138,6 +139,188 @@ def _register_cuda_dll_dirs(manifest: dict) -> None:
         extra.append(s)
     if extra:
         os.environ["PATH"] = os.pathsep.join(extra) + os.pathsep + os.environ.get("PATH", "")
+
+
+class _GUID(ctypes.Structure):
+    _fields_ = [
+        ("Data1", ctypes.c_uint32),
+        ("Data2", ctypes.c_uint16),
+        ("Data3", ctypes.c_uint16),
+        ("Data4", ctypes.c_ubyte * 8),
+    ]
+
+
+class _LUID(ctypes.Structure):
+    _fields_ = [
+        ("LowPart", wintypes.DWORD),
+        ("HighPart", wintypes.LONG),
+    ]
+
+
+class _DXGI_ADAPTER_DESC1(ctypes.Structure):
+    _fields_ = [
+        ("Description", ctypes.c_wchar * 128),
+        ("VendorId", ctypes.c_uint),
+        ("DeviceId", ctypes.c_uint),
+        ("SubSysId", ctypes.c_uint),
+        ("Revision", ctypes.c_uint),
+        ("DedicatedVideoMemory", ctypes.c_size_t),
+        ("DedicatedSystemMemory", ctypes.c_size_t),
+        ("SharedSystemMemory", ctypes.c_size_t),
+        ("AdapterLuid", _LUID),
+        ("Flags", ctypes.c_uint),
+    ]
+
+
+class _DXGI_QUERY_VIDEO_MEMORY_INFO(ctypes.Structure):
+    _fields_ = [
+        ("Budget", ctypes.c_uint64),
+        ("CurrentUsage", ctypes.c_uint64),
+        ("AvailableForReservation", ctypes.c_uint64),
+        ("CurrentReservation", ctypes.c_uint64),
+    ]
+
+
+_IID_IDXGIFactory1 = _GUID(
+    0x770AAE78,
+    0xF26F,
+    0x4DBA,
+    (ctypes.c_ubyte * 8)(0xA8, 0x29, 0x25, 0x3C, 0x83, 0xD1, 0xB3, 0x87),
+)
+_IID_IDXGIAdapter3 = _GUID(
+    0x645967A4,
+    0x1392,
+    0x4310,
+    (ctypes.c_ubyte * 8)(0xA7, 0x98, 0x80, 0x53, 0xCE, 0x3E, 0x93, 0xFD),
+)
+
+if os.name == "nt":
+    _COM_QUERY_INTERFACE = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(_GUID), ctypes.POINTER(ctypes.c_void_p)
+    )
+    _COM_RELEASE = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)
+    _DXGI_ENUM_ADAPTERS1 = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p)
+    )
+    _DXGI_GET_DESC1 = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(_DXGI_ADAPTER_DESC1)
+    )
+    _DXGI_QUERY_VMEM = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.POINTER(_DXGI_QUERY_VIDEO_MEMORY_INFO)
+    )
+else:
+    _COM_QUERY_INTERFACE = _COM_RELEASE = _DXGI_ENUM_ADAPTERS1 = _DXGI_GET_DESC1 = _DXGI_QUERY_VMEM = None
+
+
+def _com_vtable_fn(ptr_val: int, vtable_index: int, proto):
+    vtbl = ctypes.cast(ptr_val, ctypes.POINTER(ctypes.c_void_p)).contents.value
+    if not vtbl:
+        raise OSError("null COM vtable")
+    fn_ptr = ctypes.cast(vtbl, ctypes.POINTER(ctypes.c_void_p))[vtable_index]
+    if not fn_ptr:
+        raise OSError("null COM method")
+    return proto(fn_ptr)
+
+
+def _com_release(ptr_val: int) -> None:
+    if not ptr_val or _COM_RELEASE is None:
+        return
+    try:
+        _com_vtable_fn(ptr_val, 2, _COM_RELEASE)(ptr_val)
+    except Exception:
+        pass
+
+
+def _query_dxgi_own_vram_mib() -> float | None:
+    """Query this process's exact local GPU VRAM (MiB) via DXGI 1.4 IDXGIAdapter3::QueryVideoMemoryInfo."""
+    if os.name != "nt" or _DXGI_QUERY_VMEM is None:
+        return None
+    try:
+        dxgi = ctypes.WinDLL("dxgi")
+        dxgi.CreateDXGIFactory1.argtypes = (ctypes.POINTER(_GUID), ctypes.POINTER(ctypes.c_void_p))
+        dxgi.CreateDXGIFactory1.restype = ctypes.c_long
+    except Exception:
+        return None
+
+    factory_ptr = ctypes.c_void_p(0)
+    try:
+        hr = int(dxgi.CreateDXGIFactory1(ctypes.byref(_IID_IDXGIFactory1), ctypes.byref(factory_ptr)))
+    except Exception:
+        return None
+    if hr < 0 or not factory_ptr.value:
+        return None
+
+    best_key: tuple[int, int, int] = (-1, -1, -1)
+    best_usage_b: int | None = None
+    max_plausible = 256 * 1024 * 1024 * 1024
+    try:
+        enum_fn = _com_vtable_fn(int(factory_ptr.value), 12, _DXGI_ENUM_ADAPTERS1)
+        idx = 0
+        while idx < 32:
+            ad_ptr = ctypes.c_void_p(0)
+            eh = int(enum_fn(int(factory_ptr.value), idx, ctypes.byref(ad_ptr)))
+            if eh < 0 or not ad_ptr.value:
+                break
+            ptr_i = int(ad_ptr.value)
+            ad3_ptr = ctypes.c_void_p(0)
+            try:
+                desc = _DXGI_ADAPTER_DESC1()
+                gd_fn = _com_vtable_fn(ptr_i, 10, _DXGI_GET_DESC1)
+                if int(gd_fn(ptr_i, ctypes.byref(desc))) >= 0:
+                    flags = int(desc.Flags)
+                    vendor_id = int(desc.VendorId)
+                    if (flags & 2) == 0 and vendor_id != 0x1414:
+                        qi_fn = _com_vtable_fn(ptr_i, 0, _COM_QUERY_INTERFACE)
+                        if int(qi_fn(ptr_i, ctypes.byref(_IID_IDXGIAdapter3), ctypes.byref(ad3_ptr))) >= 0 and ad3_ptr.value:
+                            info = _DXGI_QUERY_VIDEO_MEMORY_INFO()
+                            q_fn = _com_vtable_fn(int(ad3_ptr.value), 14, _DXGI_QUERY_VMEM)
+                            if int(q_fn(int(ad3_ptr.value), 0, 0, ctypes.byref(info))) >= 0:
+                                cur_b = int(info.CurrentUsage)
+                                if 0 <= cur_b < max_plausible:
+                                    ded = max(0, int(desc.DedicatedVideoMemory))
+                                    key = (1 if ded >= (1024 ** 3) else 0, 1 if cur_b > 0 else 0, ded)
+                                    if key > best_key:
+                                        best_key = key
+                                        best_usage_b = cur_b
+            except Exception:
+                pass
+            finally:
+                if ad3_ptr.value:
+                    _com_release(int(ad3_ptr.value))
+                _com_release(ptr_i)
+            idx += 1
+    finally:
+        _com_release(int(factory_ptr.value))
+
+    if best_usage_b is None:
+        return None
+    return round(float(best_usage_b) / (1024.0 * 1024.0), 1)
+
+
+_MAX_DELTA_VRAM_MIB_8B = 5600.0
+
+
+def _measure_own_vram_mib(
+    *,
+    mem_before: tuple[int, int] | None = None,
+    max_delta_mib: float = _MAX_DELTA_VRAM_MIB_8B,
+    fallback_mib: float = 4700.0,
+) -> float:
+    """Measure per-process VRAM in strict priority: 1) DXGI -> 2) NVML per-PID -> 3) clamped cudaMemGetInfo delta."""
+    dxgi_mib = _query_dxgi_own_vram_mib()
+    if dxgi_mib is not None and dxgi_mib > 16.0:
+        return round(float(dxgi_mib), 1)
+    nvml_mib = _query_nvml_own_vram_mib()
+    if nvml_mib is not None and nvml_mib > 16.0:
+        return round(float(nvml_mib), 1)
+    mem_after = _query_cuda_free_total_bytes()
+    if mem_before is not None and mem_after is not None:
+        diff = mem_before[0] - mem_after[0]
+        if diff > 64 * 1024 * 1024:
+            delta_mib = float(diff) / (1024.0 * 1024.0)
+            if delta_mib >= 128.0:
+                return round(min(delta_mib, float(max_delta_mib)), 1)
+    return round(min(float(fallback_mib), float(max_delta_mib)), 1)
 
 
 def _query_nvml_own_vram_mib() -> float | None:
@@ -417,33 +600,37 @@ class _LlamaCppEngine:
             "offload_kqv": bool(self.use_gpu),
             "verbose": False,
         }
+        self.kv_cache_quant = "f16"
         if self.use_gpu:
             kwargs["flash_attn_type"] = 1
+            kwargs["type_k"] = 8  # GGML_TYPE_Q8_0 quantized KV cache (-~1.3 GB VRAM)
+            kwargs["type_v"] = 8  # GGML_TYPE_Q8_0
 
         try:
             self.llm = llama_cpp.Llama(**kwargs)
+            if self.use_gpu and kwargs.get("type_k") == 8 and kwargs.get("type_v") == 8:
+                self.kv_cache_quant = "q8_0"
         except TypeError:
-            kwargs.pop("flash_attn_type", None)
-            self.llm = llama_cpp.Llama(**kwargs)
+            kwargs.pop("type_k", None)
+            kwargs.pop("type_v", None)
+            try:
+                self.llm = llama_cpp.Llama(**kwargs)
+            except TypeError:
+                kwargs.pop("flash_attn_type", None)
+                self.llm = llama_cpp.Llama(**kwargs)
 
         # Keep native abort callback bound to a thread-safe cancel flag
         self._cancel_event = threading.Event()
         self._abort_cb_ref = _ABORT_CB_TYPE(lambda _data: bool(self._cancel_event.is_set()))
         self._bind_abort_callback()
 
-        # Measure real GPU VRAM footprint
+        # Measure real per-process GPU VRAM footprint (DXGI -> NVML per-PID -> clamped cudaMemGetInfo delta)
         if self.use_gpu:
-            nvml_mib = _query_nvml_own_vram_mib()
-            if nvml_mib is not None and nvml_mib > 32.0:
-                self.vram_mib = round(float(nvml_mib), 1)
-            else:
-                mem_after = _query_cuda_free_total_bytes()
-                delta_mib = 0.0
-                if mem_before is not None and mem_after is not None:
-                    diff = mem_before[0] - mem_after[0]
-                    if diff > 64 * 1024 * 1024:
-                        delta_mib = float(diff) / (1024.0 * 1024.0)
-                self.vram_mib = round(delta_mib if delta_mib >= 128.0 else 5200.0, 1)
+            self.vram_mib = _measure_own_vram_mib(
+                mem_before=mem_before,
+                max_delta_mib=_MAX_DELTA_VRAM_MIB_8B,
+                fallback_mib=4700.0,
+            )
         else:
             self.vram_mib = 0.0
 
@@ -464,11 +651,18 @@ class _LlamaCppEngine:
         self._cancel_event.clear()
 
     def refresh_vram_mib(self) -> float:
-        if not self.use_gpu:
+        if not self.use_gpu or self.llm is None:
+            self.vram_mib = 0.0
             return 0.0
+        dxgi_mib = _query_dxgi_own_vram_mib()
+        if dxgi_mib is not None and dxgi_mib > 16.0:
+            self.vram_mib = round(float(dxgi_mib), 1)
+            return self.vram_mib
         nvml_mib = _query_nvml_own_vram_mib()
-        if nvml_mib is not None and nvml_mib > 32.0:
+        if nvml_mib is not None and nvml_mib > 16.0:
             self.vram_mib = round(float(nvml_mib), 1)
+            return self.vram_mib
+        self.vram_mib = round(min(max(0.0, float(self.vram_mib)), _MAX_DELTA_VRAM_MIB_8B), 1)
         return self.vram_mib
 
     def generate_stream(
@@ -574,6 +768,7 @@ class _LlamaCppEngine:
         except Exception:
             pass
         self.llm = None
+        self.vram_mib = 0.0
 
 
 def _resolve_model_spec(backend: str, manifest: dict, model_override: str) -> tuple[Path, str, int]:
@@ -584,7 +779,7 @@ def _resolve_model_spec(backend: str, manifest: dict, model_override: str) -> tu
         raw = str(manifest.get("qwen3_8b_model_path") or "").strip()
         if not raw:
             raise FileNotFoundError("qwen3_8b_model_path_missing")
-        n_ctx = int(manifest.get("cuda_8b_n_ctx") or 8192)
+        n_ctx = int(manifest.get("cuda_8b_n_ctx") or 4096)
         return (Path(raw), "Qwen3-8B", n_ctx)
     if backend == "cpu_1_7b":
         raw = str(manifest.get("qwen3_1_7b_model_path") or "").strip()
@@ -704,6 +899,7 @@ def main() -> int:
             "device": device_label,
             "model_name": engine.model_label,
             "n_ctx": engine.n_ctx,
+            "kv_cache_quant": engine.kv_cache_quant,
             "pid": os.getpid(),
             "load_ms": load_ms,
             "idle_exit_sec": idle_exit_sec,

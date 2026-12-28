@@ -1564,6 +1564,18 @@ class _ChatSidebarItemDelegate(QStyledItemDelegate):
         painter.restore()
 
 
+class _ChatStackWidget(QStackedWidget):
+    """QStackedWidget whose size hints track ONLY the active page so hidden Memory view adds 0 px height."""
+
+    def sizeHint(self) -> QSize:
+        cur = self.currentWidget()
+        return cur.sizeHint() if cur is not None else super().sizeHint()
+
+    def minimumSizeHint(self) -> QSize:
+        cur = self.currentWidget()
+        return cur.minimumSizeHint() if cur is not None else super().minimumSizeHint()
+
+
 class CoreChatPage(QWidget):
     """Dialogue with the Core 2.0: two-column Antigravity-inspired chat over Cognitive Core v2 + Proof Core.
 
@@ -1591,10 +1603,12 @@ class CoreChatPage(QWidget):
         self._hidden_archive_ids: set[int] = set()
         self._initialized = False
         self._last_deleted_dialog: dict | None = None
+        self._last_deleted_memory_fact = None
         self._sidebar_user_override: bool | None = None
         self._last_width_wide: bool | None = None
         self._chat_brain_mode: str = "auto_8b"
         self._chat_own_seed_id: str = ""
+        self._web_fetcher_fn: Callable[[str], str] | None = None
         self._active_cognitive: dict | None = None
         self._cog_run_seq: int = 0
         self._cog_bridge = _ChatCognitiveBridge(self)
@@ -1606,6 +1620,7 @@ class CoreChatPage(QWidget):
         self._stream_flush_timer.timeout.connect(self._flush_streaming_bubble)
         self._stream_dirty: bool = False
         self._model_menu: QMenu | None = None
+        self._memory_card_widgets: list[QWidget] = []
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 8, 16, 8)
@@ -1638,6 +1653,15 @@ class CoreChatPage(QWidget):
         self.dialogs.view().setMinimumWidth(340)
         self.dialogs.hide()
 
+        self.btn_memory_view = QPushButton("Память · 0", self)
+        self.btn_memory_view.setObjectName("ChatPillToggle")
+        self.btn_memory_view.setCheckable(True)
+        self.btn_memory_view.setIconSize(QSize(13, 13))
+        self.btn_memory_view.setIcon(make_icon("brain", 13, "#8df5e5"))
+        self.btn_memory_view.setToolTip("Открыть экран «Что я помню» — долговременная память владельца")
+        self.btn_memory_view.setAccessibleName("Что я помню")
+        self.btn_memory_view.setCursor(Qt.PointingHandCursor)
+
         self.btn_new = QPushButton("Новый диалог", self)
         self.btn_delete_dialog = QPushButton("", self)
         self.btn_delete_dialog.setObjectName("DangerBtn")
@@ -1654,12 +1678,17 @@ class CoreChatPage(QWidget):
         top.addWidget(title)
         top.addWidget(self.contour_badge)
         top.addStretch(1)
+        top.addWidget(self.btn_memory_view)
         top.addWidget(self.btn_new)
         top.addWidget(self.btn_delete_dialog)
         root.addLayout(top)
 
+        # Workspace switcher: index 0 = two-column Dialogue, index 1 = "Что я помню" memory screen
+        self.workspace_stack = _ChatStackWidget(self)
+        self.dialog_workspace = QWidget(self.workspace_stack)
+
         # Two-column workspace: collapsible left chat sidebar + right message workspace
-        body = QHBoxLayout()
+        body = QHBoxLayout(self.dialog_workspace)
         body.setContentsMargins(0, 0, 0, 0)
         body.setSpacing(10)
 
@@ -1823,7 +1852,7 @@ class CoreChatPage(QWidget):
         self.input.setMaximumHeight(74)
         main_col.addWidget(self.input)
 
-        # Single compact bottom bar (brain capsule + deep think + self-diag + status + cancel + send)
+        # Single compact bottom bar (brain capsule + deep think + web search + self-diag + status + cancel + send)
         bottom = QHBoxLayout()
         bottom.setSpacing(6)
         self.btn_model_picker = QPushButton("Авто · Qwen3-8B", self)
@@ -1838,6 +1867,18 @@ class CoreChatPage(QWidget):
         self.btn_deep_think.setCheckable(True)
         self.btn_deep_think.setToolTip("Включить пошаговое рассуждение (<think>) во вкладке «Доказательство»")
         self.btn_deep_think.setCursor(Qt.PointingHandCursor)
+
+        self.chk_web_search = QPushButton("Свежий поиск", self)
+        self.chk_web_search.setObjectName("ChatPillToggle")
+        self.chk_web_search.setCheckable(True)
+        self.chk_web_search.setChecked(True)
+        self.chk_web_search.setIconSize(QSize(13, 13))
+        self.chk_web_search.setIcon(make_icon("globe", 13, "#7ff5e3"))
+        self.chk_web_search.setToolTip(
+            "Умный Свежий поиск (вкл. по умолчанию): автоматически проверяет в сети только свежие события/релизы/курсы (HTTPS + Taint-Shield). Выключите для 100% офлайн-режима."
+        )
+        self.chk_web_search.setAccessibleName("Свежий поиск")
+        self.chk_web_search.setCursor(Qt.PointingHandCursor)
 
         self.btn_self_diag = QPushButton("Самодиагностика", self)
         self.btn_self_diag.setObjectName("ChatPillBtn")
@@ -1856,6 +1897,7 @@ class CoreChatPage(QWidget):
 
         bottom.addWidget(self.btn_model_picker, 0)
         bottom.addWidget(self.btn_deep_think, 0)
+        bottom.addWidget(self.chk_web_search, 0)
         bottom.addWidget(self.btn_self_diag, 0)
         bottom.addWidget(self.status_label, 1)
         bottom.addWidget(self.btn_cancel, 0)
@@ -1863,15 +1905,28 @@ class CoreChatPage(QWidget):
         main_col.addLayout(bottom)
 
         body.addLayout(main_col, 1)
-        root.addLayout(body, 1)
+        self.workspace_stack.addWidget(self.dialog_workspace)
+
+        # Page 1: Transparent "Что я помню" semantic memory screen (0 modal dialogs, compact min_h)
+        self.memory_view_panel = self._build_memory_view_panel()
+        self.workspace_stack.addWidget(self.memory_view_panel)
+        self.workspace_stack.setCurrentWidget(self.dialog_workspace)
+        root.addWidget(self.workspace_stack, 1)
+
+        self._memory_undo_timer = QTimer(self)
+        self._memory_undo_timer.setSingleShot(True)
+        self._memory_undo_timer.setInterval(10_000)
+        self._memory_undo_timer.timeout.connect(self._dismiss_memory_undo_bar)
 
         self.btn_toggle_sidebar.clicked.connect(self.toggle_sidebar)
+        self.btn_memory_view.toggled.connect(self._on_memory_view_toggled)
         self.btn_new.clicked.connect(self.new_dialog)
         self.btn_delete_dialog.clicked.connect(self.delete_current_dialog)
         self.btn_restore_dialog.clicked.connect(self.restore_deleted_dialog)
         self.btn_dismiss_dialog_undo.clicked.connect(self._dismiss_dialog_undo_bar)
         self.btn_model_picker.clicked.connect(self.open_model_picker_menu)
         self.btn_deep_think.toggled.connect(self._on_deep_think_toggled)
+        self.chk_web_search.toggled.connect(self._on_web_search_toggled)
         self.btn_self_diag.clicked.connect(self.run_self_diagnosis)
         self.btn_send.clicked.connect(self.submit)
         self.btn_cancel.clicked.connect(self.cancel_request)
@@ -1880,8 +1935,372 @@ class CoreChatPage(QWidget):
         self._shortcut = QShortcut(QKeySequence("Ctrl+Return"), self.input)
         self._shortcut.activated.connect(self.submit)
         self._load_chat_prefs()
+        self.refresh_memory_badge()
         install_ru_context_menu_tree(self)
         apply_pointing_hand_cursors(self)
+
+    def _memory_store(self):
+        from skynet.nlu.cognitive_memory_v2 import CognitiveMemoryStoreV2
+
+        return CognitiveMemoryStoreV2(self.profile_path)
+
+    def _build_memory_view_panel(self) -> QFrame:
+        panel = QFrame(self.workspace_stack)
+        panel.setObjectName("MemoryWorkspacePanel")
+        lay = QVBoxLayout(panel)
+        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setSpacing(8)
+
+        hdr = QHBoxLayout()
+        hdr.setSpacing(8)
+        m_title = QLabel("Что я помню", panel)
+        m_title.setStyleSheet("color:#eaf7f5;font-size:14px;font-weight:700;border:none;background:transparent;")
+        self.memory_subtitle_label = QLabel(
+            "Только факты с вашего согласия (голосом, в чате или вручную). Секреты отклоняются.",
+            panel,
+        )
+        self.memory_subtitle_label.setObjectName("MutedNote")
+        self.memory_subtitle_label.setMinimumWidth(0)
+        self.memory_subtitle_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.btn_memory_back = QPushButton("К диалогу", panel)
+        self.btn_memory_back.setObjectName("ChatPillBtn")
+        self.btn_memory_back.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.btn_memory_back.setCursor(Qt.PointingHandCursor)
+        self.btn_memory_back.clicked.connect(lambda: self.set_memory_view_open(False))
+        hdr.addWidget(m_title, 0)
+        hdr.addWidget(self.memory_subtitle_label, 1)
+        hdr.addWidget(self.btn_memory_back, 0)
+        lay.addLayout(hdr)
+
+        add_row = QHBoxLayout()
+        add_row.setSpacing(6)
+        self.memory_add_input = QLineEdit(panel)
+        self.memory_add_input.setMaxLength(280)
+        self.memory_add_input.setPlaceholderText("+ Запомнить новый факт… (до 280 символов)")
+        self.memory_add_input.setClearButtonEnabled(True)
+        self.memory_add_input.returnPressed.connect(self.add_manual_memory_fact)
+        self.btn_memory_add = QPushButton("Запомнить", panel)
+        self.btn_memory_add.setObjectName("PrimaryBtn")
+        self.btn_memory_add.setIconSize(QSize(13, 13))
+        self.btn_memory_add.setIcon(make_icon("plus", 13, "#041614"))
+        self.btn_memory_add.setCursor(Qt.PointingHandCursor)
+        self.btn_memory_add.clicked.connect(self.add_manual_memory_fact)
+        add_row.addWidget(self.memory_add_input, 1)
+        add_row.addWidget(self.btn_memory_add, 0)
+        lay.addLayout(add_row)
+
+        self.memory_search_input = QLineEdit(panel)
+        self.memory_search_input.setObjectName("ChatSidebarSearch")
+        self.memory_search_input.setPlaceholderText("Фильтр по сохранённым фактам…")
+        self.memory_search_input.setClearButtonEnabled(True)
+        self.memory_search_input.textChanged.connect(lambda _t: self.refresh_memory_view())
+        lay.addWidget(self.memory_search_input)
+
+        self.memory_status_label = QLabel("", panel)
+        self.memory_status_label.setTextFormat(Qt.PlainText)
+        self.memory_status_label.setWordWrap(True)
+        self.memory_status_label.setStyleSheet("color:#ffd27a;font-size:11.5px;border:none;background:transparent;")
+        self.memory_status_label.hide()
+        lay.addWidget(self.memory_status_label)
+
+        self.memory_undo_bar = QFrame(panel)
+        self.memory_undo_bar.setObjectName("ChatUndoBar")
+        mu_lay = QHBoxLayout(self.memory_undo_bar)
+        mu_lay.setContentsMargins(10, 6, 10, 6)
+        mu_lay.setSpacing(8)
+        self.memory_undo_label = QLabel("Факт удалён.", self.memory_undo_bar)
+        self.memory_undo_label.setTextFormat(Qt.PlainText)
+        self.memory_undo_label.setWordWrap(True)
+        self.memory_undo_label.setStyleSheet("color:#c7f7ee;font-size:12px;border:none;background:transparent;")
+        self.btn_restore_memory_fact = QPushButton("Восстановить", self.memory_undo_bar)
+        self.btn_restore_memory_fact.setObjectName("PrimaryBtn")
+        self.btn_restore_memory_fact.setIconSize(QSize(13, 13))
+        self.btn_restore_memory_fact.setIcon(make_icon("undo", 13, "#041614"))
+        self.btn_restore_memory_fact.clicked.connect(self.restore_deleted_memory_fact)
+        self.btn_dismiss_memory_undo = QPushButton("", self.memory_undo_bar)
+        self.btn_dismiss_memory_undo.setObjectName("ChatUndoCloseBtn")
+        self.btn_dismiss_memory_undo.setIconSize(QSize(12, 12))
+        self.btn_dismiss_memory_undo.setIcon(make_icon("close", 12, "#9debe0"))
+        self.btn_dismiss_memory_undo.setFixedSize(26, 26)
+        self.btn_dismiss_memory_undo.setToolTip("Скрыть уведомление")
+        self.btn_dismiss_memory_undo.clicked.connect(self._dismiss_memory_undo_bar)
+        mu_lay.addWidget(self.memory_undo_label, 1)
+        mu_lay.addWidget(self.btn_restore_memory_fact, 0)
+        mu_lay.addWidget(self.btn_dismiss_memory_undo, 0)
+        self.memory_undo_bar.hide()
+        lay.addWidget(self.memory_undo_bar)
+
+        self.memory_scroll = QScrollArea(panel)
+        self.memory_scroll.setWidgetResizable(True)
+        self.memory_scroll.setFrameShape(QFrame.NoFrame)
+        self.memory_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.memory_scroll.setMinimumHeight(80)
+        self.memory_scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        self.memory_cards_host = QWidget(self.memory_scroll)
+        self.memory_cards_host.setStyleSheet("background: transparent;")
+        self.memory_cards_layout = QVBoxLayout(self.memory_cards_host)
+        self.memory_cards_layout.setContentsMargins(0, 0, 4, 0)
+        self.memory_cards_layout.setSpacing(6)
+        self.memory_cards_layout.addStretch(1)
+        self.memory_scroll.setWidget(self.memory_cards_host)
+        lay.addWidget(self.memory_scroll, 1)
+        return panel
+
+    def set_memory_view_open(self, opened: bool) -> None:
+        want = bool(opened)
+        if self.btn_memory_view.isChecked() != want:
+            self.btn_memory_view.setChecked(want)
+        else:
+            self._on_memory_view_toggled(want)
+
+    def _on_memory_view_toggled(self, checked: bool) -> None:
+        if checked:
+            self.refresh_memory_view()
+            self.workspace_stack.setCurrentWidget(self.memory_view_panel)
+            self.btn_toggle_sidebar.setEnabled(False)
+        else:
+            self.workspace_stack.setCurrentWidget(self.dialog_workspace)
+            self.btn_toggle_sidebar.setEnabled(True)
+            QTimer.singleShot(0, self._relayout_bubbles)
+        self.workspace_stack.updateGeometry()
+        self.updateGeometry()
+
+    def refresh_memory_badge(self) -> int:
+        try:
+            cnt = self._memory_store().count_facts()
+        except Exception:
+            cnt = 0
+        self.btn_memory_view.setText(f"Память · {cnt}")
+        return cnt
+
+    def _dismiss_memory_undo_bar(self) -> None:
+        self._memory_undo_timer.stop()
+        self._last_deleted_memory_fact = None
+        self.memory_undo_bar.hide()
+
+    def _set_memory_status(self, message: str, *, is_error: bool = False) -> None:
+        msg = str(message or "").strip()
+        if not msg:
+            self.memory_status_label.clear()
+            self.memory_status_label.hide()
+            return
+        color = "#ffd27a" if is_error else "#9debe0"
+        self.memory_status_label.setStyleSheet(
+            f"color:{color};font-size:11.5px;border:none;background:transparent;"
+        )
+        self.memory_status_label.setText(msg)
+        self.memory_status_label.show()
+
+    def add_manual_memory_fact(self) -> bool:
+        if self.desktop.host.closed:
+            return False
+        raw = self.memory_add_input.text().strip()
+        if not raw:
+            self._set_memory_status("Введите текст факта, который нужно запомнить.", is_error=True)
+            return False
+        try:
+            fact, err = self._memory_store().add_fact(raw, source="manual", origin_quote=raw)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self._set_memory_status(f"Не удалось сохранить факт: {exc}", is_error=True)
+            return False
+        if fact is None:
+            self._set_memory_status(err or "Факт отклонён.", is_error=True)
+            return False
+        self.memory_add_input.clear()
+        self._set_memory_status(f"Запомнила: {fact.fact_text}", is_error=False)
+        self.refresh_memory_view()
+        return True
+
+    def delete_memory_fact_by_id(self, fact_id: int) -> bool:
+        if self.desktop.host.closed:
+            return False
+        try:
+            removed = self._memory_store().delete_fact(int(fact_id))
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self._set_memory_status(f"Не удалось удалить факт: {exc}", is_error=True)
+            return False
+        if removed is None:
+            return False
+        self._last_deleted_memory_fact = removed
+        self.memory_undo_label.setText("Факт удалён.")
+        self.memory_undo_bar.show()
+        self._memory_undo_timer.start(10_000)
+        self._set_memory_status("")
+        self.refresh_memory_view()
+        return True
+
+    def restore_deleted_memory_fact(self) -> bool:
+        snap = self._last_deleted_memory_fact
+        if snap is None or self.desktop.host.closed:
+            self._dismiss_memory_undo_bar()
+            return False
+        try:
+            restored, err = self._memory_store().restore_fact(snap)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self._set_memory_status(f"Не удалось восстановить факт: {exc}", is_error=True)
+            return False
+        if restored is None:
+            self._set_memory_status(err or "Не удалось восстановить факт.", is_error=True)
+            return False
+        self._dismiss_memory_undo_bar()
+        self._set_memory_status("Факт восстановлен.", is_error=False)
+        self.refresh_memory_view()
+        return True
+
+    def _build_memory_fact_card(self, fact) -> QFrame:
+        from skynet.nlu.cognitive_memory_v2 import SOURCE_LABELS_RU, format_fact_date_local_ru
+
+        card = QFrame(self.memory_cards_host)
+        card.setObjectName("MemoryFactCard")
+        card.setProperty("factId", int(fact.id))
+        cl = QVBoxLayout(card)
+        cl.setContentsMargins(10, 8, 10, 8)
+        cl.setSpacing(6)
+
+        top = QHBoxLayout()
+        top.setSpacing(8)
+        src_badge = QLabel(SOURCE_LABELS_RU.get(fact.source, fact.source), card)
+        src_badge.setObjectName("MemorySourceBadge")
+        src_badge.setProperty("memSource", fact.source)
+        src_badge.setTextFormat(Qt.PlainText)
+
+        date_lbl = QLabel(format_fact_date_local_ru(fact.updated_utc), card)
+        date_lbl.setObjectName("MutedNote")
+        date_lbl.setTextFormat(Qt.PlainText)
+
+        btn_edit = QPushButton("", card)
+        btn_edit.setObjectName("HeaderIconBtn")
+        btn_edit.setIconSize(QSize(13, 13))
+        btn_edit.setIcon(make_icon("edit", 13, "#c9e7e2"))
+        btn_edit.setFixedSize(28, 26)
+        btn_edit.setToolTip("Редактировать факт")
+        btn_edit.setAccessibleName("Редактировать факт")
+        btn_edit.setCursor(Qt.PointingHandCursor)
+
+        btn_del = QPushButton("", card)
+        btn_del.setObjectName("DangerBtn")
+        btn_del.setProperty("iconOnly", True)
+        btn_del.setIconSize(QSize(13, 13))
+        btn_del.setIcon(make_icon("trash", 13, "#ffc5cc"))
+        btn_del.setFixedSize(28, 26)
+        btn_del.setToolTip("Удалить факт")
+        btn_del.setAccessibleName("Удалить факт")
+        btn_del.setCursor(Qt.PointingHandCursor)
+
+        top.addWidget(src_badge, 0)
+        top.addWidget(date_lbl, 0)
+        top.addStretch(1)
+        top.addWidget(btn_edit, 0)
+        top.addWidget(btn_del, 0)
+        cl.addLayout(top)
+
+        lbl_text = QLabel(fact.fact_text, card)
+        lbl_text.setTextFormat(Qt.PlainText)
+        lbl_text.setWordWrap(True)
+        lbl_text.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+        lbl_text.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
+        cl.addWidget(lbl_text)
+
+        # Inline 1-click editor row (ZERO modal dialogs!)
+        edit_box = QWidget(card)
+        edit_box.setStyleSheet("background:transparent;")
+        el = QHBoxLayout(edit_box)
+        el.setContentsMargins(0, 2, 0, 0)
+        el.setSpacing(6)
+        edit_input = QLineEdit(fact.fact_text, edit_box)
+        edit_input.setMaxLength(280)
+        btn_save = QPushButton("Сохранить", edit_box)
+        btn_save.setObjectName("PrimaryBtn")
+        btn_save.setCursor(Qt.PointingHandCursor)
+        btn_cancel = QPushButton("Отмена", edit_box)
+        btn_cancel.setCursor(Qt.PointingHandCursor)
+        el.addWidget(edit_input, 1)
+        el.addWidget(btn_save, 0)
+        el.addWidget(btn_cancel, 0)
+        edit_box.hide()
+        cl.addWidget(edit_box)
+
+        def _enter_edit(_checked=False) -> None:
+            edit_input.setText(lbl_text.text())
+            lbl_text.hide()
+            edit_box.show()
+            edit_input.setFocus()
+            edit_input.selectAll()
+
+        def _cancel_edit(_checked=False) -> None:
+            edit_box.hide()
+            lbl_text.show()
+
+        def _save_edit(_checked=False, fid=int(fact.id)) -> None:
+            new_val = edit_input.text().strip()
+            try:
+                upd, err = self._memory_store().update_fact(fid, new_val)
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                self._set_memory_status(f"Ошибка сохранения: {exc}", is_error=True)
+                return
+            if upd is None:
+                self._set_memory_status(err or "Не удалось обновить факт.", is_error=True)
+                return
+            self._set_memory_status("Факт обновлён.", is_error=False)
+            self.refresh_memory_view()
+
+        btn_edit.clicked.connect(_enter_edit)
+        btn_cancel.clicked.connect(_cancel_edit)
+        btn_save.clicked.connect(_save_edit)
+        edit_input.returnPressed.connect(_save_edit)
+        btn_del.clicked.connect(lambda _c=False, fid=int(fact.id): self.delete_memory_fact_by_id(fid))
+
+        card.lbl_text = lbl_text  # type: ignore[attr-defined]
+        card.src_badge = src_badge  # type: ignore[attr-defined]
+        card.btn_edit = btn_edit  # type: ignore[attr-defined]
+        card.btn_delete = btn_del  # type: ignore[attr-defined]
+        card.edit_box = edit_box  # type: ignore[attr-defined]
+        card.edit_input = edit_input  # type: ignore[attr-defined]
+        card.btn_save = btn_save  # type: ignore[attr-defined]
+        card.btn_cancel = btn_cancel  # type: ignore[attr-defined]
+        install_ru_context_menu_tree(card)
+        return card
+
+    def refresh_memory_view(self) -> int:
+        cnt = self.refresh_memory_badge()
+        query = self.memory_search_input.text().strip() if hasattr(self, "memory_search_input") else ""
+        try:
+            facts = self._memory_store().list_facts(query=query)
+        except Exception:
+            facts = []
+
+        # Clear existing card widgets while keeping trailing stretch
+        while self.memory_cards_layout.count() > 1:
+            item = self.memory_cards_layout.takeAt(0)
+            w = item.widget() if item is not None else None
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
+        self._memory_card_widgets.clear()
+
+        if not facts:
+            empty = QFrame(self.memory_cards_host)
+            empty.setObjectName("PanelCard")
+            el = QVBoxLayout(empty)
+            el.setContentsMargins(12, 12, 12, 12)
+            txt = (
+                "По вашему фильтру ничего не найдено."
+                if query
+                else "В долговременной памяти пока нет фактов.\nДобавьте запись выше или скажите: «Скайнет, запомни…»."
+            )
+            lbl = QLabel(txt, empty)
+            lbl.setObjectName("MutedNote")
+            lbl.setWordWrap(True)
+            el.addWidget(lbl)
+            self.memory_cards_layout.insertWidget(0, empty)
+            self._memory_card_widgets.append(empty)
+            return cnt
+
+        for idx, fact in enumerate(facts):
+            card = self._build_memory_fact_card(fact)
+            self.memory_cards_layout.insertWidget(idx, card)
+            self._memory_card_widgets.append(card)
+        return cnt
 
     def _cognitive_client(self):
         cog = getattr(self.desktop, "cognitive_core", None)
@@ -1911,11 +2330,15 @@ class CoreChatPage(QWidget):
         self._chat_brain_mode = str(prefs.get("brain_mode") or "auto_8b")
         self._chat_own_seed_id = str(prefs.get("own_seed_id") or "")
         deep = bool(prefs.get("deep_think", False))
+        web_s = bool(prefs.get("web_search", True))
         self.btn_deep_think.blockSignals(True)
+        self.chk_web_search.blockSignals(True)
         try:
             self.btn_deep_think.setChecked(deep)
+            self.chk_web_search.setChecked(web_s)
         finally:
             self.btn_deep_think.blockSignals(False)
+            self.chk_web_search.blockSignals(False)
         self._refresh_model_picker_label()
         self._sync_contour_badge()
 
@@ -1930,11 +2353,15 @@ class CoreChatPage(QWidget):
                 brain_mode=self._chat_brain_mode,
                 own_seed_id=self._chat_own_seed_id,
                 deep_think=bool(self.btn_deep_think.isChecked()),
+                web_search=bool(self.chk_web_search.isChecked()),
             )
         except (OSError, ValueError):
             pass
 
     def _on_deep_think_toggled(self, _checked: bool) -> None:
+        self._save_chat_prefs()
+
+    def _on_web_search_toggled(self, _checked: bool) -> None:
         self._save_chat_prefs()
 
     def _refresh_model_picker_label(self, *, compact: bool | None = None) -> None:
@@ -2080,6 +2507,7 @@ class CoreChatPage(QWidget):
             self.chat_example_buttons[2].setVisible(wide)
 
         show_sb = self._sidebar_user_override if self._sidebar_user_override is not None else wide
+        sb_w = 0
         if show_sb:
             sb_w = 228 if w >= 860 else (192 if w >= 760 else 172)
             if self.sidebar_panel.width() != sb_w:
@@ -2091,8 +2519,17 @@ class CoreChatPage(QWidget):
         self.btn_toggle_sidebar.style().unpolish(self.btn_toggle_sidebar)
         self.btn_toggle_sidebar.style().polish(self.btn_toggle_sidebar)
 
-        compact_pills = w < 780
+        if hasattr(self, "memory_subtitle_label"):
+            self.memory_subtitle_label.setText(
+                "Только факты с вашего согласия (голосом, в чате или вручную). Секреты отклоняются."
+                if w >= 760
+                else ""
+            )
+
+        main_w = w - 32 - (sb_w + 10 if show_sb else 0)
+        compact_pills = main_w < 820
         self.btn_deep_think.setText("Разбор" if compact_pills else "Глубокий разбор")
+        self.chk_web_search.setText("Поиск" if compact_pills else "Свежий поиск")
         self.btn_self_diag.setText("Логи" if compact_pills else "Самодиагностика")
         self._refresh_model_picker_label(compact=compact_pills)
 
@@ -2330,6 +2767,7 @@ class CoreChatPage(QWidget):
             self._load_chat_prefs()
         if self._initialized and self.db is not None:
             self._sync_contour_badge()
+            self.refresh_memory_badge()
             return
         if getattr(self.desktop, "chat", None) is not None:
             try:
@@ -2382,6 +2820,7 @@ class CoreChatPage(QWidget):
         if self.runtime_error:
             self.status_label.setText(self.runtime_error)
         self._sync_contour_badge()
+        self.refresh_memory_badge()
 
     def _archived(self) -> bool:
         return self.dialogs.currentData() in self.archive
@@ -2398,6 +2837,7 @@ class CoreChatPage(QWidget):
         self.dialogs.setEnabled(not active)
         self.sidebar_list.setEnabled(not active)
         self.btn_model_picker.setEnabled(not active)
+        self.chk_web_search.setEnabled(not active)
         self.btn_self_diag.setEnabled(not active and self.db is not None)
         # Allow deleting ANY selected dialog (including Архив 0.8.9!) when idle
         self.btn_delete_dialog.setEnabled((not active) and has_dialog)
@@ -2704,11 +3144,32 @@ class CoreChatPage(QWidget):
             tid, q_txt, rep_txt, ans_txt, ver, impl, snap, diag_raw = row
             badge = self._infer_turn_badge(ver, impl, snap, diag_raw)
             is_cog_md = self._is_cognitive_markdown_turn(ver, diag_raw, badge)
-            self._add_message(tid, q_txt, rep_txt, ans_txt, model_badge=badge, rich_markdown=is_cog_md)
+            web_doms = self._extract_turn_web_domains(diag_raw)
+            self._add_message(
+                tid,
+                q_txt,
+                rep_txt,
+                ans_txt,
+                model_badge=badge,
+                rich_markdown=is_cog_md,
+                web_domains=web_doms,
+            )
         self._sync_empty_welcome()
         self.status_label.setText(
             self.runtime_error or ("Ожидается ответ на уточнение" if self.pending else "Готов к вопросу")
         )
+
+    @staticmethod
+    def _extract_turn_web_domains(diag_raw) -> tuple[str, ...]:
+        if not diag_raw:
+            return ()
+        try:
+            doc = json.loads(diag_raw)
+            if isinstance(doc, dict) and isinstance(doc.get("web_domains"), list):
+                return tuple(str(d).strip() for d in doc["web_domains"] if str(d).strip())
+        except Exception:
+            pass
+        return ()
 
     @staticmethod
     def _is_cognitive_markdown_turn(version, diag_raw, badge: str) -> bool:
@@ -2809,6 +3270,7 @@ class CoreChatPage(QWidget):
         model_badge: str = "Доказательный контур",
         user_reply: str | None = None,
         rich_markdown: bool = False,
+        web_domains: tuple[str, ...] | list[str] = (),
     ) -> QWidget:
         container = QWidget(self.messages)
         cl = QVBoxLayout(container)
@@ -2910,17 +3372,37 @@ class CoreChatPage(QWidget):
         k_body.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
         k_body.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
         kl.addWidget(k_body)
+
+        k_sources = QLabel("", core_frame)
+        k_sources.setObjectName("ChatWebSourcesLabel")
+        k_sources.setTextFormat(Qt.PlainText)
+        k_sources.setWordWrap(True)
+        clean_doms = [str(d).strip() for d in (web_domains or ()) if str(d).strip()]
+        if clean_doms:
+            k_sources.setText(f"Источники: {', '.join(clean_doms)}")
+        else:
+            k_sources.hide()
+        kl.addWidget(k_sources)
         cl.addWidget(core_frame)
 
-        def _set_answer(new_txt: str, new_badge: str | None = None) -> None:
+        def _set_answer(new_txt: str, new_badge: str | None = None, new_domains=None) -> None:
             plain = strip_assistant_self_prefix_v2(str(new_txt)) if use_rich else str(new_txt)
             answer_box[0] = plain
             k_body.setText(render_chat_markdown_html_v2(plain) if use_rich else plain)
             if new_badge:
                 k_badge.setText(str(new_badge).replace("Core 0.53", "Доказательный контур"))
+            if new_domains is not None:
+                doms = [str(d).strip() for d in new_domains if str(d).strip()]
+                if doms:
+                    k_sources.setText(f"Источники: {', '.join(doms)}")
+                    k_sources.show()
+                else:
+                    k_sources.clear()
+                    k_sources.hide()
 
         container.btn_copy = btn_copy  # type: ignore[attr-defined]
         container.answer_label = k_body  # type: ignore[attr-defined]
+        container.web_sources_label = k_sources  # type: ignore[attr-defined]
         container.model_badge_label = k_badge  # type: ignore[attr-defined]
         container.set_answer_text = _set_answer  # type: ignore[attr-defined]
         container.raw_answer_box = answer_box  # type: ignore[attr-defined]
@@ -2937,6 +3419,7 @@ class CoreChatPage(QWidget):
         user_reply: str | None = None,
         select: bool = False,
         rich_markdown: bool = False,
+        web_domains: tuple[str, ...] | list[str] = (),
     ) -> QListWidgetItem:
         item = QListWidgetItem("")
         item.setData(Qt.UserRole, data)
@@ -2947,6 +3430,7 @@ class CoreChatPage(QWidget):
             model_badge=model_badge,
             user_reply=user_reply,
             rich_markdown=rich_markdown,
+            web_domains=web_domains,
         )
         self.messages.addItem(item)
         self.messages.setItemWidget(item, bubble)
@@ -2967,6 +3451,7 @@ class CoreChatPage(QWidget):
         *,
         model_badge: str = "Доказательный контур",
         rich_markdown: bool = False,
+        web_domains: tuple[str, ...] | list[str] = (),
     ) -> None:
         self._append_bubble_item(
             ident,
@@ -2977,6 +3462,7 @@ class CoreChatPage(QWidget):
             user_reply=None,
             select=True,
             rich_markdown=rich_markdown,
+            web_domains=web_domains,
         )
 
     def _show_details(self, item, previous=None) -> None:
@@ -3132,8 +3618,98 @@ class CoreChatPage(QWidget):
         except sqlite3.Error as exc:
             self.status_label.setText(f"Ошибка записи самодиагностики: {exc}")
 
+    def _try_handle_chat_memory_command(self, text: str) -> bool:
+        """Handle explicit owner memory commands («запомни…», «что ты помнишь», «забудь…») in chat."""
+        if getattr(self.desktop.host, "policy", "strict_lab") == "strict_lab":
+            return False
+        if QProcess.start is not _ORIG_QPROCESS_START:
+            return False
+        if self.db is None or self._archived():
+            return False
+        from skynet.nlu.cognitive_memory_v2 import format_memory_list_reply_ru, parse_memory_command_v2
+
+        cmd = parse_memory_command_v2(text)
+        if cmd is None:
+            return False
+        dialog_id = self.dialogs.currentData()
+        if not isinstance(dialog_id, int) or dialog_id in self.archive:
+            return False
+
+        store = self._memory_store()
+        if cmd.action == "remember":
+            fact, err = store.add_fact(cmd.payload, source="chat", origin_quote=text)
+            if fact is not None:
+                answer = f"Запомнила: {fact.fact_text}"
+                status_txt = "Факт сохранён в долговременной памяти"
+            else:
+                answer = err or "Не удалось сохранить факт в памяти."
+                status_txt = "Сохранение отклонено фильтром безопасности"
+        elif cmd.action == "list":
+            facts = store.list_facts()
+            answer = format_memory_list_reply_ru(facts, concise_voice=False)
+            status_txt = f"В памяти {len(facts)} фактов"
+        else:
+            if not cmd.payload:
+                answer = "Уточните, какой именно факт нужно забыть, или удалите его в разделе «Память»."
+                status_txt = "Уточните факт для удаления"
+            else:
+                removed = store.forget_matching(cmd.payload)
+                if removed is not None:
+                    self._last_deleted_memory_fact = removed
+                    self.memory_undo_label.setText("Факт удалён.")
+                    self.memory_undo_bar.show()
+                    self._memory_undo_timer.start(10_000)
+                    answer = f"Забыла факт: {removed.fact_text}. Его можно вернуть в разделе «Память»."
+                    status_txt = "Факт удалён из памяти"
+                else:
+                    answer = "Не нашла подходящего факта в долговременной памяти."
+                    status_txt = "Подходящий факт не найден"
+
+        passport = {
+            "mode": "cognitive_v2",
+            "badge_label": "Память Ядра",
+            "interpretation": f"Команда долговременной памяти: {cmd.action}",
+            "canonical": text,
+            "premises": f"Хранилище: runtime-*/cognitive_memory.sqlite3 (R42-изолировано, строго по согласию владельца).",
+            "proof": answer,
+        }
+        try:
+            with self.db:
+                row = self.db.execute(
+                    "INSERT INTO turns(dialog,version,implementation,snapshot,question,"
+                    "reply,state,answer,diagnostic) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (
+                        dialog_id,
+                        "cognitive-v2",
+                        "cognitive_memory_v2",
+                        "Память Ядра",
+                        text,
+                        None,
+                        "memory",
+                        answer,
+                        json.dumps(passport, ensure_ascii=False),
+                    ),
+                )
+            self._add_message(
+                row.lastrowid,
+                text,
+                None,
+                answer,
+                model_badge="Память Ядра",
+                rich_markdown=True,
+            )
+            self.input.clear()
+            self._refresh_dialog_item_label(dialog_id)
+            self.refresh_memory_badge()
+            self.status_label.setText(status_txt)
+        except sqlite3.Error as exc:
+            self.status_label.setText(f"Ошибка записи в диалог: {exc}")
+        self.save_session_state()
+        return True
+
     def _submit_cognitive(self, text: str, *, forced_diag: bool = False) -> None:
         from skynet.nlu.self_diag_v2 import is_self_diagnosis_query_v2
+        from skynet.nlu.web_grounding_v2 import needs_fresh_web_grounding_v2
 
         cog = self._cognitive_client()
         if cog is None or self.db is None:
@@ -3144,12 +3720,23 @@ class CoreChatPage(QWidget):
         revision = self.input.document().revision()
         history = self._collect_dialog_history(dialog_id, limit_turns=10)
         deep_think = bool(self.btn_deep_think.isChecked())
+        web_enabled = bool(self.chk_web_search.isChecked()) and (not forced_diag)
 
         diag_ctx_dict: dict | None = None
         diag_prompt = ""
         if forced_diag or is_self_diagnosis_query_v2(text):
             diag_ctx_dict = self._collect_self_diag_ctx()
             diag_prompt = str(diag_ctx_dict.get("sanitized_prompt_context") or "")
+            web_enabled = False
+
+        # Smart auto-search: only hit read-only HTTPS web grounding when web_search is ON AND question asks for fresh facts
+        use_web = bool(web_enabled and needs_fresh_web_grounding_v2(text))
+
+        mem_prompt = ""
+        try:
+            mem_prompt = self._memory_store().build_memory_prompt_context(text, top_k=10, max_chars=1000)
+        except Exception:
+            mem_prompt = ""
 
         brain_mode = self._chat_brain_mode
         own_seed_id = self._chat_own_seed_id
@@ -3161,17 +3748,22 @@ class CoreChatPage(QWidget):
         self._cog_run_seq += 1
         run_id = self._cog_run_seq
         cancel_ev = threading.Event()
+        init_placeholder = (
+            "Ищу свежую справку в сети…"
+            if use_web
+            else ("Глубокий разбор…" if deep_think else "Генерирую ответ…")
+        )
         item = self._append_bubble_item(
             None,
             text,
-            "Глубокий разбор…" if deep_think else "Генерирую ответ…",
+            init_placeholder,
             header_core="Ядро Скайнет",
             model_badge=expected_badge,
             select=True,
             rich_markdown=True,
         )
         bubble = self.messages.itemWidget(item)
-        self._active_cognitive = {
+        st_obj = {
             "run_id": run_id,
             "profile": self.profile_path,
             "dialog_id": dialog_id,
@@ -3179,6 +3771,8 @@ class CoreChatPage(QWidget):
             "revision": revision,
             "history_len": len(history),
             "deep_think": deep_think,
+            "use_web": use_web,
+            "web_domains": [],
             "diag_ctx": diag_ctx_dict,
             "cancel_event": cancel_ev,
             "item": item,
@@ -3186,17 +3780,40 @@ class CoreChatPage(QWidget):
             "text_acc": "",
             "think_acc": "",
         }
+        self._active_cognitive = st_obj
         self._stream_dirty = False
         self._stream_flush_timer.start()
         self._set_busy(True)
-        self.status_label.setText("Глубокий разбор…" if deep_think else "Ядро генерирует ответ…")
+        self.status_label.setText(init_placeholder)
         if self.input.document().revision() == revision:
             self.input.clear()
 
         shell = getattr(self.desktop, "modern_shell", None)
-        gaming_flag = bool(getattr(shell, "_last_gaming_guard_parked", False)) if shell is not None else None
+        if shell is not None and bool(getattr(shell, "_last_gaming_guard_parked", False)):
+            gaming_flag: bool | None = True
+        elif getattr(self.desktop, "smoke", False):
+            gaming_flag = False
+        else:
+            gaming_flag = None
+        smoke_flag = bool(getattr(self.desktop, "smoke", False))
+        web_fetcher = getattr(self, "_web_fetcher_fn", None)
 
         def _worker() -> None:
+            web_prompt = ""
+            if use_web and not cancel_ev.is_set():
+                try:
+                    from skynet.nlu.web_grounding_v2 import fetch_web_grounding_v2
+
+                    w_res = fetch_web_grounding_v2(
+                        text,
+                        smoke=smoke_flag,
+                        fetcher_fn=web_fetcher,
+                    )
+                    if w_res.ok and w_res.context_text:
+                        web_prompt = w_res.context_text
+                        st_obj["web_domains"] = list(w_res.domains)
+                except Exception:
+                    pass
             try:
                 reply = cog.generate_stream(
                     text,
@@ -3204,6 +3821,8 @@ class CoreChatPage(QWidget):
                     history=history,
                     thinking=deep_think,
                     diag_context=diag_prompt,
+                    memory_context=mem_prompt,
+                    web_context=web_prompt,
                     brain_override=brain_mode,
                     own_seed_id=own_seed_id,
                     gaming_active=gaming_flag,
@@ -3244,8 +3863,10 @@ class CoreChatPage(QWidget):
         item = st.get("item")
         txt = st.get("text_acc") or ""
         if bubble is not None and item is not None and txt:
+            from skynet.nlu.cognitive_core_v2 import normalize_feminine_first_person_ru
+
             try:
-                bubble.set_answer_text(txt)
+                bubble.set_answer_text(normalize_feminine_first_person_ru(txt))
                 self._size_bubble_item(item, bubble)
                 self.messages.scrollToBottom()
             except RuntimeError:
@@ -3296,11 +3917,17 @@ class CoreChatPage(QWidget):
             self._set_busy(False)
             return
 
-        from skynet.nlu.cognitive_core_v2 import strip_assistant_self_prefix_v2
+        from skynet.nlu.cognitive_core_v2 import (
+            normalize_feminine_first_person_ru,
+            strip_assistant_self_prefix_v2,
+        )
 
-        final_text = strip_assistant_self_prefix_v2(
-            str(getattr(reply, "text", "") or st.get("text_acc") or "")
+        final_text = normalize_feminine_first_person_ru(
+            strip_assistant_self_prefix_v2(
+                str(getattr(reply, "text", "") or st.get("text_acc") or "")
+            )
         ).strip()
+        web_domains = list(st.get("web_domains") or [])
         badge = str(getattr(reply, "badge_label", "") or getattr(reply, "model_name", "") or "Qwen3-8B")
         backend = str(getattr(reply, "backend", "") or "")
         model_name = str(getattr(reply, "model_name", "") or badge)
@@ -3321,6 +3948,11 @@ class CoreChatPage(QWidget):
                 + "\n".join(diag_ctx.get("sources") or ["(журналы пусты)"])
                 + f"\n\n{diag_ctx.get('hw_summary', '')}"
             )
+        elif web_domains:
+            premises = (
+                "Локальный контур Cognitive Core v2 + read-only Свежий поиск (Taint-Shield, 0 прав ОС).\n"
+                f"Источники: {', '.join(web_domains)}"
+            )
         else:
             premises = "Локальный контур Cognitive Core v2 (ActionAuthority A2: 0 прямых вызовов Windows)."
         proof_val = (
@@ -3334,6 +3966,7 @@ class CoreChatPage(QWidget):
                     "ttft_ms": ttft_ms,
                     "tok_per_sec": tok_s,
                     "vram_mib": vram_mib,
+                    "web_domains": web_domains,
                 },
                 ensure_ascii=False,
                 indent=2,
@@ -3342,6 +3975,7 @@ class CoreChatPage(QWidget):
         passport = {
             "mode": "cognitive_v2",
             "badge_label": badge,
+            "web_domains": web_domains,
             "interpretation": interp,
             "canonical": canon,
             "premises": premises,
@@ -3350,7 +3984,7 @@ class CoreChatPage(QWidget):
 
         if bubble is not None:
             try:
-                bubble.set_answer_text(final_text, badge)
+                bubble.set_answer_text(final_text, badge, web_domains)
                 self._size_bubble_item(item, bubble)
             except RuntimeError:
                 pass
@@ -3394,6 +4028,9 @@ class CoreChatPage(QWidget):
         if err is not None:
             if err:
                 self.status_label.setText(err)
+            return
+
+        if self._try_handle_chat_memory_command(text):
             return
 
         if not self._should_use_proof_core_qprocess():
@@ -3569,6 +4206,7 @@ class CoreChatPage(QWidget):
         self.stop_worker()
         self.save_session_state()
         self._dismiss_dialog_undo_bar()
+        self._dismiss_memory_undo_bar()
         if self.db is not None:
             try:
                 self.db.close()
@@ -7101,6 +7739,7 @@ class LabUpdatePanel(QFrame):
     check_finished = Signal(int, bool, object, str)
     download_progress = Signal(int, int)
     download_finished = Signal(int, bool, object, str)
+    supervisor_refused = Signal(str)
 
     def __init__(self, desktop, parent=None, *, client_factory=None, auto_confirm: bool = False):
         super().__init__(parent)
@@ -7680,10 +8319,12 @@ class LabUpdatePanel(QFrame):
             if reply is not None:
                 from skynet.voice import trace_log
 
+                reply_txt = str(reply).strip()
                 self._waiting_supervisor = False
                 self._link_timer.stop()
-                self.status_label.setText(f"Отказ супервизора Lab: {reply}")
-                trace_log("[ОБНОВЛЕНИЯ LAB]", f"отказ супервизора Lab: {reply}")
+                self.status_label.setText(f"Отказ супервизора Lab: {reply_txt}")
+                trace_log("[ОБНОВЛЕНИЯ LAB]", f"отказ супервизора Lab: {reply_txt}")
+                self.supervisor_refused.emit(reply_txt)
         self._sync_buttons(info)
 
     def shutdown(self) -> None:

@@ -2390,6 +2390,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             up.check_finished.connect(self._on_voice_update_check_finished)
             up.download_progress.connect(self._on_voice_update_download_progress)
             up.download_finished.connect(self._on_voice_update_download_finished)
+            if hasattr(up, "supervisor_refused"):
+                up.supervisor_refused.connect(self._on_voice_update_supervisor_refused)
+        self._voice_update_was_standby: bool = False
 
         # In production, Stop Recording pill routes through Modern UI without classic send()/quiet().
         for view in (self.compact, self.expanded):
@@ -2579,7 +2582,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         stt_vram = float(stt_tel.get("vram_mib") or 0.0)
         tts_vram = float(tts_tel.get("vram_mib") or 0.0)
         llm_vram = float(llm_tel.get("vram_mib") or 0.0)
-        vram_total = round(stt_vram + tts_vram + llm_vram, 1)
+        gpu_vram_used_mb = float(pc.get("gpu_vram_used_mb") or 0.0)
+        gpu_vram_total_mb = float(pc.get("gpu_vram_total_mb") or 0.0)
+        vram_total_raw = round(stt_vram + tts_vram + llm_vram, 1)
+        vram_total = (
+            round(min(vram_total_raw, gpu_vram_used_mb), 1)
+            if gpu_vram_used_mb > 0.0
+            else vram_total_raw
+        )
+        cog = getattr(self, "cognitive_core", None)
+        if cog is not None and hasattr(cog, "set_gpu_vram_snapshot") and gpu_vram_total_mb > 0.0:
+            cog.set_gpu_vram_snapshot(gpu_vram_used_mb, gpu_vram_total_mb)
         stt_mode = str(stt_tel.get("mode") or "auto_hybrid")
         gaming_parked = bool(getattr(self, "_last_gaming_guard_parked", False))
         if stt_mode == "parakeet_cpu" and tts_tel.get("state") != "warm" and llm_vram <= 0.0:
@@ -2650,8 +2663,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             gpu_name=str(pc.get("gpu_name") or ""),
             gpu_util_percent=float(pc.get("gpu_util_percent") or 0.0),
             gpu_temp_c=pc.get("gpu_temp_c"),
-            gpu_vram_used_mb=float(pc.get("gpu_vram_used_mb") or 0.0),
-            gpu_vram_total_mb=float(pc.get("gpu_vram_total_mb") or 0.0),
+            gpu_vram_used_mb=gpu_vram_used_mb,
+            gpu_vram_total_mb=gpu_vram_total_mb,
             nvml_available=bool(pc.get("nvml_available", False)),
             gpu_telemetry_available=bool(pc.get("gpu_telemetry_available", False)),
             gpu_backend=str(pc.get("gpu_backend") or ""),
@@ -5031,6 +5044,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         self._voice_update_apply_timer.stop()
         was_standby = bool(self.desktop.standby)
+        self._voice_update_was_standby = was_standby
         wrote_state = False
         if was_standby:
             wrote_state = self.desktop.save_restart_state(resume_standby_once=True) is not None
@@ -5050,6 +5064,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             )
             self._apply_all()
             return
+        self._voice_update_was_standby = False
         if wrote_state:
             self.desktop.clear_restart_state()
         if was_standby and not self.desktop.standby and not self.desktop.exiting and not self.desktop.host.closed:
@@ -5060,6 +5075,40 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             or "Не удалось запустить установку обновления."
         )
         self._apply_all()
+
+    def _on_voice_update_supervisor_refused(self, reply_text: str) -> None:
+        """Immediately clear restart banner on Stage, report honest error, speak calmly, and restore standby."""
+        if self._shut_down or self.desktop.exiting:
+            return
+        reason = str(reply_text or "").strip() or "отказ супервизора Lab"
+        self._voice_update_state = ""
+        self.state.waiting_label = ""
+        self.state.waiting_cancellable = False
+        err_msg = f"Не удалось установить обновление: {reason}"
+        self.state.last_result_text = err_msg
+        src = self._voice_update_source or "voice"
+        self.state.add_journal(
+            "Обновление SkynetVS",
+            "Ошибка установки",
+            "warn",
+            err_msg,
+            source=src,
+        )
+        if hasattr(self.desktop, "clear_restart_state"):
+            try:
+                self.desktop.clear_restart_state()
+            except Exception:
+                pass
+        was_standby = bool(getattr(self, "_voice_update_was_standby", False))
+        self._voice_update_was_standby = False
+        if was_standby and not self.desktop.standby and not self.desktop.exiting and not self.desktop.host.closed:
+            self.desktop.toggle_standby()
+        self._speak_update_phrase(
+            "Не удалось установить обновление. Причина показана на экране.",
+            source=src,
+        )
+        self._apply_all()
+        self.poll_voice(force=True)
 
     def start_devtunnel_command(
         self,
@@ -5934,6 +5983,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 if no_s1_skill and len(body_norm) >= 4 and not is_negation and not is_confirm_token:
                     if card_id is not None and card_id != self.state.card_id():
                         return
+                    if self._try_handle_memory_command(stripped_q, source="text"):
+                        self.state.draft_text = ""
+                        self._apply_all()
+                        return
                     llm_mode = str(self.desktop.options.get("llm_mode") or "auto_hybrid").strip().lower()
                     cog = getattr(self, "cognitive_core", None)
                     cog_ready = bool(llm_mode != "off" and cog is not None and cog.is_available())
@@ -6546,6 +6599,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     is_self_diagnosis_query_v2,
                 )
 
+                if len(body_norm) >= 4 and self._try_handle_memory_command(unrec_body, source="voice"):
+                    self._apply_all()
+                    self.poll_voice(force=True)
+                    return
+
                 if len(body_norm) >= 4 and is_self_diagnosis_query_v2(unrec_body):
                     prof_p = None if self.desktop.host.closed else self.desktop.host.profile.path
                     diag_ctx = collect_flight_recorder_context_v2(
@@ -6945,6 +7003,74 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             monitor=mon,
         )
 
+    def _try_handle_memory_command(self, text: str, *, source: str = "voice") -> bool:
+        """Handle explicit owner long-term memory commands («запомни…», «что ты помнишь», «забудь…»)."""
+        if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
+            return False
+        if getattr(self.desktop.host, "policy", "strict_lab") == "strict_lab":
+            return False
+        from skynet import voice as skynet_voice
+        from skynet.nlu.cognitive_memory_v2 import (
+            CognitiveMemoryStoreV2,
+            format_memory_list_reply_ru,
+            parse_memory_command_v2,
+        )
+
+        cmd = parse_memory_command_v2(text)
+        if cmd is None:
+            return False
+        store = CognitiveMemoryStoreV2(self.desktop.host.profile.path)
+        tone = "ok"
+        label = "Память Ядра"
+        if cmd.action == "remember":
+            fact, err = store.add_fact(cmd.payload, source="voice" if source == "voice" else "chat", origin_quote=text)
+            if fact is not None:
+                reply_txt = f"Запомнила: {fact.fact_text}"
+            else:
+                reply_txt = err or "Не удалось сохранить факт в памяти."
+                tone = "warn"
+                label = "Память · отклонено"
+        elif cmd.action == "list":
+            facts = store.list_facts()
+            reply_txt = format_memory_list_reply_ru(facts, concise_voice=(source == "voice"))
+        else:
+            if not cmd.payload:
+                reply_txt = "Уточните, какой именно факт нужно забыть, или удалите его в разделе «Память»."
+                tone = "warn"
+            else:
+                removed = store.forget_matching(cmd.payload)
+                if removed is not None:
+                    reply_txt = f"Забыла факт: {removed.fact_text}."
+                    cp = getattr(self, "chat_page", None)
+                    if cp is not None:
+                        cp._last_deleted_memory_fact = removed
+                else:
+                    reply_txt = "Не нашла подходящего факта в памяти."
+                    tone = "warn"
+
+        self.state.quick_actions = []
+        self.state.voice_suggestion = None
+        self.state.teachable_phrase = None
+        self.state.last_user_text = text
+        self.state.last_result_text = reply_txt
+        self.state.add_journal(text, label, tone, reply_txt, source=source)
+        skynet_voice.trace_log("[ЯДРО v2 · ПАМЯТЬ]", f"{cmd.action} ({source}): «{reply_txt[:140]}»")
+        cp = getattr(self, "chat_page", None)
+        if cp is not None and hasattr(cp, "refresh_memory_badge"):
+            try:
+                cp.refresh_memory_badge()
+                if cp.btn_memory_view.isChecked():
+                    cp.refresh_memory_view()
+            except Exception:
+                pass
+        sp_mode = self.desktop.get_spoken_mode()
+        will_speak = (sp_mode == "always") or (sp_mode == "voice_only" and source == "voice")
+        if will_speak:
+            if self.desktop.is_command_window_open():
+                self.desktop.pause_command_window()
+            self.desktop.speak_reply(reply_txt)
+        return True
+
     def start_cognitive_voice_turn(
         self,
         prompt: str,
@@ -7013,12 +7139,65 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._apply_all()
 
         history_copy = list(self._cognitive_voice_history[-6:])
-        gaming_flag = bool(getattr(self, "_last_gaming_guard_parked", False))
+        if bool(getattr(self, "_last_gaming_guard_parked", False)):
+            gaming_flag: bool | None = True
+        elif self.desktop.smoke:
+            gaming_flag = False
+        else:
+            gaming_flag = None
         tts_sink = self._cognitive_tts_sink
+        mem_prompt = ""
+        web_enabled = True
+        if not self.desktop.host.closed:
+            prof_p = self.desktop.host.profile.path
+            try:
+                from skynet.nlu.cognitive_core_v2 import load_chat_ui_prefs
+
+                web_enabled = bool(load_chat_ui_prefs(prof_p).get("web_search", True))
+            except Exception:
+                web_enabled = True
+            try:
+                from skynet.nlu.cognitive_memory_v2 import CognitiveMemoryStoreV2
+
+                mem_prompt = CognitiveMemoryStoreV2(prof_p).build_memory_prompt_context(
+                    clean_prompt,
+                    top_k=10,
+                    max_chars=1000,
+                )
+            except Exception:
+                mem_prompt = ""
+        use_web_voice = False
+        if web_enabled and not diag_context:
+            try:
+                from skynet.nlu.web_grounding_v2 import needs_fresh_web_grounding_v2
+
+                use_web_voice = bool(needs_fresh_web_grounding_v2(clean_prompt))
+            except Exception:
+                use_web_voice = False
+        smoke_flag = bool(self.desktop.smoke)
+        web_fetcher = getattr(self, "_web_fetcher_fn", None)
 
         def _worker() -> None:
             chunker = VoiceSentenceChunker(min_chars=24, max_chars=220)
             sent_list: list[str] = []
+            web_prompt = ""
+            if use_web_voice and not cancel_ev.is_set():
+                try:
+                    from skynet.nlu.web_grounding_v2 import fetch_web_grounding_v2
+
+                    w_res = fetch_web_grounding_v2(
+                        clean_prompt,
+                        smoke=smoke_flag,
+                        fetcher_fn=web_fetcher,
+                    )
+                    if w_res.ok and w_res.context_text:
+                        web_prompt = w_res.context_text
+                        skynet_voice.trace_log(
+                            "[ЯДРО v2 · СВЕЖИЙ ПОИСК]",
+                            f"получена справка ({w_res.source_provider}, домены={', '.join(w_res.domains[:4])})",
+                        )
+                except Exception:
+                    pass
 
             def _emit_sentence(s: str) -> None:
                 if cancel_ev.is_set() or not s:
@@ -7046,6 +7225,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     history=history_copy,
                     thinking=False,
                     diag_context=diag_context,
+                    memory_context=mem_prompt,
+                    web_context=web_prompt,
                     gaming_active=gaming_flag,
                     on_delta=_on_delta,
                     cancel_event=cancel_ev,
@@ -7135,9 +7316,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if not force and (now_m - self._last_gaming_guard_check) < 2.5:
             return False
         self._last_gaming_guard_check = now_m
-        from skynet.nlu.reply_variants_v2 import detect_gaming_foreground
+        from skynet.nlu.reply_variants_v2 import detect_gaming_foreground, detect_running_game_process_v2
 
-        is_gaming = bool(detect_gaming_foreground())
+        bg_game = detect_running_game_process_v2()
+        is_gaming = bool(detect_gaming_foreground() or bg_game)
         self._last_gaming_guard_parked = is_gaming
         parked_any = False
         speech = getattr(self.desktop, "speech", None)

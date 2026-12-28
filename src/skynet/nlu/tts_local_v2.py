@@ -725,7 +725,13 @@ class ESpeechDaemonClient:
             running = self._proc is not None and self._proc.poll() is None
             if not running or self._is_parked:
                 return 0.0
+            last_v = getattr(self, "_last_vram_mib", None)
+            if isinstance(last_v, (int, float)) and last_v > 0.0:
+                return round(float(last_v), 1)
             stats = self._last_vram_stats if isinstance(self._last_vram_stats, dict) else {}
+            proc_m = stats.get("process_vram_mib")
+            if isinstance(proc_m, (int, float)) and proc_m > 0.0:
+                return round(float(proc_m), 1)
             alloc_b = stats.get("allocated_bytes")
             resv_b = stats.get("reserved_bytes")
             max_b = max(
@@ -818,19 +824,25 @@ class ESpeechDaemonClient:
                                 vram = msg.get("vram")
                                 if isinstance(vram, dict):
                                     self._last_vram_stats = dict(vram)
+                                raw_vm = msg.get("vram_mib")
+                                if isinstance(raw_vm, (int, float)) and raw_vm >= 0.0:
+                                    self._last_vram_mib = round(float(raw_vm), 1)
+                                elif self._is_parked:
+                                    self._last_vram_mib = 0.0
                     if is_current:
                         self._ready_event.set()
                     continue
                 if evt == "auto_parked":
                     with self._lock:
                         self._is_parked = True
+                        self._last_vram_mib = 0.0
                         vram = msg.get("vram")
                         if isinstance(vram, dict):
                             self._last_vram_stats = dict(vram)
                         else:
                             self._last_vram_stats = {"allocated_bytes": 0, "reserved_bytes": 0}
                     continue
-                if evt in ("parked", "woke", "done", "pong", "status"):
+                if evt in ("parked", "woke", "done", "pong", "status", "bg_warmed"):
                     with self._lock:
                         if evt in ("pong", "status"):
                             raw_pid = msg.get("pid")
@@ -841,6 +853,11 @@ class ESpeechDaemonClient:
                         vram = msg.get("vram")
                         if isinstance(vram, dict):
                             self._last_vram_stats = dict(vram)
+                        raw_vm = msg.get("vram_mib")
+                        if evt == "parked" or self._is_parked:
+                            self._last_vram_mib = 0.0
+                        elif isinstance(raw_vm, (int, float)) and raw_vm >= 0.0:
+                            self._last_vram_mib = round(float(raw_vm), 1)
                 elif evt == "chunk":
                     with self._lock:
                         self._is_parked = False
@@ -856,6 +873,7 @@ class ESpeechDaemonClient:
             with self._lock:
                 if self._proc is proc:
                     self._worker_pid = 0
+                    self._last_vram_mib = 0.0
                     is_current = True
             if is_current:
                 self._ready_event.set()

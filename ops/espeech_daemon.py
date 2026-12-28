@@ -78,6 +78,285 @@ def _start_parent_watchdog(parent_pid: int, on_parent_gone) -> None:
     t.start()
 
 
+class _GUID(ctypes.Structure):
+    _fields_ = [
+        ("Data1", ctypes.c_uint32),
+        ("Data2", ctypes.c_uint16),
+        ("Data3", ctypes.c_uint16),
+        ("Data4", ctypes.c_ubyte * 8),
+    ]
+
+
+class _LUID(ctypes.Structure):
+    _fields_ = [
+        ("LowPart", wintypes.DWORD),
+        ("HighPart", wintypes.LONG),
+    ]
+
+
+class _DXGI_ADAPTER_DESC1(ctypes.Structure):
+    _fields_ = [
+        ("Description", ctypes.c_wchar * 128),
+        ("VendorId", ctypes.c_uint),
+        ("DeviceId", ctypes.c_uint),
+        ("SubSysId", ctypes.c_uint),
+        ("Revision", ctypes.c_uint),
+        ("DedicatedVideoMemory", ctypes.c_size_t),
+        ("DedicatedSystemMemory", ctypes.c_size_t),
+        ("SharedSystemMemory", ctypes.c_size_t),
+        ("AdapterLuid", _LUID),
+        ("Flags", ctypes.c_uint),
+    ]
+
+
+class _DXGI_QUERY_VIDEO_MEMORY_INFO(ctypes.Structure):
+    _fields_ = [
+        ("Budget", ctypes.c_uint64),
+        ("CurrentUsage", ctypes.c_uint64),
+        ("AvailableForReservation", ctypes.c_uint64),
+        ("CurrentReservation", ctypes.c_uint64),
+    ]
+
+
+_IID_IDXGIFactory1 = _GUID(
+    0x770AAE78,
+    0xF26F,
+    0x4DBA,
+    (ctypes.c_ubyte * 8)(0xA8, 0x29, 0x25, 0x3C, 0x83, 0xD1, 0xB3, 0x87),
+)
+_IID_IDXGIAdapter3 = _GUID(
+    0x645967A4,
+    0x1392,
+    0x4310,
+    (ctypes.c_ubyte * 8)(0xA7, 0x98, 0x80, 0x53, 0xCE, 0x3E, 0x93, 0xFD),
+)
+
+if os.name == "nt":
+    _COM_QUERY_INTERFACE = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(_GUID), ctypes.POINTER(ctypes.c_void_p)
+    )
+    _COM_RELEASE = ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)
+    _DXGI_ENUM_ADAPTERS1 = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, ctypes.c_uint, ctypes.POINTER(ctypes.c_void_p)
+    )
+    _DXGI_GET_DESC1 = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(_DXGI_ADAPTER_DESC1)
+    )
+    _DXGI_QUERY_VMEM = ctypes.WINFUNCTYPE(
+        ctypes.c_long, ctypes.c_void_p, ctypes.c_uint, ctypes.c_int, ctypes.POINTER(_DXGI_QUERY_VIDEO_MEMORY_INFO)
+    )
+else:
+    _COM_QUERY_INTERFACE = _COM_RELEASE = _DXGI_ENUM_ADAPTERS1 = _DXGI_GET_DESC1 = _DXGI_QUERY_VMEM = None
+
+_MAX_DELTA_VRAM_MIB_ESPEECH = 1500.0
+
+
+def _com_vtable_fn(ptr_val: int, vtable_index: int, proto):
+    vtbl = ctypes.cast(ptr_val, ctypes.POINTER(ctypes.c_void_p)).contents.value
+    if not vtbl:
+        raise OSError("null COM vtable")
+    fn_ptr = ctypes.cast(vtbl, ctypes.POINTER(ctypes.c_void_p))[vtable_index]
+    if not fn_ptr:
+        raise OSError("null COM method")
+    return proto(fn_ptr)
+
+
+def _com_release(ptr_val: int) -> None:
+    if not ptr_val or _COM_RELEASE is None:
+        return
+    try:
+        _com_vtable_fn(ptr_val, 2, _COM_RELEASE)(ptr_val)
+    except Exception:
+        pass
+
+
+def _query_dxgi_own_vram_mib() -> float | None:
+    """Query this process's exact local GPU VRAM (MiB) via DXGI 1.4 IDXGIAdapter3::QueryVideoMemoryInfo."""
+    if os.name != "nt" or _DXGI_QUERY_VMEM is None:
+        return None
+    try:
+        dxgi = ctypes.WinDLL("dxgi")
+        dxgi.CreateDXGIFactory1.argtypes = (ctypes.POINTER(_GUID), ctypes.POINTER(ctypes.c_void_p))
+        dxgi.CreateDXGIFactory1.restype = ctypes.c_long
+    except Exception:
+        return None
+
+    factory_ptr = ctypes.c_void_p(0)
+    try:
+        hr = int(dxgi.CreateDXGIFactory1(ctypes.byref(_IID_IDXGIFactory1), ctypes.byref(factory_ptr)))
+    except Exception:
+        return None
+    if hr < 0 or not factory_ptr.value:
+        return None
+
+    best_key: tuple[int, int, int] = (-1, -1, -1)
+    best_usage_b: int | None = None
+    max_plausible = 256 * 1024 * 1024 * 1024
+    try:
+        enum_fn = _com_vtable_fn(int(factory_ptr.value), 12, _DXGI_ENUM_ADAPTERS1)
+        idx = 0
+        while idx < 32:
+            ad_ptr = ctypes.c_void_p(0)
+            eh = int(enum_fn(int(factory_ptr.value), idx, ctypes.byref(ad_ptr)))
+            if eh < 0 or not ad_ptr.value:
+                break
+            ptr_i = int(ad_ptr.value)
+            ad3_ptr = ctypes.c_void_p(0)
+            try:
+                desc = _DXGI_ADAPTER_DESC1()
+                gd_fn = _com_vtable_fn(ptr_i, 10, _DXGI_GET_DESC1)
+                if int(gd_fn(ptr_i, ctypes.byref(desc))) >= 0:
+                    flags = int(desc.Flags)
+                    vendor_id = int(desc.VendorId)
+                    if (flags & 2) == 0 and vendor_id != 0x1414:
+                        qi_fn = _com_vtable_fn(ptr_i, 0, _COM_QUERY_INTERFACE)
+                        if int(qi_fn(ptr_i, ctypes.byref(_IID_IDXGIAdapter3), ctypes.byref(ad3_ptr))) >= 0 and ad3_ptr.value:
+                            info = _DXGI_QUERY_VIDEO_MEMORY_INFO()
+                            q_fn = _com_vtable_fn(int(ad3_ptr.value), 14, _DXGI_QUERY_VMEM)
+                            if int(q_fn(int(ad3_ptr.value), 0, 0, ctypes.byref(info))) >= 0:
+                                cur_b = int(info.CurrentUsage)
+                                if 0 <= cur_b < max_plausible:
+                                    ded = max(0, int(desc.DedicatedVideoMemory))
+                                    key = (1 if ded >= (1024 ** 3) else 0, 1 if cur_b > 0 else 0, ded)
+                                    if key > best_key:
+                                        best_key = key
+                                        best_usage_b = cur_b
+            except Exception:
+                pass
+            finally:
+                if ad3_ptr.value:
+                    _com_release(int(ad3_ptr.value))
+                _com_release(ptr_i)
+            idx += 1
+    finally:
+        _com_release(int(factory_ptr.value))
+
+    if best_usage_b is None:
+        return None
+    return round(float(best_usage_b) / (1024.0 * 1024.0), 1)
+
+
+def _query_nvml_own_vram_mib() -> float | None:
+    """Query this process's dedicated GPU VRAM via nvml.dll (rejecting WDDM NVML_VALUE_NOT_AVAILABLE)."""
+    if os.name != "nt":
+        return None
+    nvml = None
+    for cand in (
+        "nvml.dll",
+        r"C:\Windows\System32\nvml.dll",
+        r"C:\Program Files\NVIDIA Corporation\NVSMI\nvml.dll",
+    ):
+        try:
+            nvml = ctypes.WinDLL(cand)
+            break
+        except OSError:
+            continue
+    if nvml is None:
+        return None
+
+    class _NvmlProcInfo(ctypes.Structure):
+        _fields_ = [
+            ("pid", ctypes.c_uint),
+            ("usedGpuMemory", ctypes.c_ulonglong),
+            ("gpuInstanceId", ctypes.c_uint),
+            ("computeInstanceId", ctypes.c_uint),
+        ]
+
+    inited = False
+    try:
+        if int(nvml.nvmlInit_v2()) != 0:
+            return None
+        inited = True
+        handle = ctypes.c_void_p()
+        if int(nvml.nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(handle))) != 0:
+            return None
+        my_pid = os.getpid()
+        max_plausible = 256 * 1024 * 1024 * 1024
+        for fn_name in ("nvmlDeviceGetComputeRunningProcesses_v3", "nvmlDeviceGetGraphicsRunningProcesses_v3"):
+            fn = getattr(nvml, fn_name, None)
+            if fn is None:
+                continue
+            count = ctypes.c_uint(64)
+            arr = (_NvmlProcInfo * 64)()
+            rc = int(fn(handle, ctypes.byref(count), arr))
+            if rc == 0:
+                for i in range(min(int(count.value), 64)):
+                    mem_b = int(arr[i].usedGpuMemory)
+                    if int(arr[i].pid) == my_pid and 0 < mem_b < max_plausible:
+                        return round(float(mem_b) / (1024.0 * 1024.0), 1)
+        return None
+    except Exception:
+        return None
+    finally:
+        if inited:
+            try:
+                nvml.nvmlShutdown()
+            except Exception:
+                pass
+
+
+def _query_cuda_free_total_bytes() -> tuple[int, int] | None:
+    if os.name != "nt":
+        return None
+    for dll_name, fn_name in (("nvcuda.dll", "cuMemGetInfo_v2"), ("cudart64_12.dll", "cudaMemGetInfo")):
+        try:
+            lib = ctypes.WinDLL(dll_name)
+            fn = getattr(lib, fn_name)
+            fn.argtypes = (ctypes.POINTER(ctypes.c_size_t), ctypes.POINTER(ctypes.c_size_t))
+            fn.restype = ctypes.c_int
+            free_b = ctypes.c_size_t(0)
+            total_b = ctypes.c_size_t(0)
+            if int(fn(ctypes.byref(free_b), ctypes.byref(total_b))) == 0 and total_b.value > 0:
+                return (int(free_b.value), int(total_b.value))
+        except Exception:
+            continue
+    return None
+
+
+def refresh_vram_mib(
+    engine,
+    *,
+    mem_before: tuple[int, int] | None = None,
+    max_delta_mib: float = _MAX_DELTA_VRAM_MIB_ESPEECH,
+) -> float:
+    """Measure per-process ESpeech GPU VRAM: 1) DXGI -> 2) NVML per-PID -> 3) clamped torch/cudaMemGetInfo delta."""
+    if engine is None or (not bool(getattr(engine, "use_cuda", False))) or bool(getattr(engine, "is_parked", False)):
+        return 0.0
+    dxgi_mib = _query_dxgi_own_vram_mib()
+    if dxgi_mib is not None and dxgi_mib > 16.0:
+        return round(float(dxgi_mib), 1)
+    nvml_mib = _query_nvml_own_vram_mib()
+    if nvml_mib is not None and nvml_mib > 16.0:
+        return round(float(nvml_mib), 1)
+    try:
+        st = engine.vram_stats() if hasattr(engine, "vram_stats") else {}
+        if isinstance(st, dict):
+            resv_m = float(st.get("reserved_mib") or 0.0)
+            alloc_m = float(st.get("allocated_mib") or 0.0)
+            torch_m = max(resv_m, alloc_m)
+            if torch_m > 16.0:
+                return round(min(torch_m, float(max_delta_mib)), 1)
+    except Exception:
+        pass
+    mem_after = _query_cuda_free_total_bytes()
+    if mem_before is not None and mem_after is not None:
+        diff = mem_before[0] - mem_after[0]
+        if diff > 32 * 1024 * 1024:
+            delta_mib = float(diff) / (1024.0 * 1024.0)
+            return round(min(delta_mib, float(max_delta_mib)), 1)
+    return 0.0
+
+
+def _vram_payload(engine, *, mem_before: tuple[int, int] | None = None, parked_override: bool = False) -> tuple[dict, float]:
+    stats = dict(engine.vram_stats()) if (engine is not None and hasattr(engine, "vram_stats")) else {}
+    if parked_override or engine is None or (not bool(getattr(engine, "use_cuda", False))) or bool(getattr(engine, "is_parked", False)):
+        stats["process_vram_mib"] = 0.0
+        return (stats, 0.0)
+    mib = refresh_vram_mib(engine, mem_before=mem_before)
+    stats["process_vram_mib"] = mib
+    return (stats, mib)
+
+
 def _load_manifest(manifest_path: Path | None) -> dict:
     if manifest_path is None:
         default = Path(__file__).resolve().with_name("engine_manifest.json")
@@ -207,6 +486,7 @@ def main() -> int:
     warmup_ms = 0.0
     defer_warmup = bool(args.defer_warmup)
     bg_warmup = bool(args.bg_warmup) and (not defer_warmup) and (not bool(args.start_parked))
+    mem_before = _query_cuda_free_total_bytes() if str(args.device).startswith("cuda") else None
     try:
         manifest = _load_manifest(args.manifest)
         eff_nfe = int(args.nfe_step) if args.nfe_step is not None else int(manifest.get("nfe_step") or 16)
@@ -278,7 +558,10 @@ def main() -> int:
                     _trim_working_set()
                     with state_lock:
                         last_activity[0] = time.monotonic()
-                    _emit(out_lock, {"event": "auto_parked", "parked": True, "vram": stats})
+                    if isinstance(stats, dict):
+                        stats = dict(stats)
+                        stats["process_vram_mib"] = 0.0
+                    _emit(out_lock, {"event": "auto_parked", "parked": True, "vram": stats, "vram_mib": 0.0})
                 except Exception:
                     pass
                 finally:
@@ -309,7 +592,8 @@ def main() -> int:
                         bg_w_ms = 0.0
                 with state_lock:
                     last_activity[0] = time.monotonic()
-                _emit(out_lock, {"event": "bg_warmed", "warmup_ms": bg_w_ms, "vram": engine.vram_stats()})
+                v_dict, v_mib = _vram_payload(engine, mem_before=mem_before)
+                _emit(out_lock, {"event": "bg_warmed", "warmup_ms": bg_w_ms, "vram": v_dict, "vram_mib": v_mib})
                 continue
 
             if cmd == "park":
@@ -318,7 +602,10 @@ def main() -> int:
                     _trim_working_set()
                 with state_lock:
                     last_activity[0] = time.monotonic()
-                _emit(out_lock, {"event": "parked", "id": req_id, "parked": engine.is_parked, "vram": stats})
+                if isinstance(stats, dict):
+                    stats = dict(stats)
+                    stats["process_vram_mib"] = 0.0
+                _emit(out_lock, {"event": "parked", "id": req_id, "parked": engine.is_parked, "vram": stats, "vram_mib": 0.0})
                 continue
 
             if cmd == "wake":
@@ -327,6 +614,7 @@ def main() -> int:
                 with state_lock:
                     cpu_auto_parked[0] = False
                     last_activity[0] = time.monotonic()
+                v_dict, v_mib = _vram_payload(engine, mem_before=mem_before)
                 _emit(
                     out_lock,
                     {
@@ -334,7 +622,8 @@ def main() -> int:
                         "id": req_id,
                         "parked": bool(engine.is_parked),
                         "wake_ms": float(w_stats.get("wake_to_gpu_ms", 0.0)),
-                        "vram": engine.vram_stats(),
+                        "vram": v_dict,
+                        "vram_mib": v_mib,
                     },
                 )
                 continue
@@ -407,6 +696,7 @@ def main() -> int:
                             engine.park_to_ram()
                             _trim_working_set()
                     total_ms = round((time.perf_counter() - t_req) * 1000.0, 2)
+                    v_dict, v_mib = _vram_payload(engine, mem_before=mem_before)
                     _emit(
                         out_lock,
                         {
@@ -416,7 +706,8 @@ def main() -> int:
                             "chunks": sent_chunks,
                             "total_ms": total_ms,
                             "parked": bool(engine.is_parked),
-                            "vram": engine.vram_stats(),
+                            "vram": v_dict,
+                            "vram_mib": v_mib,
                         },
                     )
                 except Exception as exc:
@@ -439,6 +730,7 @@ def main() -> int:
     worker.start()
     parker.start()
 
+    v_dict_ready, v_mib_ready = _vram_payload(engine, mem_before=mem_before)
     _emit(
         out_lock,
         {
@@ -453,7 +745,8 @@ def main() -> int:
             "warmup_ms": warmup_ms,
             "warmup_deferred": defer_warmup,
             "bg_warmup": bg_warmup,
-            "vram": engine.vram_stats(),
+            "vram": v_dict_ready,
+            "vram_mib": v_mib_ready,
         },
     )
     if bg_warmup and not stop_all.is_set():
@@ -477,6 +770,7 @@ def main() -> int:
             req_id = str(req.get("id") or "")
 
             if cmd == "ping":
+                v_dict, v_mib = _vram_payload(engine, mem_before=mem_before)
                 _emit(
                     out_lock,
                     {
@@ -485,12 +779,14 @@ def main() -> int:
                         "device": engine.active_device,
                         "pid": os.getpid(),
                         "parked": bool(engine.is_parked),
-                        "vram": engine.vram_stats(),
+                        "vram": v_dict,
+                        "vram_mib": v_mib,
                     },
                 )
             elif cmd == "status":
                 with state_lock:
                     cur_idle = idle_park_box[0]
+                v_dict, v_mib = _vram_payload(engine, mem_before=mem_before)
                 _emit(
                     out_lock,
                     {
@@ -500,7 +796,8 @@ def main() -> int:
                         "pid": os.getpid(),
                         "parked": bool(engine.is_parked),
                         "idle_park_sec": cur_idle,
-                        "vram": engine.vram_stats(),
+                        "vram": v_dict,
+                        "vram_mib": v_mib,
                     },
                 )
             elif cmd == "set_idle_sec":
@@ -542,7 +839,8 @@ def main() -> int:
                             engine.park_to_ram()
                         except Exception:
                             pass
-                _emit(out_lock, {"event": "bye", "id": req_id, "vram": engine.vram_stats()})
+                v_dict, _v_mib = _vram_payload(engine, parked_override=True)
+                _emit(out_lock, {"event": "bye", "id": req_id, "vram": v_dict, "vram_mib": 0.0})
                 return 0
             else:
                 _emit(out_lock, {"event": "error", "id": req_id, "error": f"unknown_cmd: {cmd}"})

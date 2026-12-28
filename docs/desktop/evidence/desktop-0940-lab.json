@@ -1,0 +1,225 @@
+{
+  "release": "0.9.40",
+  "channel": "lab",
+  "build": "build96-lab-0940-a2",
+  "previous_build": "build96-lab-0940-a1",
+  "base_commit": "1dad804625885dffa8440fbf3fc98e6671174b6b",
+  "stage": "STAGE_A2_AND_STAGE_B_LIVE_PASS_AWAITING_LAB_PUBLISH_APPROVAL",
+  "title": "Этап 4.2 «Честный DXGI VRAM и диета в играх, Живые часы + Свежий поиск, Долговременная память „Что я помню“ и UX ошибок обновления»",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228",
+  "artifacts": {
+    "pin": "b75f5fbd78e4b5b2a7f0f8a8458e0d50c31e64676505b94490f921f7a5e0a9a3",
+    "slot": "slot-96053bd058fe",
+    "previous_slot": "slot-a3f1309f926f",
+    "zip_bytes": 252407855,
+    "zip_files": 696,
+    "zip_gguf_count": 0,
+    "zip_sha256": "fe1b04352c4400a1ca6004244aebea1be2f88b73a4ab1dc48e890f9ace9acb3a",
+    "zip_receipt_tree": "a39e598947176a898a1c58085c844092bfc99f65",
+    "exe_bytes": 6847518,
+    "exe_sha256": "a28f97000840555f6db1274b623a4f1131f67d6c2e1dae5344f13ecb8f9164d9",
+    "setup_exe_built": false,
+    "contents_json": "contents-349b53e6e602.json",
+    "probe_json": "desk-probe-137f41de6b.json",
+    "cycle_json": "desk-cycle-cbeddc23d543dbc322a54edb.json",
+    "pyz_contains_cognitive_memory_v2": true,
+    "pyz_contains_web_grounding_v2": true,
+    "pyz_excludes_ui_lab_and_verification": true,
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "disk_d_free_bytes": 210682048512
+  },
+  "blocks": {
+    "block1_dxgi_vram_kv_diet_and_game_guard": {
+      "dxgi_per_process_daemons_synced": [
+        "cognitive_daemon.py",
+        "stt_daemon.py",
+        "espeech_daemon.py"
+      ],
+      "delta_fallback_caps_mib": {
+        "cognitive_8b": 5600.0,
+        "whisper_gpu": 2100.0,
+        "espeech_tts": 1500.0
+      },
+      "ui_hard_clamp_ai_le_gpu_vram": true,
+      "cuda_8b_default_n_ctx": 4096,
+      "cuda_8b_kv_cache_quant": "q8_0",
+      "cuda_8b_live_dxgi_vram_mib": 5298.0,
+      "cuda_8b_live_tok_per_sec": 118.8,
+      "cuda_8b_live_cancel_ms": 13.7,
+      "cuda_8b_parked_vram_mib": 0.0,
+      "background_game_detector": "detect_running_game_process_v2 (EnumWindows + OpenProcess(0x1000) + QueryFullProcessImageNameW, EVE exefile.exe + AppAtlas games, 61 non-game exclusions + launchers)",
+      "tight_vram_cold_start_threshold_mib": 6200.0
+    },
+    "block2_live_clock_cutoff_and_web_grounding": {
+      "live_clock_in_system_prompt": true,
+      "honest_2025_offline_cutoff_rule": true,
+      "module": "src/skynet/nlu/web_grounding_v2.py",
+      "frozen_search_and_services_zero_diff": true,
+      "tls_min_1_2_timeout_4_5s_cap_256kb_https_redirects_only": true,
+      "taint_shield_max_chars": 2000,
+      "smoke_offscreen_live_net_disabled": true,
+      "stage_a2_providers_and_ranking": {
+        "max_snippets": 6,
+        "relevance_order_preserved": "parse_google_news_rss_v2 keeps Google News RSS relevance order (no global sort by date across 100 items); filters archive items > 2 years old when fresh 2025+ items exist",
+        "latin_brand_ru_en_pairing": "has_latin_brand=True takes top-3 RU (hl=ru&gl=RU&ceid=RU:ru) AND always pairs with top-3 EN primary-source RSS (hl=en-US&gl=US&ceid=US:en)",
+        "xxe_dtd_guard": "strict pre-parse rejection of <!DOCTYPE and <!ENTITY",
+        "secondary": "MediaWiki full-text search (action=query&list=search&srsearch=...) + REST page summary",
+        "prompt_fresh_priority_override": "build_cognitive_system_prompt keeps explicit 2025 offline-cutoff warning even when web_context is non-empty, forbidding 2023-2024 releases (e.g. GPT-4) from being called latest",
+        "keyword_extractors": [
+          "extract_search_keywords_v2",
+          "extract_wiki_keywords_v2"
+        ],
+        "compat": "DDG HTML & legacy opensearch test stubs preserved for fetcher_fn unit tests"
+      },
+      "stage_a1_smart_auto_search": {
+        "web_search_default": true,
+        "chat_wiring": "CoreChatPage._submit_cognitive fetches web grounding only when chk_web_search=True AND needs_fresh_web_grounding_v2(text)=True (0 net calls for local questions or when disabled)",
+        "voice_wiring": "ProductionDesktopShell.start_cognitive_voice_turn reads load_chat_ui_prefs()['web_search'] (default True) and fetches web grounding only when needs_fresh_web_grounding_v2(prompt)=True"
+      },
+      "live_e2e_web_to_qwen3_8b_proof": {
+        "ok": true,
+        "query": "привет, какая сейчас последняя модель вышедшая от OpenAI",
+        "keywords": "последняя модель OpenAI",
+        "wiki_keywords": "OpenAI модель",
+        "provider": "google_news_ru+google_news_en",
+        "domains": [
+          "habr.com",
+          "meduza.io",
+          "orcarouter.ai",
+          "openai.com",
+          "cnbc.com"
+        ],
+        "snippet_count": 6,
+        "context_chars": 643,
+        "llm_backend": "cuda_8b",
+        "llm_vram_mib": 5298.0,
+        "llm_tok_per_sec": 118.8,
+        "llm_parked_vram_mib": 0.0,
+        "llm_mentions_stale_gpt4_as_latest": false,
+        "llm_grounded_dec_2026_model": "GPT-6.3 Astra (11 декабря 2026 года)"
+      },
+      "ui_toggle": "CoreChatPage.chk_web_search (runtime-*/chat_ui_prefs.json web_search default True + smart auto-search + bubble source footer)"
+    },
+    "block3_semantic_memory_sqlite_and_ui": {
+      "module": "src/skynet/nlu/cognitive_memory_v2.py",
+      "storage": "runtime-<profile>/cognitive_memory.sqlite3 (R42 clean, 0 files/subdirs in foundation-*)",
+      "max_active_facts": 256,
+      "dlp_secret_filter_verified": true,
+      "explicit_owner_consent_commands": ["remember", "list", "forget"],
+      "prompt_injection_limits": {"top_k": 10, "max_chars": 1000},
+      "ui_screen": "CoreChatPage.btn_memory_view («Память · N») -> «Что я помню» (0 additions to SectionNavBar / SectionsPopover 2x3, inline edit, delete + 10s Undo, 0 modals)",
+      "min_height_552_px": {"dialog": 318, "memory": 380}
+    },
+    "block4_update_refusal_ux_and_feminine_morph": {
+      "signal": "LabUpdatePanel.supervisor_refused(str)",
+      "handler": "ProductionDesktopShell._on_voice_update_supervisor_refused (clears waiting_label, shows reason, warn journal, clear_restart_state, calm TTS, restores standby)",
+      "feminine_normalizer": "normalize_feminine_first_person_ru (prose normalized, fenced & inline code preserved verbatim)"
+    }
+  },
+  "stage_a_gates": {
+    "ops_context_validate": "PASS (8 domains, 14 frozen paths, 0 issues)",
+    "ops_context_changed_strict_frozen": "PASS (0 violations)",
+    "desktop0940_live_web_smoke": "PASS (ok=True, google_news_ru+google_news_en, 6 snippets, habr.com/meduza.io/orcarouter.ai/openai.com/cnbc.com)",
+    "live_e2e_web_to_qwen3_8b": "PASS (GPT-6.3 Astra Dec 2026, 0 stale GPT-4 claims, 118.8 tok/s, 5298.0 -> 0.0 MiB)",
+    "desktop0940_checks": "PASS (4/4 groups + RSS relevance order + 3 RU + 3 EN = 6 + strengthened fresh-override prompt + Q8_0 5298.0 MiB + 4 renders 125% DPI visually verified)",
+    "desktop0939_checks": "PASS (3/3 groups, 99.2 tok/s, 5298.0 MiB, 125% DPI 0-clip, hover delta 40)",
+    "desktop0938_checks": "PASS (4/4 groups, SkynetVS 0.9.40, F05)",
+    "desktop0937_checks": "PASS (5/5 groups, NavBar span 0 px on 100/125% DPI)",
+    "desktop0936_checks": "PASS (7/7 groups, 0 B frozen diff)",
+    "desktop0923_checks": "PASS (7/7 groups, park_to_ram 0/0 VRAM)",
+    "desktop094_checks": "PASS (5/5 groups, 0 clipping 100/125% DPI)",
+    "desktop091b_checks": "PASS (6/6 groups, 0 modals)",
+    "desktop321_checks": "PASS (4/4)",
+    "modern_release_checks": "PASS (5/5)",
+    "r36_unit_checks": "PASS (0.9.40 + synthetic 0.9.41/0.9.42 delta + Slots)",
+    "context_v2_checks": "PASS (123.9 ms changed / 54.6 ms validate)",
+    "sv_evidence": "PASS",
+    "sv_models": "PASS (9/9 local manifests)",
+    "sv_test": "PASS (161980 cases, p95 8.1105 ms)",
+    "sv_build_verify_contents_probe_cycle": "PASS (build96-lab-0940-a2, slot-96053bd058fe, prev slot-a3f1309f926f)",
+    "desktop096_checks_exe": "PASS (4/4 groups, launch1 3406 ms, launch2 2015 ms, rc 0/0, 0 leftovers)"
+  },
+  "ui_renders_125dpi": [
+    "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\ui_renders_125dpi\\01_chat_web_search_and_sources_1180x660.png",
+    "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\ui_renders_125dpi\\02_memory_screen_cards_and_undo_1180x660.png",
+    "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\ui_renders_125dpi\\03_memory_screen_compact_680x540.png",
+    "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\ui_renders_125dpi\\04_stage_after_supervisor_refused_1180x660.png"
+  ],
+  "live_win11": {
+    "status": "PASS",
+    "report_path": "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\live_evidence\\live-acceptance-0940.json",
+    "duration_s": 57.46,
+    "dpi_ratio": 1.25,
+    "orb_backend": "opengl",
+    "clipboard_unchanged": {
+      "len": 5355,
+      "sha16": "0107470ee0eba5cd"
+    },
+    "volume_unchanged": [1.0, false],
+    "leaked_processes": 0,
+    "zip_unchanged_sha256": "fe1b04352c4400a1ca6004244aebea1be2f88b73a4ab1dc48e890f9ace9acb3a",
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\slot-96053bd058fe\\SkynetVS.exe",
+      "pid": 33508,
+      "hwnd": 921642,
+      "window_title": "SkynetVS 0.9.40",
+      "ready_ms": 2347.6,
+      "has_icon": true,
+      "dwm_title_rgb": [11, 19, 30],
+      "phys_size": [1477, 864],
+      "exit_code": 0,
+      "r42_subdirs": 0,
+      "screenshot": "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\live_evidence\\live_0940_exe_stage_titlebar.png"
+    },
+    "live_ui": {
+      "hwnd": 921268,
+      "running_game_detected": "league of legends.exe",
+      "active_backend": "cpu_1_7b",
+      "core_engine_pid": 6320,
+      "core_engine_image": "SkynetVSEngine.exe",
+      "dxgi_llm_vram_mib": 0.0,
+      "hud_gpu_vram_used_mb": 4732.8,
+      "hud_ai_vram_total_mb": 0.0,
+      "hud_ai_le_gpu_invariant": true,
+      "fresh_web_provider": "google_news_ru+google_news_en",
+      "fresh_web_domains": ["habr.com", "meduza.io", "orcarouter.ai", "openai.com", "cnbc.com"],
+      "fresh_web_sources_footer": "Источники: habr.com, meduza.io, orcarouter.ai, openai.com, cnbc.com",
+      "fresh_web_rich_text": true,
+      "fresh_web_mentions_stale_gpt4_latest": false,
+      "fresh_web_grounded_model": "GPT-Live-1.2 (2026-12-18)",
+      "local_question_web_calls": 0,
+      "memory_facts_restored": 3,
+      "memory_r42_subdirs": 0,
+      "stage_update_refused_waiting_label": "",
+      "stage_update_refused_badge": "Ошибка установки",
+      "screenshots": [
+        "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\live_evidence\\live_0940_chat_fresh_web_2026.png",
+        "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\live_evidence\\live_0940_memory_screen_undo.png",
+        "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\live_evidence\\live_0940_stage_update_refused.png"
+      ]
+    },
+    "live_voice": {
+      "today_local_date": "2026-12-29",
+      "reply_text": "29 декабря 2026 года (вторник), система готова к работе.",
+      "feminine_1st_person_verified": true,
+      "real_date_verified": true,
+      "tts_engine_pid": 28732,
+      "tts_engine_image": "SkynetVSEngine.exe",
+      "tts_dxgi_vram_before_park_mib": 2184.0,
+      "espeech_daemon_sha256": "94de30b2ab4f7906523fa3f284ce1faaa80278b33b7d97b45aaf7bce1bce3a16",
+      "espeech_base_speed": 1.08,
+      "sapi_fallback_count": 0,
+      "wav_path": "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\live_evidence\\live_0940_cognitive_voice.wav",
+      "wav_bytes": 321132,
+      "wav_sha256": "4072711f1167e8085cc35403c4b13d0053e90701fd08b25233021caa0d102670",
+      "wav_sample_rate": 24000,
+      "wav_duration_s": 6.69,
+      "wav_peak_int16": 25126,
+      "llm_parked_vram_mib": 0.0,
+      "tts_parked_vram_mib": 0.0
+    }
+  }
+}

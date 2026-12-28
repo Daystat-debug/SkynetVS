@@ -1432,6 +1432,9 @@ class SttDaemonProcess:
                 return 0.0
             if self._proc is None or self._proc.poll() is not None:
                 return 0.0
+            last_v = getattr(self, "_last_vram_mib", None)
+            if isinstance(last_v, (int, float)) and last_v > 0.0:
+                return round(float(last_v), 1)
             raw = self._ready_info.get("vram_mib")
             if isinstance(raw, (int, float)) and raw >= 0.0:
                 return round(float(raw), 1)
@@ -1499,14 +1502,24 @@ class SttDaemonProcess:
                 req_id = str(msg.get("id") or "")
                 if evt in ("ready", "fatal"):
                     self._ready_info = msg
-                    if evt == "ready" and msg.get("pid"):
-                        try:
-                            with self._lock:
-                                self._worker_pid = int(msg["pid"])
-                        except (TypeError, ValueError):
-                            pass
+                    if evt == "ready":
+                        with self._lock:
+                            if msg.get("pid"):
+                                try:
+                                    self._worker_pid = int(msg["pid"])
+                                except (TypeError, ValueError):
+                                    pass
+                            v = msg.get("vram_mib")
+                            if isinstance(v, (int, float)) and v >= 0.0:
+                                self._last_vram_mib = round(float(v), 1)
                     self._ready_event.set()
                     continue
+                if evt in ("result", "pong", "status") and isinstance(msg.get("vram_mib"), (int, float)):
+                    with self._lock:
+                        self._last_vram_mib = round(max(0.0, float(msg["vram_mib"])), 1)
+                elif evt == "parked":
+                    with self._lock:
+                        self._last_vram_mib = 0.0
                 if req_id:
                     with self._waiters_lock:
                         q = self._waiters.get(req_id)
@@ -1516,6 +1529,9 @@ class SttDaemonProcess:
             pass
         finally:
             self._ready_event.set()
+            with self._lock:
+                if self._proc is proc:
+                    self._last_vram_mib = 0.0
             with self._waiters_lock:
                 for q in self._waiters.values():
                     q.put({"event": "eof"})

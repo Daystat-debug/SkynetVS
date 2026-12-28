@@ -3300,6 +3300,8 @@ class ExpandedWindow(QWidget):
         gpu_temp_c = getattr(tel, "gpu_temp_c", None)
         gpu_vram_used_mb = max(0.0, float(getattr(tel, "gpu_vram_used_mb", 0.0) or 0.0))
         gpu_vram_total_mb = max(0.0, float(getattr(tel, "gpu_vram_total_mb", 0.0) or 0.0))
+        if gpu_vram_used_mb > 0.0:
+            vram = min(vram, gpu_vram_used_mb)
         on_battery = bool(getattr(tel, "on_battery", False))
         battery_percent = getattr(tel, "battery_percent", None)
         eco_battery_active = bool(getattr(tel, "eco_battery_active", False))
