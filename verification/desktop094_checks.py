@@ -62,7 +62,7 @@ if str(ROOT / "src") not in sys.path:
 
 
 def _bootstrap_stand_deps(argv: list[str]) -> None:
-    """Insert `<stand>/deps` onto sys.path before importing PySide6/third-party deps."""
+    """Insert `<stand>/deps` and lab site-packages onto sys.path before importing PySide6/third-party deps."""
     candidates: list[Path] = []
     for i, arg in enumerate(argv[1:], start=1):
         if arg == "--stand" and i + 1 < len(argv):
@@ -71,14 +71,19 @@ def _bootstrap_stand_deps(argv: list[str]) -> None:
             candidates.append(Path(arg.split("=", 1)[1]))
         elif not arg.startswith("-") and i == 1:
             candidates.append(Path(arg))
-    candidates.append(Path("D:/SkynetVS-Lab/B16-afe96736"))
-    for cand in candidates:
-        deps = cand / "deps"
-        if deps.is_dir():
-            s = str(deps)
-            if s not in sys.path:
-                sys.path.insert(0, s)
-            break
+    extra_dirs: list[Path] = [cand / "deps" for cand in candidates]
+    extra_dirs.extend([
+        Path("D:/SkynetVS-Lab/B16-afe96736/deps"),
+        Path("D:/SkynetVS-Lab/desktop-089/env/Lib/site-packages"),
+    ])
+    for dep_dir in extra_dirs:
+        try:
+            if dep_dir.is_dir():
+                s = str(dep_dir)
+                if s not in sys.path:
+                    sys.path.insert(0, s)
+        except OSError:
+            pass
 
 
 _bootstrap_stand_deps(sys.argv)
@@ -524,8 +529,15 @@ def check_group2_core_stage_and_single_orb(
         assert shell.orb.width() == 270 and shell.orb.height() == 270
         assert _count_orbs() == 1
 
-        # Verify btn_sections remembers last secondary page ("settings")
+        # Verify btn_settings opens settings and btn_sections opens SectionsPopover (6 working tiles, zero settings duplicate)
         _click(app, exp.btn_sections)
+        assert exp.current_page == "commands"
+        assert exp.sections_popover is not None and exp.sections_popover.isVisible()
+        assert "settings" not in exp.sections_popover.tiles and len(exp.sections_popover.tiles) == 6
+        _click(app, exp.sections_popover.tiles["reminders"])
+        assert exp.current_page == "reminders"
+        assert shell.orb.parent() is exp.header_orb_slot and shell.orb.width() == 44
+        _click(app, exp.btn_settings)
         assert exp.current_page == "settings"
         assert shell.orb.parent() is exp.header_orb_slot and shell.orb.width() == 44
         _click(app, exp.btn_back_to_stage)

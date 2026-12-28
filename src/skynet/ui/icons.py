@@ -33,6 +33,13 @@ SUPPORTED_ICONS: frozenset[str] = frozenset(
         "chevron_down",
         "chevron_right",
         "help",
+        "chat",
+        "spark",
+        "video",
+        "globe",
+        "activity",
+        "minus",
+        "plus",
     }
 )
 
@@ -274,6 +281,95 @@ def _draw_icon_vector(p: QPainter, kind: str, col: QColor) -> None:
         p.setPen(Qt.NoPen)
         p.setBrush(col)
         p.drawEllipse(QPointF(12.0, 16.6), 1.25, 1.25)
+    elif kind == "chat":
+        p.setPen(_pen(col, 1.75))
+        fill = QColor(col)
+        fill.setAlpha(26)
+        p.setBrush(fill)
+        path = QPainterPath()
+        path.moveTo(7.0, 4.4)
+        path.lineTo(17.0, 4.4)
+        path.quadTo(20.4, 4.4, 20.4, 7.8)
+        path.lineTo(20.4, 13.4)
+        path.quadTo(20.4, 16.8, 17.0, 16.8)
+        path.lineTo(9.4, 16.8)
+        path.lineTo(4.6, 20.2)
+        path.lineTo(5.6, 16.5)
+        path.quadTo(3.6, 15.6, 3.6, 13.4)
+        path.lineTo(3.6, 7.8)
+        path.quadTo(3.6, 4.4, 7.0, 4.4)
+        path.closeSubpath()
+        p.drawPath(path)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(_pen(col, 1.65))
+        p.drawLine(QPointF(7.8, 9.2), QPointF(16.2, 9.2))
+        p.drawLine(QPointF(7.8, 12.6), QPointF(13.4, 12.6))
+    elif kind == "spark":
+        p.setPen(_pen(col, 1.65))
+        fill = QColor(col)
+        fill.setAlpha(34)
+        p.setBrush(fill)
+        star = QPainterPath()
+        star.moveTo(10.8, 3.6)
+        star.cubicTo(11.3, 9.0, 13.4, 11.1, 18.8, 11.8)
+        star.cubicTo(13.4, 12.5, 11.3, 14.6, 10.8, 20.0)
+        star.cubicTo(10.3, 14.6, 8.2, 12.5, 2.8, 11.8)
+        star.cubicTo(8.2, 11.1, 10.3, 9.0, 10.8, 3.6)
+        star.closeSubpath()
+        p.drawPath(star)
+        p.setPen(_pen(col, 1.55))
+        p.setBrush(Qt.NoBrush)
+        p.drawLine(QPointF(18.4, 3.8), QPointF(18.4, 7.6))
+        p.drawLine(QPointF(16.5, 5.7), QPointF(20.3, 5.7))
+    elif kind == "video":
+        p.setPen(_pen(col, 1.75))
+        fill = QColor(col)
+        fill.setAlpha(28)
+        p.setBrush(fill)
+        p.drawRoundedRect(QRectF(3.2, 6.4, 12.4, 11.2), 2.5, 2.5)
+        lens = QPolygonF(
+            [
+                QPointF(15.6, 10.1),
+                QPointF(20.6, 7.4),
+                QPointF(20.6, 16.6),
+                QPointF(15.6, 13.9),
+            ]
+        )
+        p.drawPolygon(lens)
+    elif kind == "globe":
+        p.setPen(_pen(col, 1.7))
+        fill = QColor(col)
+        fill.setAlpha(22)
+        p.setBrush(fill)
+        p.drawEllipse(QPointF(12.0, 12.0), 8.4, 8.4)
+        p.setBrush(Qt.NoBrush)
+        p.setPen(_pen(col, 1.45))
+        p.drawEllipse(QPointF(12.0, 12.0), 3.9, 8.4)
+        p.drawLine(QPointF(3.8, 12.0), QPointF(20.2, 12.0))
+        p.drawArc(QRectF(4.6, 5.6, 14.8, 5.2), 200 * 16, 140 * 16)
+        p.drawArc(QRectF(4.6, 13.2, 14.8, 5.2), 20 * 16, 140 * 16)
+    elif kind == "activity":
+        p.setPen(_pen(col, 1.85))
+        p.setBrush(Qt.NoBrush)
+        wave = QPolygonF(
+            [
+                QPointF(3.0, 12.4),
+                QPointF(6.8, 12.4),
+                QPointF(9.5, 5.2),
+                QPointF(13.5, 18.8),
+                QPointF(16.4, 10.8),
+                QPointF(18.0, 12.4),
+                QPointF(21.0, 12.4),
+            ]
+        )
+        p.drawPolyline(wave)
+    elif kind == "minus":
+        p.setPen(_pen(col, 2.0))
+        p.drawLine(QPointF(6.0, 12.0), QPointF(18.0, 12.0))
+    elif kind == "plus":
+        p.setPen(_pen(col, 2.0))
+        p.drawLine(QPointF(6.0, 12.0), QPointF(18.0, 12.0))
+        p.drawLine(QPointF(12.0, 6.0), QPointF(12.0, 18.0))
     else:
         raise ValueError(f"Unsupported icon kind: {kind!r}")
 

@@ -328,7 +328,10 @@ def test_group_1_clean_settings_and_pages_geometry(stand: Path) -> dict:
                 _pump(app, 4)
                 sp2 = shell2.settings_page
                 assert sp2.import_wizard.current_plan is not None
-                assert sp2._c4_card.isVisible() is True, "c4_card must show when unimported 0.8.9 exists"
+                assert sp2._c4_card.isVisible() is False, "Desktop 0.9.37+: c4_card stays hidden by default in Zero-Vosk even with 0.8.9 plan"
+                sp2._expand_import_wizard()
+                _pump(app, 2)
+                assert sp2._c4_card.isVisible() is True
                 assert sp2.import_wizard.isVisible() is True
 
                 # After marking imported_089=True & resyncing -> c4_card hides cleanly in Zero-Vosk!
@@ -1167,8 +1170,8 @@ def test_group_5_yandex_music_and_invariants() -> dict:
     assert ch2.executable_steps[1].skill == "VOLUME_DOWN"
 
     # 5B. Release 0.9.30+ Hard Invariants
-    assert lab_release.VERSION in ("0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36"), f"Expected VERSION in ('0.9.30'..'0.9.36'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36")), f"Expected 0.9.30..0.9.36 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37"), f"Expected VERSION in ('0.9.30'..'0.9.37'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37")), f"Expected 0.9.30..0.9.37 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14],

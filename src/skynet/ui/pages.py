@@ -36,6 +36,7 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QColor, QImage, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor
 from PySide6.QtWidgets import (
+    QAbstractSpinBox,
     QApplication,
     QButtonGroup,
     QCheckBox,
@@ -420,14 +421,54 @@ class _WheelSafeSlider(QSlider):
 
 
 class _WheelSafeSpinBox(QSpinBox):
-    """QSpinBox ignoring wheel events so parent QScrollArea scrolls cleanly."""
+    """QSpinBox ignoring wheel events, styled as a clean centered capsule with zero native arrow buttons."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFocusPolicy(Qt.StrongFocus)
+        self.setButtonSymbols(QAbstractSpinBox.NoButtons)
+        self.setAlignment(Qt.AlignCenter)
 
     def wheelEvent(self, event) -> None:
         event.ignore()
+
+
+def _build_spin_stepper(
+    spin: _WheelSafeSpinBox,
+    parent: QWidget,
+) -> tuple[QWidget, QPushButton, QPushButton]:
+    """Wrap a buttonless _WheelSafeSpinBox with crisp 26x26 vector minus/plus stepper buttons."""
+    wrap = QWidget(parent)
+    lay = QHBoxLayout(wrap)
+    lay.setContentsMargins(0, 0, 0, 0)
+    lay.setSpacing(4)
+    btn_minus = QPushButton("", wrap)
+    btn_minus.setObjectName("StepperBtn")
+    btn_minus.setFixedSize(26, 26)
+    btn_minus.setIconSize(QSize(13, 13))
+    btn_minus.setIcon(make_icon("minus", 13, "#cdeee8"))
+    btn_minus.setCursor(Qt.PointingHandCursor)
+    btn_minus.setAutoRepeat(True)
+    btn_minus.setAccessibleName("Уменьшить значение")
+    btn_minus.setToolTip("Уменьшить")
+    btn_minus.clicked.connect(spin.stepDown)
+
+    btn_plus = QPushButton("", wrap)
+    btn_plus.setObjectName("StepperBtn")
+    btn_plus.setFixedSize(26, 26)
+    btn_plus.setIconSize(QSize(13, 13))
+    btn_plus.setIcon(make_icon("plus", 13, "#cdeee8"))
+    btn_plus.setCursor(Qt.PointingHandCursor)
+    btn_plus.setAutoRepeat(True)
+    btn_plus.setAccessibleName("Увеличить значение")
+    btn_plus.setToolTip("Увеличить")
+    btn_plus.clicked.connect(spin.stepUp)
+
+    spin.setParent(wrap)
+    lay.addWidget(btn_minus)
+    lay.addWidget(spin)
+    lay.addWidget(btn_plus)
+    return wrap, btn_minus, btn_plus
 
 
 class _CompactFlowLayout(QLayout):
@@ -1278,16 +1319,21 @@ class CoreChatPage(QWidget):
         self._initialized = False
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 12, 16, 12)
-        root.setSpacing(8)
+        root.setContentsMargins(16, 8, 16, 8)
+        root.setSpacing(6)
 
         top = QHBoxLayout()
-        title = QLabel("Спросить Core · 0.53", self)
+        top.setSpacing(8)
+        title = QLabel("Диалог с Ядром", self)
         title.setObjectName("PageTitle")
+        self.contour_badge = QLabel("Доказательный контур", self)
+        self.contour_badge.setObjectName("ChatContourBadge")
         self.dialogs = _WheelSafeComboBox(self)
         self.dialogs.setMinimumWidth(200)
         self.btn_new = QPushButton("Новый диалог", self)
-        top.addWidget(title, 1)
+        top.addWidget(title)
+        top.addWidget(self.contour_badge)
+        top.addStretch(1)
         top.addWidget(self.dialogs)
         top.addWidget(self.btn_new)
         root.addLayout(top)
@@ -1299,7 +1345,7 @@ class CoreChatPage(QWidget):
         root.addWidget(self.archive_warn)
 
         subtitle = QLabel(
-            "Собственное доказательное ядро (30516bb). Ответы чата не исполняются как команды Windows.",
+            "Собственное доказательное ядро Скайнет. Ответы чата носят справочный характер и не исполняются как команды Windows.",
             self,
         )
         subtitle.setObjectName("MutedNote")
@@ -1309,7 +1355,7 @@ class CoreChatPage(QWidget):
         self.messages = QListWidget(self)
         self.messages.setWordWrap(True)
         self.messages.setSpacing(6)
-        self.messages.setMinimumHeight(78)
+        self.messages.setMinimumHeight(76)
         self.messages.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.messages.setStyleSheet(
             "QListWidget { background-color: #080e15; border: 1px solid rgba(136, 196, 188, 36); "
@@ -1347,7 +1393,7 @@ class CoreChatPage(QWidget):
             self.chat_example_buttons.append(chip)
         ewl.addLayout(ew_chips)
         root.addWidget(self.empty_welcome_card)
-        root.addWidget(self.messages, 3)
+        root.addWidget(self.messages, 4)
 
         self.toggle_details = QPushButton("Доказательство и сертификат", self)
         self.toggle_details.setIconSize(QSize(13, 13))
@@ -1356,8 +1402,8 @@ class CoreChatPage(QWidget):
         root.addWidget(self.toggle_details, 0, Qt.AlignLeft)
 
         self.tabs = QTabWidget(self)
-        self.tabs.setMinimumHeight(105)
-        self.tabs.setMaximumHeight(175)
+        self.tabs.setMinimumHeight(84)
+        self.tabs.setMaximumHeight(155)
         self.pages: list[QPlainTextEdit] = []
         for tab_title in ("Интерпретация", "Канонический вопрос", "Предпосылки", "Доказательство"):
             view = QPlainTextEdit(self.tabs)
@@ -1389,9 +1435,10 @@ class CoreChatPage(QWidget):
         root.addWidget(self.unsent_bar)
 
         self.input = QPlainTextEdit(self)
-        self.input.setPlaceholderText("Введите вопрос для Core (Ctrl+Enter — отправить)…")
-        self.input.setMinimumHeight(56)
-        self.input.setMaximumHeight(88)
+        self.input.setObjectName("ChatInputEdit")
+        self.input.setPlaceholderText("Задайте вопрос Ядру (Ctrl+Enter — отправить)…")
+        self.input.setMinimumHeight(44)
+        self.input.setMaximumHeight(78)
         root.addWidget(self.input)
 
         bottom = QHBoxLayout()
@@ -1626,7 +1673,7 @@ class CoreChatPage(QWidget):
                     (key, public),
                     question,
                     answer,
-                    header_core=f"Архив Core 0.53 · {state}",
+                    header_core=f"Архив Ядра · {state}",
                     user_reply=reply,
                     select=False,
                 )
@@ -1668,20 +1715,20 @@ class CoreChatPage(QWidget):
         bubble.ensurePolished()
         for child in bubble.findChildren(QWidget):
             child.ensurePolished()
+        bubble.setMinimumHeight(0)
         bubble.setFixedWidth(target_w)
         lay = bubble.layout()
         if lay is not None:
             lay.invalidate()
             lay.activate()
-            h_w = lay.heightForWidth(target_w)
-            h_min = lay.minimumHeightForWidth(target_w)
-            h = max(h_w, h_min, bubble.sizeHint().height(), bubble.minimumSizeHint().height())
+            h_w = lay.heightForWidth(target_w) if lay.hasHeightForWidth() else -1
+            h = h_w if h_w > 0 else max(lay.sizeHint().height(), lay.minimumSize().height())
         else:
             h = max(bubble.sizeHint().height(), bubble.minimumSizeHint().height())
-        h = max(84, int(h) + 6)
+        h = max(68, int(h) + 6)
         bubble.setMinimumHeight(h)
         bubble.resize(target_w, h)
-        item.setSizeHint(QSize(target_w, h + 14))
+        item.setSizeHint(QSize(target_w, h + 8))
 
     def _relayout_bubbles(self) -> None:
         for i in range(self.messages.count()):
@@ -1695,7 +1742,7 @@ class CoreChatPage(QWidget):
         user_text: str,
         answer_text: str,
         *,
-        header_core: str = "Core 0.53",
+        header_core: str = "Ядро Скайнет",
         user_reply: str | None = None,
     ) -> QWidget:
         container = QWidget(self.messages)
@@ -1711,11 +1758,12 @@ class CoreChatPage(QWidget):
         ul.setSpacing(3)
         u_cap = QLabel("Вы", user_frame)
         u_cap.setTextFormat(Qt.PlainText)
+        u_cap.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         u_cap.setStyleSheet("color:#8df5e5;font-size:11px;font-weight:600;border:none;background:transparent;")
         u_body = QLabel(str(user_text), user_frame)
         u_body.setTextFormat(Qt.PlainText)
         u_body.setWordWrap(True)
-        u_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        u_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         u_body.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
         u_body.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
         ul.addWidget(u_cap)
@@ -1744,6 +1792,7 @@ class CoreChatPage(QWidget):
         k_top.setSpacing(6)
         k_cap = QLabel(header_core, core_frame)
         k_cap.setTextFormat(Qt.PlainText)
+        k_cap.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
         k_cap.setStyleSheet("color:#9ab3ae;font-size:11px;font-weight:600;border:none;background:transparent;")
         btn_copy = QPushButton("Копировать ответ", core_frame)
         btn_copy.setFocusPolicy(Qt.NoFocus)
@@ -1777,7 +1826,7 @@ class CoreChatPage(QWidget):
         k_body = QLabel(str(answer_text), core_frame)
         k_body.setTextFormat(Qt.PlainText)
         k_body.setWordWrap(True)
-        k_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        k_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         k_body.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
         k_body.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
         kl.addWidget(k_body)
@@ -1793,7 +1842,7 @@ class CoreChatPage(QWidget):
         user_text: str,
         answer_text: str,
         *,
-        header_core: str = "Core 0.53",
+        header_core: str = "Ядро Скайнет",
         user_reply: str | None = None,
         select: bool = False,
     ) -> QListWidgetItem:
@@ -2085,8 +2134,7 @@ class LearningPage(QWidget):
         root.addLayout(head)
 
         banner = QLabel(
-            "Сохранение примеров и личных фраз действует только по точному совпадению в выбранном контексте. "
-            "Веса модели NLU не изменяются, переобучение отключено.",
+            "Личные фразы, короткие имена и голосовые сценарии работают сразу после сохранения в выбранном контексте.",
             body,
         )
         banner.setObjectName("MutedNote")
@@ -2129,8 +2177,8 @@ class LearningPage(QWidget):
         al_row.setSpacing(8)
         self.kind_combo = _WheelSafeComboBox(alias_card)
         self.kind_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.kind_combo.setMinimumContentsLength(9)
-        self.kind_combo.setMinimumWidth(0)
+        self.kind_combo.setMinimumContentsLength(12)
+        self.kind_combo.setMinimumWidth(156)
         self.kind_combo.addItem("Приложение", "alias")
         self.kind_combo.addItem("Длительность", "duration")
         self.short_name = QLineEdit(alias_card)
@@ -2139,16 +2187,19 @@ class LearningPage(QWidget):
         self.app_combo = _WheelSafeComboBox(alias_card)
         self.app_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.app_combo.setMinimumContentsLength(10)
-        self.app_combo.setMinimumWidth(0)
+        self.app_combo.setMinimumWidth(132)
         for label_txt, code in APPS.items():
             self.app_combo.addItem(label_txt.capitalize(), code)
         self.short_secs = _WheelSafeSpinBox(alias_card)
         self.short_secs.setRange(1, 86400)
         self.short_secs.setSuffix(" с")
         self.short_secs.setValue(180)
+        self._short_secs_wrap, self.btn_short_secs_minus, self.btn_short_secs_plus = _build_spin_stepper(
+            self.short_secs, alias_card
+        )
         self.val_stack = QStackedWidget(alias_card)
         self.val_stack.addWidget(self.app_combo)
-        self.val_stack.addWidget(self.short_secs)
+        self.val_stack.addWidget(self._short_secs_wrap)
         self.val_stack.setMaximumHeight(36)
         self.kind_combo.currentIndexChanged.connect(self.val_stack.setCurrentIndex)
         self.btn_add_short = QPushButton("Запомнить", alias_card)
@@ -2186,17 +2237,25 @@ class LearningPage(QWidget):
         self.phrase_duration.setRange(1, 86400)
         self.phrase_duration.setSuffix(" с")
         self.phrase_duration.setValue(180)
-        self.phrase_duration.hide()
-        self.meaning_combo.currentIndexChanged.connect(
-            lambda: self.phrase_duration.setVisible(self.meaning_combo.currentData() == "SET_TIMER")
+        self._phrase_duration_wrap, self.btn_phrase_dur_minus, self.btn_phrase_dur_plus = _build_spin_stepper(
+            self.phrase_duration, ph_card
         )
+        self._phrase_duration_wrap.hide()
+        self.phrase_duration.hide()
+
+        def _sync_phrase_dur_visible() -> None:
+            is_timer = self.meaning_combo.currentData() == "SET_TIMER"
+            self._phrase_duration_wrap.setVisible(is_timer)
+            self.phrase_duration.setVisible(is_timer)
+
+        self.meaning_combo.currentIndexChanged.connect(_sync_phrase_dur_visible)
         self.btn_bind_phrase = QPushButton("Привязать", ph_card)
         self.btn_bind_phrase.setObjectName("PrimaryBtn")
         p_row = QHBoxLayout()
         p_row.setSpacing(8)
         p_row.addWidget(self.phrase_input, 2)
         p_row.addWidget(self.meaning_combo, 1)
-        p_row.addWidget(self.phrase_duration)
+        p_row.addWidget(self._phrase_duration_wrap)
         p_row.addWidget(self.btn_bind_phrase)
         pl.addLayout(p_row)
         note_row = QHBoxLayout()
@@ -3053,8 +3112,8 @@ class WindowsRecordingPage(QWidget):
         r_cap.setMinimumWidth(0)
         rl.addWidget(r_cap)
         r_note = QLabel(
-            "Снятие флажка немедленно останавливает запись с этим источником. "
-            "Для включения нажмите «Применить настройки записи».",
+            "Отключение тумблера немедленно останавливает запись с этим источником. "
+            "После включения нужных источников нажмите «Сохранить источники».",
             r_card,
         )
         r_note.setObjectName("MutedNote")
@@ -3069,20 +3128,23 @@ class WindowsRecordingPage(QWidget):
         rl.addWidget(self.chk_record_mic)
         rl.addWidget(self.chk_loopback)
 
+        self.btn_apply_recording = QPushButton("Сохранить источники", r_card)
+        self.btn_apply_recording.setObjectName("PrimaryBtn")
+        self.btn_apply_recording.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        rl.addWidget(self.btn_apply_recording, 0, Qt.AlignLeft)
+
+        rec_sep = QFrame(r_card)
+        rec_sep.setObjectName("DrawerDivider")
+        rec_sep.setFixedHeight(1)
+        rl.addWidget(rec_sep)
+
         from skynet import native as skynet_native
 
-        m_row = QHBoxLayout()
-        m_row.setSpacing(8)
+        m_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
         self.monitor_combo = _WheelSafeComboBox(r_card)
-        self.monitor_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-        self.monitor_combo.setMinimumContentsLength(14)
-        self.monitor_combo.setMinimumWidth(0)
-        self.btn_refresh_monitors = QPushButton("Обновить экраны", r_card)
-        m_row.addWidget(self.monitor_combo, 1)
-        m_row.addWidget(self.btn_refresh_monitors)
-        rl.addLayout(m_row)
-
-        q_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        self.monitor_combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.monitor_combo.setMinimumWidth(240)
+        self.monitor_combo.setMaximumWidth(380)
         self.quality_combo = _WheelSafeComboBox(r_card)
         self.quality_combo.setMinimumWidth(0)
         for preset_id, preset_label, _mh, _fps in skynet_native.RECORDING_VIDEO_PRESETS:
@@ -3091,12 +3153,12 @@ class WindowsRecordingPage(QWidget):
         self.bitrate_combo.setMinimumWidth(0)
         for kbps in (96, 128, 192, 256, 320):
             self.bitrate_combo.addItem(f"{kbps} kbps", kbps * 1000)
-        self.btn_apply_recording = QPushButton("Применить настройки записи", r_card)
-        self.btn_apply_recording.setObjectName("PrimaryBtn")
-        q_row.addWidget(self.quality_combo)
-        q_row.addWidget(self.bitrate_combo)
-        q_row.addWidget(self.btn_apply_recording)
-        rl.addLayout(q_row)
+        self.btn_refresh_monitors = QPushButton("Обновить экраны", r_card)
+        m_row.addWidget(self.monitor_combo)
+        m_row.addWidget(self.quality_combo)
+        m_row.addWidget(self.bitrate_combo)
+        m_row.addWidget(self.btn_refresh_monitors)
+        rl.addLayout(m_row)
 
         self.recording_feedback = QLabel("", r_card)
         self.recording_feedback.setTextFormat(Qt.PlainText)
@@ -4424,7 +4486,9 @@ class SettingsPage(QWidget):
             spin = _WheelSafeSpinBox(row_w)
             spin.setRange(lo, hi)
             spin.setSuffix(suffix)
-            spin.setFixedWidth(88)
+            spin.setMinimumWidth(64)
+            spin.setMaximumWidth(82)
+            spin.setFixedWidth(74)
 
             def _on_slider(val: int, sp_ref=spin) -> None:
                 if sp_ref.value() != val:
@@ -4534,10 +4598,13 @@ class SettingsPage(QWidget):
         self._controls["device"] = self.microphones
         self._control_labels["device"] = "Микрофон"
         mic_row = QHBoxLayout()
+        mic_row.setSpacing(8)
         mic_row.addWidget(self.microphones, 1)
         btn_enum_in = QPushButton("Перечислить входы", c1_card)
+        btn_enum_in.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         btn_enum_in.clicked.connect(self.enumerate_inputs)
         mic_row.addWidget(btn_enum_in)
+        mic_row.addStretch(1)
         form_voice.addRow("Микрофон", mic_row)
 
         stt_cb = add_combo(
@@ -4578,7 +4645,7 @@ class SettingsPage(QWidget):
             "Живая печать диктовки на лету (с автоправкой пунктуации)",
         )
 
-        add_spin(c1_card, form_voice, "seconds", "Одиночный ввод и ответ, с", 2, 9)
+        add_slider_spin(c1_card, form_voice, "seconds", "Одиночный ввод и ответ, с", 2, 9, suffix=" с")
         add_check(c1_card, form_voice, "wake", "Ожидать «Скайнет» в начале голосовой команды")
         add_check(c1_card, form_voice, "finish_phrase", "При звуке продлевать одиночный ввод и ответ до 9 с")
         add_check(c1_card, form_voice, "interrupt", "В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании")
@@ -4594,13 +4661,14 @@ class SettingsPage(QWidget):
             "command_window",
             "Окно команд: слушать следующие команды без повтора «Скайнет»",
         )
-        add_spin(
+        add_slider_spin(
             c1_card,
             form_voice,
             "command_window_sec",
             "Таймаут тишины окна команд, с",
             4,
             20,
+            suffix=" с",
         )
 
         spoken_chk = _ThemedCheckBox("Озвучивать ответы", c1_card)
@@ -4672,7 +4740,7 @@ class SettingsPage(QWidget):
 
         # Card 3: Сеть, звук и системные разрешения
         c3_card, _c3_lay, form_sys = _make_section_card("СЕТЬ, ЗВУК И СИСТЕМНЫЕ РАЗРЕШЕНИЯ")
-        add_spin(c3_card, form_sys, "volume_step", "Шаг громкости Windows, п. п.", 1, 100)
+        add_slider_spin(c3_card, form_sys, "volume_step", "Шаг громкости Windows, %", 1, 100, suffix=" %")
         for key, label_text in zip(audio_output.OPTIONS, ("Наушники", "Колонки")):
             cb = _WheelSafeComboBox(c3_card)
             cb.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
@@ -4850,7 +4918,7 @@ class SettingsPage(QWidget):
             self.import_wizard.hide()
 
         if c4_card is not None:
-            if not show_vosk and not has_pending_unimported_089 and not self._import_manually_expanded:
+            if not show_vosk and not self._import_manually_expanded:
                 c4_card.hide()
             else:
                 c4_card.show()
@@ -6162,6 +6230,7 @@ class DiagnosticsPage(QWidget):
     """Real VoiceState readout, live mic level meter, Lab updates/rollback, Host.health(), and inline dispute review."""
 
     switch_to_classic_requested = Signal()
+    open_import_wizard_requested = Signal()
 
     def __init__(self, desktop, orb_backend_fn: Callable[[], str], parent=None):
         super().__init__(parent)
@@ -6420,9 +6489,15 @@ class DiagnosticsPage(QWidget):
         self.btn_classic_ui = QPushButton("Переключиться в прежний интерфейс", reserve_card)
         self.btn_classic_ui.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         self.btn_classic_ui.clicked.connect(self.switch_to_classic_requested)
+        self.btn_open_import_089 = QPushButton("Мастер импорта из 0.8.9…", reserve_card)
+        self.btn_open_import_089.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.btn_open_import_089.clicked.connect(self.open_import_wizard_requested)
+        res_btns = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        res_btns.addWidget(self.btn_classic_ui)
+        res_btns.addWidget(self.btn_open_import_089)
         rl.addWidget(rl_cap)
         rl.addWidget(rl_note)
-        rl.addWidget(self.btn_classic_ui)
+        rl.addLayout(res_btns)
         root.addWidget(reserve_card)
 
         self.btn_refresh.clicked.connect(self.refresh)
@@ -6893,7 +6968,8 @@ class TunnelsPage(QWidget):
         title = QLabel("Туннели", body)
         title.setObjectName("PageTitle")
         self.status_badge = QLabel("Не проверено", body)
-        self.status_badge.setObjectName("StatusPill")
+        self.status_badge.setObjectName("TunnelStatusPill")
+        self.status_badge.setProperty("tunnelTone", "idle")
         head.addWidget(title, 1)
         head.addWidget(self.status_badge)
         root.addLayout(head)
@@ -7266,6 +7342,9 @@ class TunnelsPage(QWidget):
         if self._last_result is not None and getattr(self._last_result, "profile_name", "") != self.selected_profile_name():
             self._last_result = None
             self.status_badge.setText("Не проверено")
+            self.status_badge.setProperty("tunnelTone", "idle")
+            self.status_badge.style().unpolish(self.status_badge)
+            self.status_badge.style().polish(self.status_badge)
         self._rebuild_ports_list()
         self._sync_buttons_state()
 
@@ -7430,10 +7509,16 @@ class TunnelsPage(QWidget):
                 else:
                     pid = getattr(result, "owned_pid", None)
                     self.status_badge.setText(f"Активен · PID {pid}" if pid else "Активен")
+                tone = "active"
             elif getattr(result, "ok", False):
                 self.status_badge.setText("Отключён")
+                tone = "idle"
             else:
                 self.status_badge.setText("Требует внимания")
+                tone = "warn"
+            self.status_badge.setProperty("tunnelTone", tone)
+            self.status_badge.style().unpolish(self.status_badge)
+            self.status_badge.style().polish(self.status_badge)
 
         if getattr(result, "message", ""):
             self.feedback_label.setText(result.message)

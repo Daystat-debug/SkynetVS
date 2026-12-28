@@ -1,9 +1,24 @@
 """Cohesive dark-graphite QSS theme for SkynetVS Desktop UI 3.0 (Core Stage)."""
 
 DESKTOP_QSS = """
+QWidget,
+QLabel,
+QPushButton,
+QLineEdit,
+QPlainTextEdit,
+QTextEdit,
+QComboBox,
+QSpinBox,
+QCheckBox,
+QListWidget,
+QTabBar,
+QMenu,
+QToolTip {
+    font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif;
+}
 QWidget#SkynetExpandedWindow {
     color: #eaf4f2;
-    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif;
     font-size: 13px;
 }
 QWidget#StageBody, QStackedWidget#StageStack, QWidget#StagePage {
@@ -13,7 +28,7 @@ QWidget#SkynetCompactCompanion {
     background: transparent;
     border: none;
     color: #eaf4f2;
-    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif;
     font-size: 13px;
 }
 
@@ -30,8 +45,98 @@ QFrame#SectionNavBar {
     border-bottom: 1px solid rgba(136, 196, 188, 28);
 }
 QFrame#StageDrawer {
-    background-color: rgba(10, 18, 28, 248);
-    border-left: 1.5px solid rgba(92, 220, 200, 112);
+    background: transparent;
+    border: none;
+}
+QFrame#DrawerSection {
+    background: transparent;
+    border: none;
+}
+QFrame#DrawerDivider {
+    background-color: rgba(136, 196, 188, 22);
+    border: none;
+    min-height: 1px;
+    max-height: 1px;
+}
+QFrame#DrawerTile {
+    background-color: rgba(255, 255, 255, 8);
+    border: 1px solid rgba(136, 196, 188, 22);
+    border-radius: 11px;
+}
+QFrame#DrawerTile:hover {
+    background-color: rgba(38, 184, 160, 22);
+    border-color: rgba(88, 226, 204, 72);
+}
+QPushButton#DrawerPresetBtn {
+    background-color: rgba(38, 184, 160, 18);
+    color: #d0f2ec;
+    border: 1px solid rgba(88, 226, 204, 64);
+    border-radius: 13px;
+    min-height: 28px;
+    padding: 3px 12px;
+    font-size: 11.5px;
+    font-weight: 500;
+}
+QPushButton#DrawerPresetBtn:hover:!disabled {
+    background-color: rgba(46, 204, 180, 52);
+    border-color: #58f0d8;
+    color: #ffffff;
+}
+QPushButton#DrawerPresetBtn:pressed:!disabled {
+    background-color: rgba(30, 164, 142, 62);
+}
+QPushButton#DrawerCloseBtn {
+    background-color: rgba(255, 255, 255, 10);
+    border: 1px solid rgba(136, 196, 188, 36);
+    border-radius: 14px;
+    padding: 0px;
+}
+QPushButton#DrawerCloseBtn:hover:!disabled {
+    background-color: rgba(255, 255, 255, 22);
+    border-color: rgba(136, 196, 188, 92);
+}
+QLineEdit#DrawerSearchEdit {
+    background-color: rgba(255, 255, 255, 8);
+    color: #eef8f6;
+    border: 1px solid rgba(136, 196, 188, 42);
+    border-radius: 13px;
+    padding: 6px 12px;
+    font-size: 12px;
+}
+QLineEdit#DrawerSearchEdit:focus {
+    background-color: rgba(15, 28, 42, 224);
+    border: 1px solid rgba(82, 232, 206, 142);
+}
+QWidget#SectionsPopover {
+    background: transparent;
+    border: none;
+    font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif;
+}
+QPushButton#SectionTileBtn {
+    background-color: rgba(255, 255, 255, 7);
+    border: 1px solid rgba(136, 196, 188, 28);
+    border-radius: 13px;
+    padding: 0px;
+}
+QPushButton#SectionTileBtn:hover:!disabled {
+    background-color: rgba(38, 184, 160, 32);
+    border-color: rgba(88, 232, 210, 128);
+}
+QPushButton#SectionTileBtn:pressed:!disabled {
+    background-color: rgba(30, 164, 142, 48);
+}
+QPushButton#SectionTileBtn[active="true"] {
+    background-color: rgba(38, 184, 160, 44);
+    border: 1px solid #4ae0ca;
+}
+QFrame#SectionTileIconBox {
+    background-color: rgba(38, 184, 160, 22);
+    border: 1px solid rgba(88, 226, 204, 52);
+    border-radius: 10px;
+}
+QFrame#SectionTileIconBox[active="true"] {
+    background-color: rgba(46, 204, 180, 56);
+    border-color: rgba(98, 240, 218, 132);
 }
 QFrame#StageInputCapsule {
     background-color: rgba(14, 24, 35, 218);
@@ -72,7 +177,7 @@ QPushButton#StageTimerPill {
     min-height: 22px;
     padding: 3px 13px;
     color: #a8fff0;
-    font-family: "Cascadia Mono", "Consolas", "Segoe UI Variable", monospace;
+    font-family: "Cascadia Mono", "Consolas", "Segoe UI", monospace;
     font-size: 12px;
     font-weight: 600;
 }
@@ -144,8 +249,8 @@ QPushButton#BackStageBtn {
     background-color: rgba(38, 184, 160, 28);
     color: #9af8e8;
     border: 1px solid rgba(74, 224, 202, 95);
-    border-radius: 9px;
-    padding: 4px 10px;
+    border-radius: 11px;
+    padding: 4px 9px;
     font-size: 11.5px;
     font-weight: 600;
 }
@@ -427,9 +532,9 @@ QPushButton#NavBtn {
     text-align: center;
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 8px;
+    border-radius: 11px;
     color: #9ab3ae;
-    padding: 4px 8px;
+    padding: 4px 9px;
     font-size: 11.5px;
 }
 QPushButton#NavBtn:hover:!disabled {
@@ -452,7 +557,47 @@ QLineEdit, QPlainTextEdit, QTextEdit {
     font-size: 12px;
 }
 QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus {
-    border: 2px solid #52e8ce;
+    border: 1px solid rgba(82, 232, 206, 138);
+}
+QPlainTextEdit#ChatInputEdit {
+    background-color: #080f17;
+    color: #eaf4f2;
+    border: 1px solid rgba(136, 196, 188, 52);
+    border-radius: 12px;
+    padding: 7px 10px;
+    font-size: 12.5px;
+}
+QPlainTextEdit#ChatInputEdit:focus {
+    border: 1px solid rgba(82, 232, 206, 138);
+    background-color: #0b1521;
+}
+QLabel#ChatContourBadge {
+    background-color: rgba(38, 184, 160, 20);
+    border: 1px solid rgba(88, 226, 204, 68);
+    border-radius: 10px;
+    padding: 3px 10px;
+    color: #9debe0;
+    font-size: 11px;
+    font-weight: 600;
+}
+QLabel#TunnelStatusPill {
+    background-color: rgba(14, 26, 38, 215);
+    border: 1px solid rgba(132, 188, 180, 56);
+    border-radius: 10px;
+    padding: 3px 10px;
+    color: #9db8b4;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+QLabel#TunnelStatusPill[tunnelTone="active"] {
+    background-color: rgba(38, 184, 160, 34);
+    border-color: rgba(74, 224, 202, 132);
+    color: #9cf8e8;
+}
+QLabel#TunnelStatusPill[tunnelTone="warn"] {
+    background-color: rgba(245, 179, 66, 34);
+    border-color: rgba(245, 179, 66, 138);
+    color: #ffe0a3;
 }
 QPlainTextEdit#TargetView {
     background-color: #090e14;
@@ -460,13 +605,48 @@ QPlainTextEdit#TargetView {
     color: #fff6e3;
     font-weight: 600;
 }
-QListWidget, QComboBox, QSpinBox {
+QListWidget, QComboBox {
     background-color: #080e15;
     color: #eaf4f2;
     border: 1px solid rgba(136, 196, 188, 62);
     border-radius: 8px;
     padding: 5px 8px;
     font-size: 12px;
+}
+QSpinBox {
+    background-color: #0b1521;
+    color: #d8fff8;
+    border: 1px solid rgba(98, 214, 198, 72);
+    border-radius: 10px;
+    padding: 4px 8px;
+    min-width: 64px;
+    max-width: 82px;
+    font-size: 12px;
+    font-weight: 600;
+}
+QSpinBox:focus {
+    border: 1px solid rgba(82, 232, 206, 148);
+    background-color: #0f1d2d;
+}
+QSpinBox:disabled {
+    background-color: #091018;
+    color: #5d706e;
+    border-color: rgba(132, 188, 180, 24);
+}
+QPushButton#StepperBtn {
+    background-color: rgba(18, 34, 48, 210);
+    color: #cdeee8;
+    border: 1px solid rgba(98, 214, 198, 66);
+    border-radius: 9px;
+    padding: 0px;
+}
+QPushButton#StepperBtn:hover:!disabled {
+    background-color: rgba(38, 184, 160, 44);
+    border-color: #54ebd3;
+    color: #ffffff;
+}
+QPushButton#StepperBtn:pressed:!disabled {
+    background-color: rgba(28, 152, 132, 58);
 }
 QComboBox {
     padding: 5px 26px 5px 10px;
@@ -684,7 +864,7 @@ QPushButton#QuickChip:checked, QPushButton#QuickChip[checked="true"] {
     font-weight: 600;
 }
 QLabel#TimerHero {
-    font-family: "Cascadia Mono", "Consolas", "Segoe UI Variable", monospace;
+    font-family: "Cascadia Mono", "Consolas", "Segoe UI", monospace;
     font-size: 28px;
     font-weight: 700;
     color: #9af8e8;
@@ -741,7 +921,7 @@ QToolTip {
     border: 1px solid rgba(92, 220, 200, 115);
     border-radius: 7px;
     padding: 5px 9px;
-    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif;
     font-size: 11.5px;
 }
 QSlider {
@@ -782,7 +962,7 @@ QFrame#StageHudCard {
 }
 QLabel#StageHudCap {
     color: #84aba6;
-    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif;
     font-size: 8.5px;
     font-weight: 700;
     letter-spacing: 0.15px;
@@ -793,13 +973,13 @@ QLabel#StageHudAiTag {
     border: 1px solid rgba(74, 224, 202, 58);
     border-radius: 5px;
     padding: 0px 3px;
-    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif;
     font-size: 8px;
     font-weight: 600;
 }
 QLabel#StageHudTemp {
     color: #9ed2ca;
-    font-family: "Segoe UI Variable Display", "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", "Segoe UI Variable Display", Arial, sans-serif;
     font-size: 9.5px;
     font-weight: 700;
 }
@@ -808,19 +988,19 @@ QLabel#StageHudTemp[tempTone="hot"] {
 }
 QLabel#StageHudValue {
     color: #f0faf8;
-    font-family: "Segoe UI Variable Display", "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", "Segoe UI Variable Display", Arial, sans-serif;
     font-size: 14.5px;
     font-weight: 700;
 }
 QLabel#StageHudSub {
     color: #89aba6;
-    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif;
     font-size: 9px;
 }
 QLabel#StageHudBadge {
     border-radius: 5px;
     padding: 0px 4px;
-    font-family: "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+    font-family: "Segoe UI", "Segoe UI Variable Text", Arial, sans-serif;
     font-size: 8.5px;
     font-weight: 700;
 }
@@ -870,7 +1050,7 @@ QLabel#StageHudCompactPill {
     border-radius: 11px;
     padding: 2px 12px;
     color: #b4d8d2;
-    font-family: "Cascadia Mono", "Consolas", "Segoe UI Variable", monospace;
+    font-family: "Cascadia Mono", "Consolas", "Segoe UI", monospace;
     font-size: 10.5px;
 }
 QLabel#StageSubtitle[subTone="cmd_window"] {
@@ -897,16 +1077,16 @@ QPushButton#HelpChipBtn:hover:!disabled {
 }
 QPushButton#HelpExampleBtn {
     text-align: left;
-    background-color: #0b1420;
-    color: #e6f5f2;
-    border: 1px solid rgba(136, 196, 188, 38);
-    border-radius: 7px;
-    padding: 5px 8px;
+    background-color: rgba(255, 255, 255, 8);
+    color: #e8f6f3;
+    border: 1px solid rgba(136, 196, 188, 22);
+    border-radius: 11px;
+    padding: 7px 11px;
     font-size: 11.5px;
 }
 QPushButton#HelpExampleBtn:hover:!disabled {
-    background-color: rgba(38, 184, 160, 36);
-    border-color: rgba(74, 224, 202, 118);
+    background-color: rgba(38, 184, 160, 34);
+    border-color: rgba(88, 232, 210, 118);
     color: #ffffff;
 }
 QPushButton#SegmentPill {

@@ -775,7 +775,7 @@ def test_group_2_four_operational_logs_and_diagnostics(stand: Path) -> dict:
 
                 # LabUpdatePanel check + delta download -> [ОБНОВЛЕНИЯ LAB] in system_health!
                 class _FakeRel:
-                    version = "0.9.37"
+                    version = "0.9.38"
                     digest = "ab" * 32
                     size = 12 * 1024 * 1024
 
@@ -798,7 +798,7 @@ def test_group_2_four_operational_logs_and_diagnostics(stand: Path) -> dict:
                 _wait_until(app, lambda: dp.update_panel.job is None, label="update check")
                 dp.update_panel.start_download()
                 _wait_until(app, lambda: dp.update_panel.job is None, label="update delta download")
-                assert any("[ОБНОВЛЕНИЯ LAB]" in ln and "0.9.37" in ln for ln in global_trace.tail_system())
+                assert any("[ОБНОВЛЕНИЯ LAB]" in ln and "0.9.38" in ln for ln in global_trace.tail_system())
                 assert any("[ОБНОВЛЕНИЯ LAB]" in ln and "дельта-пакет" in ln for ln in global_trace.tail_system())
 
                 # Emit perf event so all 4 daily files exist on disk
@@ -1185,8 +1185,8 @@ def test_group_4_dictation_phonetics_and_invariants(stand: Path) -> dict:
                 desk.close()
 
     # 4C. Hard Release 0.9.31+ Invariants
-    assert lab_release.VERSION in ("0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36"), f"Expected VERSION in ('0.9.31'..'0.9.36'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36")), f"Expected 0.9.31..0.9.36 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37"), f"Expected VERSION in ('0.9.31'..'0.9.37'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37")), f"Expected 0.9.31..0.9.37 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0931],

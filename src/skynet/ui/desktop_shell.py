@@ -2341,6 +2341,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         diag_classic_sig = getattr(self.diagnostics_page, "switch_to_classic_requested", None)
         if diag_classic_sig is not None:
             diag_classic_sig.connect(desktop.open_classic_ui)
+        diag_import_sig = getattr(self.diagnostics_page, "open_import_wizard_requested", None)
+        if diag_import_sig is not None:
+            diag_import_sig.connect(self._open_import_wizard_from_diagnostics)
         up = getattr(self.diagnostics_page, "update_panel", None)
         if up is not None:
             up.check_finished.connect(self._on_voice_update_check_finished)
@@ -4801,15 +4804,63 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.add_journal(cmd, "Ожидает подтверждения", "warn", prompt_txt, source=source)
         mode = self.desktop.get_spoken_mode()
         will_speak = (mode == "always") or (mode == "voice_only" and source == "voice")
+        spoken_prompt = self._resolve_update_spoken_phrase(prompt_txt) if will_speak else prompt_txt
         self._bind_perf_for_tts(upd_perf, will_speak=will_speak)
         if will_speak:
             if self.desktop.standby or source == "voice" or not self.desktop.smoke:
                 self.desktop.arm_clarify_direct_listen(nonce)
-            self.desktop.speak_reply(prompt_txt)
+            self.desktop.speak_reply(spoken_prompt)
         elif self.desktop.standby or source == "voice":
             if self.desktop.arm_clarify_direct_listen(nonce):
                 self.desktop.open_clarify_direct_listen(seconds=7)
         self._apply_all()
+
+    def _resolve_update_spoken_phrase(self, exact_prompt: str) -> str:
+        """Pick instant LocalPcmCache update announcement (< 100 ms, 0 MiB VRAM) in games or cold daemon."""
+        opts = self.desktop.options
+        if not (bool(opts.get("local_neural_tts", True)) and opts.get("voice", "edge") == "edge"):
+            return exact_prompt
+        speech = getattr(self.desktop, "speech", None)
+        if speech is None or not hasattr(speech, "local_neural_engine"):
+            return exact_prompt
+        try:
+            from skynet.nlu.tts_local_v2 import UNIVERSAL_UPDATE_ANNOUNCE_PHRASE
+            from skynet.profile import tts_cache_dir
+
+            eng = speech.local_neural_engine()
+            acoustics = str(opts.get("voice_acoustics") or "mainframe_hall").strip().lower()
+            speed = int(opts.get("speed", 100))
+            disk_dir = None if self.desktop.host.closed else tts_cache_dir(self.desktop.host.profile.path)
+
+            # 1. Exact version phrase already in LocalPcmCache -> instant playback (~50 ms, 0 MiB VRAM)
+            if eng.lookup_instant(exact_prompt, acoustics=acoustics, speed=speed, disk_dir=disk_dir) is not None:
+                return exact_prompt
+
+            # 2. Warm on GPU or already ready/parked in RAM outside a heavy game -> speak exact version
+            is_gaming = bool(getattr(self, "_last_gaming_guard_parked", False))
+            daemon = getattr(eng, "daemon", None)
+            daemon_gpu_warm = bool(daemon is not None and daemon.is_gpu_active())
+            daemon_ready = bool(
+                daemon is not None
+                and (daemon.is_ready() if hasattr(daemon, "is_ready") else daemon.is_running())
+            )
+            if (not is_gaming) and (daemon_gpu_warm or daemon_ready):
+                return exact_prompt
+
+            # 3. Fullscreen game active OR daemon still cold/unstarted -> instant universal phrase from LocalPcmCache
+            if (
+                eng.lookup_instant(
+                    UNIVERSAL_UPDATE_ANNOUNCE_PHRASE,
+                    acoustics=acoustics,
+                    speed=speed,
+                    disk_dir=disk_dir,
+                )
+                is not None
+            ):
+                return UNIVERSAL_UPDATE_ANNOUNCE_PHRASE
+        except Exception:
+            pass
+        return exact_prompt
 
     def _handle_voice_update_decision(self, choice_raw: str, *, source: str = "text") -> bool:
         from skynet import voice as skynet_voice
@@ -6445,6 +6496,15 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.poll_voice(force=True)
         self.desktop.refresh_facts()
 
+    def _open_import_wizard_from_diagnostics(self) -> None:
+        self.open_expanded("settings")
+        sp = self.settings_page
+        sp._expand_import_wizard()
+        sc = getattr(sp, "scroll", None)
+        c4 = getattr(sp, "_c4_card", None)
+        if sc is not None and c4 is not None:
+            sc.ensureWidgetVisible(c4, 0, 24)
+
     def _on_compact_mode_saved(self, mode_code: str) -> None:
         self.set_behavior(BehaviorMode.AUTO_EXPAND if mode_code == "A" else BehaviorMode.SILENT)
 
@@ -6632,7 +6692,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             idle_sec = 1200
         if idle_sec in (30, 60):
             return False
-        if bool(getattr(self, "_last_gaming_guard_parked", False)):
+        is_gaming = bool(getattr(self, "_last_gaming_guard_parked", False))
+        if is_gaming and reason != "tier3_idle_boot":
             return False
         if bool(getattr(self, "_on_battery", False)):
             return False
@@ -6643,7 +6704,30 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return False
         try:
             eng = speech.local_neural_engine()
-            return bool(eng.prewarm_async())
+            if is_gaming:
+                try:
+                    return bool(eng.prewarm_async(gaming_active=True, start_parked=True))
+                except TypeError:
+                    return False
+            from skynet.nlu.tts_local_v2 import UNIVERSAL_UPDATE_ANNOUNCE_PHRASE
+            from skynet.profile import tts_cache_dir
+
+            acoustics = str(self.desktop.options.get("voice_acoustics") or "mainframe_hall").strip().lower()
+            speed = int(self.desktop.options.get("speed", 100))
+            disk_dir = None if self.desktop.host.closed else tts_cache_dir(self.desktop.host.profile.path)
+            try:
+                return bool(
+                    eng.prewarm_async(
+                        gaming_active=False,
+                        start_parked=False,
+                        precached_phrases=(UNIVERSAL_UPDATE_ANNOUNCE_PHRASE,),
+                        acoustics=acoustics,
+                        speed=speed,
+                        disk_dir=disk_dir,
+                    )
+                )
+            except TypeError:
+                return bool(eng.prewarm_async())
         except Exception:
             return False
 

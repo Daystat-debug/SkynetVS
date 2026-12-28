@@ -1029,8 +1029,8 @@ def test_group_3_governor_battery_instinct_and_invariants(stand: Path) -> dict:
                 desk.close()
 
     # 3E. Hard Release 0.9.33+ Invariants
-    assert lab_release.VERSION in ("0.9.33", "0.9.34", "0.9.35", "0.9.36"), f"Expected VERSION in ('0.9.33'..'0.9.36'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.33", "0.9.34", "0.9.35", "0.9.36")), f"Expected 0.9.33..0.9.36 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37"), f"Expected VERSION in ('0.9.33'..'0.9.37'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37")), f"Expected 0.9.33..0.9.37 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0933],

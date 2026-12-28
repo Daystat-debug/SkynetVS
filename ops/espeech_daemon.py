@@ -236,6 +236,7 @@ def main() -> int:
     last_activity = [time.monotonic()]
     synth_busy = [False]
     idle_park_box = [max(0.0, float(args.idle_park_sec))]
+    cpu_auto_parked = [bool(args.start_parked) and (not bool(engine.use_cuda))]
 
     def _idle_parker() -> None:
         while not stop_all.wait(0.25):
@@ -245,25 +246,38 @@ def main() -> int:
                 busy = synth_busy[0]
                 idle_s = idle_park_box[0]
                 idle_elapsed = time.monotonic() - last_activity[0]
-            if idle_s <= 0.0 or busy or idle_elapsed < idle_s or not work_queue.empty():
+                cpu_parked = cpu_auto_parked[0]
+            if (
+                idle_s <= 0.0
+                or busy
+                or engine.is_parked
+                or (not engine.use_cuda and cpu_parked)
+                or idle_elapsed < idle_s
+                or not work_queue.empty()
+            ):
                 continue
             if engine_lock.acquire(blocking=False):
                 try:
-                    if not work_queue.empty():
+                    if engine.is_parked or not work_queue.empty():
                         continue
                     with state_lock:
                         idle_s = idle_park_box[0]
                         if (
                             idle_s <= 0.0
                             or synth_busy[0]
+                            or (not engine.use_cuda and cpu_auto_parked[0])
                             or (time.monotonic() - last_activity[0]) < idle_s
                             or not work_queue.empty()
                         ):
                             continue
-                    stats = engine.park_to_ram() if (engine.use_cuda and not engine.is_parked) else engine.vram_stats()
+                    stats = engine.park_to_ram() if engine.use_cuda else engine.vram_stats()
+                    if not engine.use_cuda:
+                        with state_lock:
+                            cpu_auto_parked[0] = True
                     _trim_working_set()
+                    with state_lock:
+                        last_activity[0] = time.monotonic()
                     _emit(out_lock, {"event": "auto_parked", "parked": True, "vram": stats})
-                    os._exit(0)
                 except Exception:
                     pass
                 finally:
@@ -310,6 +324,7 @@ def main() -> int:
                 with engine_lock:
                     w_stats = engine.wake_to_gpu() if (engine.use_cuda and engine.is_parked) else {"wake_to_gpu_ms": 0.0}
                 with state_lock:
+                    cpu_auto_parked[0] = False
                     last_activity[0] = time.monotonic()
                 _emit(
                     out_lock,
@@ -337,6 +352,7 @@ def main() -> int:
                     active_req_id[0] = req_id
                     active_cancel.clear()
                     synth_busy[0] = True
+                    cpu_auto_parked[0] = False
                     last_activity[0] = time.monotonic()
 
                 acoustics = str(item.get("acoustics") or "mainframe_hall").strip().lower()

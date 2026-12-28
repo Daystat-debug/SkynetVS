@@ -455,15 +455,15 @@ def _test_feature2_lab_update_panel(app: QApplication, assets: Assets, td: Path)
         check(panel.notice_label.isVisible() and "восстановлен" in panel.notice_label.text(), "supervisor notice shown")
         check(panel.btn_rollback.isVisible() and panel.btn_rollback.isEnabled(), "rollback button enabled")
 
-        # 3. Server offers newer 0.9.37 -> enables download; test cancel mid-download first!
+        # 3. Server offers newer 0.9.38 -> enables download; test cancel mid-download first!
         new_digest = "b7" * 32
-        new_rel = _FakeRelease("0.9.37", new_digest, 188 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.38", new_digest, 188 * 1024 * 1024)
         hold_dl = threading.Event()
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl", block_download=hold_dl))
         _click(app, panel.btn_check)
-        _wait_until(app, lambda: panel.job is None, label="check 0.9.37")
-        check("0.9.37" in panel.status_label.text() and new_digest[:16] in panel.status_label.text(), "0.9.37 offered")
-        check(panel.btn_download.isEnabled(), "download enabled for 0.9.37")
+        _wait_until(app, lambda: panel.job is None, label="check 0.9.38")
+        check("0.9.38" in panel.status_label.text() and new_digest[:16] in panel.status_label.text(), "0.9.38 offered")
+        check(panel.btn_download.isEnabled(), "download enabled for 0.9.38")
 
         _click(app, panel.btn_download)
         _pump(app)
@@ -556,7 +556,10 @@ def _test_feature3_import_089_wizard(app: QApplication, assets: Assets, td: Path
         _pump(app)
 
         wiz = shell.settings_page.import_wizard
-        check(shell.settings_page._c4_card.isVisible(), "unimported 0.8.9 profile must auto-show c4_card")
+        check(not shell.settings_page._c4_card.isVisible(), "Zero-Vosk hides c4_card by default even with 0.8.9 profile")
+        shell.settings_page._expand_import_wizard()
+        _pump(app)
+        check(shell.settings_page._c4_card.isVisible(), "explicit expand shows c4_card for 0.8.9 profile")
         plan = wiz.current_plan
         check(plan is not None and plan.name.startswith("desk-089-"), "auto-preview built for outer 0.8.9 profile")
         check("Новый профиль" in wiz.target_label.text(), f"target label: {wiz.target_label.text()}")
@@ -964,7 +967,7 @@ def capture_release_screenshots(stand: Path, out_dir: Path) -> list[str]:
             )
             shell.open_expanded("diagnostics")
             panel = shell.diagnostics_page.update_panel
-            new_rel = _FakeRelease("0.9.36", "c4a8910e" * 8, 190_430_163)
+            new_rel = _FakeRelease("0.9.38", "c4a8910e" * 8, 190_430_163)
             panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl"))
             panel.start_check()
             _wait_until(app, lambda: panel.job is None, label="shot check")

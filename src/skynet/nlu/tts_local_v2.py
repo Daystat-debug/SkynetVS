@@ -65,6 +65,7 @@ DEFAULT_VOICE_PREFS: dict[str, object] = {
 }
 
 DEFAULT_RUNTIME_MANIFEST = Path(r"D:\SkynetVS-Lab\desktop-b-runtime\voice-engine-v23\engine_manifest.json")
+UNIVERSAL_UPDATE_ANNOUNCE_PHRASE = "Доступно новое обновление Скайнет. Запустить обновление?"
 
 _PCM_CACHE_MAX_LEN = 220
 _PCM_RAM_MAX_ENTRIES = 96
@@ -663,6 +664,15 @@ class ESpeechDaemonClient:
         with self._lock:
             return self._proc is not None and self._proc.poll() is None
 
+    def is_ready(self) -> bool:
+        with self._lock:
+            return bool(
+                self._proc is not None
+                and self._proc.poll() is None
+                and self._ready_event.is_set()
+                and self._ready_info.get("event") == "ready"
+            )
+
     @property
     def is_parked(self) -> bool:
         with self._lock:
@@ -883,7 +893,13 @@ class ESpeechDaemonClient:
             self._worker_pid = 0
         self._shutdown_proc(proc, timeout_s=timeout_s)
 
-    def ensure_started(self, *, defer_warmup: bool = False, bg_warmup: bool = False) -> bool:
+    def ensure_started(
+        self,
+        *,
+        defer_warmup: bool = False,
+        bg_warmup: bool = False,
+        start_parked: bool = False,
+    ) -> bool:
         with self._lock:
             if self._closed:
                 return False
@@ -962,7 +978,9 @@ class ESpeechDaemonClient:
                     "--idle-park-sec",
                     str(self._idle_park_sec),
                 ]
-                if defer_warmup:
+                if start_parked:
+                    daemon_args.append("--start-parked")
+                elif defer_warmup:
                     daemon_args.append("--defer-warmup")
                 elif bg_warmup:
                     daemon_args.append("--bg-warmup")
@@ -1309,23 +1327,92 @@ class LocalNeuralTtsEngine:
     def set_idle_park_sec(self, sec: int | float) -> dict | None:
         return self.daemon.set_idle_park_sec(sec)
 
-    def prewarm_async(self, *, gaming_active: bool | None = None) -> bool:
-        """Non-blocking, idempotent silent pre-warm / wake of ESpeech daemon when no game is active."""
+    def precache_phrase(
+        self,
+        raw_text: str,
+        *,
+        acoustics: str = DEFAULT_ACOUSTICS,
+        speed: int = 100,
+        disk_dir: Path | None = None,
+        gaming_active: bool | None = None,
+    ) -> bool:
+        """Silently synthesize and persist a phrase in LocalPcmCache (0 audio output, skips if cached or gaming)."""
+        clean = str(raw_text or "").strip()
+        if not clean:
+            return False
+        if self.lookup_instant(clean, acoustics=acoustics, speed=speed, disk_dir=disk_dir) is not None:
+            return False
+        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        if is_gaming or not self.daemon.is_gpu_active():
+            return False
+        try:
+            _norm, gen = self.stream_dynamic(
+                clean,
+                acoustics=acoustics,
+                speed=speed,
+                disk_dir=disk_dir,
+                gaming_active=False,
+            )
+            got_any = False
+            for _pcm, _sr in gen:
+                got_any = True
+            return got_any
+        except Exception:
+            return False
+
+    def prewarm_async(
+        self,
+        *,
+        gaming_active: bool | None = None,
+        start_parked: bool = False,
+        precached_phrases: tuple[str, ...] | list[str] | None = None,
+        acoustics: str = DEFAULT_ACOUSTICS,
+        speed: int = 100,
+        disk_dir: Path | None = None,
+    ) -> bool:
+        """Non-blocking, idempotent silent pre-warm / wake (or --start-parked in games) of ESpeech daemon."""
         with self._prewarm_lock:
             if self._prewarming:
                 return False
-        if self.daemon.is_running() and not self.daemon.is_parked:
+        if not self.daemon.available():
             return False
+        want_parked = bool(start_parked)
         is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
-        if is_gaming or not self.daemon.available():
-            return False
+        if want_parked:
+            if self.daemon.is_running():
+                return False
+        else:
+            if is_gaming:
+                return False
+            phrases = tuple(str(p).strip() for p in (precached_phrases or ()) if str(p).strip())
+            needs_precache = any(
+                self.lookup_instant(p, acoustics=acoustics, speed=speed, disk_dir=disk_dir) is None
+                for p in phrases
+            )
+            if self.daemon.is_running() and not self.daemon.is_parked and not needs_precache:
+                return False
         with self._prewarm_lock:
-            if self._prewarming or (self.daemon.is_running() and not self.daemon.is_parked):
+            if self._prewarming:
+                return False
+            if want_parked and self.daemon.is_running():
                 return False
             self._prewarming = True
 
+        phrases_to_cache = (
+            ()
+            if want_parked
+            else tuple(str(p).strip() for p in (precached_phrases or ()) if str(p).strip())
+        )
+
         def _worker() -> None:
             try:
+                if want_parked:
+                    if not self.daemon.is_running():
+                        try:
+                            self.daemon.ensure_started(start_parked=True)
+                        except TypeError:
+                            self.daemon.ensure_started()
+                    return
                 if not self.daemon.is_running():
                     try:
                         self.daemon.ensure_started(bg_warmup=True)
@@ -1333,6 +1420,17 @@ class LocalNeuralTtsEngine:
                         self.daemon.ensure_started()
                 elif self.daemon.is_parked:
                     self.daemon.wake()
+                if phrases_to_cache and self.daemon.is_gpu_active() and not detect_gaming_foreground():
+                    for phrase in phrases_to_cache:
+                        if detect_gaming_foreground() or not self.daemon.is_gpu_active():
+                            break
+                        self.precache_phrase(
+                            phrase,
+                            acoustics=acoustics,
+                            speed=speed,
+                            disk_dir=disk_dir,
+                            gaming_active=False,
+                        )
             except Exception:
                 pass
             finally:

@@ -1091,7 +1091,7 @@ def check_group3_modalless_updates_and_diagnostics(
 
         # --- 3A. LabUpdatePanel modalless inline confirm_bar (install & rollback) ---
         new_digest = "c4" * 32
-        new_rel = _FakeRelease("0.9.37", new_digest, 180 * 1024 * 1024)
+        new_rel = _FakeRelease("0.9.38", new_digest, 180 * 1024 * 1024)
         panel.set_client_factory(lambda: _FakeUpdateClient(offered=new_rel, out_dir=td / "dl-g3"))
         _click(app, panel.btn_check)
         _wait_until(app, lambda: panel.job is None, label="g3 update check")
@@ -1104,7 +1104,7 @@ def check_group3_modalless_updates_and_diagnostics(
         # Install click -> inline confirm_bar (0 QMessageBox!), Cancel aborts cleanly
         _click(app, panel.btn_install)
         assert panel.confirm_bar.isVisible()
-        assert "0.9.37" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
+        assert "0.9.38" in panel.confirm_label.text() and new_digest[:16] in panel.confirm_label.text()
         assert len(fake_link.sent) == 0
         _click(app, panel.btn_confirm_cancel)
         assert not panel.confirm_bar.isVisible()
@@ -1430,16 +1430,22 @@ def check_group4_feed_chat_bubbles_and_settings_wizard(
         }
         assert expected_caps <= found_caps, f"Missing SettingsPage section cards: {expected_caps - found_caps}"
 
-        # Unimported external 0.8.9 profile present -> c4_card and wizard automatically shown!
+        # Desktop 0.9.37+: Zero-Vosk hides c4_card by default even when external 0.8.9 profile exists;
+        # opens cleanly via explicit _expand_import_wizard() (or DiagnosticsPage reserve button / vosk_only).
         wiz = sp.import_wizard
+        assert wiz.current_plan is not None
+        assert sp._c4_card.isVisible() is False
+        sp._expand_import_wizard()
+        _pump(app)
         assert sp._c4_card.isVisible() is True
         assert wiz.isVisible() and not sp.import_collapsed_bar.isVisible()
 
-        # Collapse & expand before import (c4_card stays visible while pending unimported 0.8.9 exists)
+        # Collapse hides c4_card cleanly in Zero-Vosk; explicit expand brings it back
         _click(app, wiz.btn_collapse_import)
-        assert sp._c4_card.isVisible() is True
-        assert not wiz.isVisible() and sp.import_collapsed_bar.isVisible()
-        _click(app, sp.btn_expand_import)
+        assert sp._c4_card.isVisible() is False
+        assert not wiz.isVisible()
+        sp._expand_import_wizard()
+        _pump(app)
         assert sp._c4_card.isVisible() is True
         assert wiz.isVisible() and not sp.import_collapsed_bar.isVisible()
 

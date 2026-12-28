@@ -501,18 +501,21 @@ def check_group3_title_dwm_and_buttons(app: QApplication, assets: Assets) -> dic
             assert exp.btn_sections.property("active") is True
             assert exp.btn_settings.property("active") is False
 
-            # Sections quick menu lists all 7 sections
+            # Sections quick menu lists the 6 working sections (settings has its own gear button)
             sec_menu = exp.build_sections_menu()
             try:
                 assert sec_menu.testAttribute(Qt.WA_TranslucentBackground) is True
-                assert len(sec_menu.actions()) == 7
+                assert len(sec_menu.actions()) == 6
             finally:
                 sec_menu.deleteLater()
 
-            # Back to commands -> btn_sections recalls last secondary page ("reminders")
+            # Back to commands -> btn_sections opens SectionsPopover 2x3 without leaving commands; tile selects section
             exp.select_page("commands")
             _pump(app, 2)
             _click(app, exp.btn_sections)
+            assert exp.current_page == "commands"
+            assert exp.sections_popover is not None and exp.sections_popover.isVisible()
+            _click(app, exp.sections_popover.tiles["reminders"])
             assert exp.current_page == "reminders"
             _click(app, exp.btn_settings)
             assert exp.current_page == "settings"
@@ -1222,8 +1225,8 @@ def check_group7_voice_tts_and_invariants(app: QApplication, assets: Assets) -> 
         assert ep is not None and "сколько времени" in ep.text.lower(), ep
         assert stt_calls[0] == 2
 
-    # 7E. Hard 0.9.36 invariants
-    assert lab_release.VERSION == "0.9.36", f"Expected VERSION == 0.9.36, got {lab_release.VERSION!r}"
+    # 7E. Hard 0.9.36+ invariants
+    assert lab_release.VERSION in ("0.9.36", "0.9.37"), f"Expected VERSION in ('0.9.36', '0.9.37'), got {lab_release.VERSION!r}"
     diff_res = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0936],
         cwd=str(ROOT),

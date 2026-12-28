@@ -550,6 +550,10 @@ def test_group_2_zero_vosk_settings_and_cpu_temp(stand: Path) -> dict:
                     _pump(app)
                     sp2 = shell2.settings_page
                     assert sp2.import_wizard.current_plan is not None
+                    assert sp2._c4_card.isVisible() is False
+                    sp2._expand_import_wizard()
+                    _pump(app)
+                    assert sp2._c4_card.isVisible() is True
                     assert sp2.import_wizard.isVisible() is True
                     assert sp2.import_collapsed_bar.isVisible() is False
                 finally:
@@ -1078,7 +1082,7 @@ def test_group_3_vram_idle_park_and_ram_diet(stand: Path) -> dict:
                 ev_w = _read_json_event(proc)
                 assert ev_w.get("event") == "woke" and ev_w.get("id") == "w1", ev_w
 
-                # Live set_idle_sec -> auto_parked + clean os._exit(0) freeing 100% RAM & VRAM
+                # Live set_idle_sec -> auto_parked keeps process alive parked in RAM (0 MiB VRAM, 0 os._exit), then clean shutdown -> rc=0
                 time.sleep(0.55)
                 proc.stdin.write(json.dumps({"cmd": "set_idle_sec", "id": "s1", "idle_sec": 0.4}) + "\n")
                 proc.stdin.flush()
@@ -1088,8 +1092,16 @@ def test_group_3_vram_idle_park_and_ram_diet(stand: Path) -> dict:
                 assert ev_ap.get("event") == "auto_parked" and ev_ap.get("parked") is True, ev_ap
                 vram_ap = ev_ap.get("vram") or {}
                 assert vram_ap.get("vram_allocated_bytes", vram_ap.get("allocated_bytes", 0)) == 0, vram_ap
+                time.sleep(0.35)
+                assert proc.poll() is None, "Desktop 0.9.37+: auto_parked must keep espeech_daemon alive in RAM (no os._exit(0))"
+                proc.stdin.write(json.dumps({"cmd": "ping", "id": "p2"}) + "\n")
+                proc.stdin.flush()
+                ev_p2 = _read_json_event(proc)
+                assert ev_p2.get("event") == "pong" and ev_p2.get("parked") is True, ev_p2
+                proc.stdin.write(json.dumps({"cmd": "shutdown", "id": "sh1"}) + "\n")
+                proc.stdin.flush()
                 rc = proc.wait(timeout=5.0)
-                assert rc == 0, f"espeech_daemon did not cleanly exit on auto_parked: rc={rc}"
+                assert rc == 0, f"espeech_daemon did not cleanly exit on shutdown: rc={rc}"
                 tts_live_ok = True
             finally:
                 if proc.poll() is None:
@@ -1385,8 +1397,8 @@ def test_group_4_dictation_duck_hold_music_nlu_and_spoken_deny(stand: Path) -> d
 
 
 def test_group_5_release_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36"), f"Expected VERSION in ('0.9.29'..'0.9.36'), got {lab_release.VERSION}"
-    assert any(v in APP_VERSION for v in ("0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36")), f"Expected 0.9.29..0.9.36 in APP_VERSION, got {APP_VERSION}"
+    assert lab_release.VERSION in ("0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37"), f"Expected VERSION in ('0.9.29'..'0.9.37'), got {lab_release.VERSION}"
+    assert any(v in APP_VERSION for v in ("0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37")), f"Expected 0.9.29..0.9.37 in APP_VERSION, got {APP_VERSION}"
 
     proc = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS],

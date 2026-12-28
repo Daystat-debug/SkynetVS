@@ -20,6 +20,7 @@ from __future__ import annotations
 import ctypes
 from math import cos, pi, radians, sin, sqrt
 import sys
+import time
 
 from PySide6.QtCore import (
     QEasingCurve,
@@ -151,28 +152,272 @@ def apply_win11_dwm_frame(widget: QWidget, *, smoke: bool = False) -> bool:
     return applied_any
 
 
-class _DrawerShadowStrip(QWidget):
-    """Non-interactive translucent gradient shadow strip separating StageDrawer from Core Stage."""
+class _DrawerScrim(QWidget):
+    """Translucent veil and multi-layer soft halo shadow underneath the floating StageDrawer."""
 
-    SHADOW_W = 22
+    EXTRA_VEIL_W = 110
+    CORNER_RADIUS = 20.0
+
+    clicked = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
         self.setAttribute(Qt.WA_TranslucentBackground, True)
         self.setAutoFillBackground(False)
+        self._drawer_rect = QRectF()
+        self._opacity = 1.0
         self.hide()
+
+    def set_drawer_rect(self, rect: QRectF, *, opacity: float = 1.0) -> None:
+        self._drawer_rect = QRectF(rect)
+        self._opacity = max(0.0, min(1.0, float(opacity)))
+        self.update()
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.LeftButton:
+            self.clicked.emit()
+            event.accept()
+            return
+        super().mousePressEvent(event)
 
     def paintEvent(self, event) -> None:
         w, h = float(self.width()), float(self.height())
-        if w <= 0.0 or h <= 0.0:
+        if w <= 0.0 or h <= 0.0 or self._opacity <= 0.01:
             return
+        op = self._opacity
         with QPainter(self) as p:
-            grad = QLinearGradient(0.0, 0.0, w, 0.0)
-            grad.setColorAt(0.0, QColor(2, 6, 12, 0))
-            grad.setColorAt(0.55, QColor(2, 6, 12, 58))
-            grad.setColorAt(1.0, QColor(2, 6, 12, 148))
-            p.fillRect(self.rect(), grad)
+            p.setRenderHint(QPainter.Antialiasing, True)
+            # Soft horizontal dark veil gently receding HUD cards underneath
+            veil = QLinearGradient(0.0, 0.0, w, 0.0)
+            veil.setColorAt(0.0, QColor(3, 8, 14, 0))
+            veil.setColorAt(0.28, QColor(3, 8, 14, int(round(36 * op))))
+            veil.setColorAt(0.62, QColor(3, 8, 14, int(round(92 * op))))
+            veil.setColorAt(1.0, QColor(3, 8, 14, int(round(138 * op))))
+            p.fillRect(self.rect(), veil)
+
+            # Multi-layer rounded ambient drop shadow behind the floating 20 px drawer
+            dr = self._drawer_rect
+            if dr.width() > 20.0 and dr.height() > 20.0:
+                p.setPen(Qt.NoPen)
+                for spread, dy, alpha in (
+                    (18.0, 4.0, 11),
+                    (13.0, 3.0, 18),
+                    (9.0, 2.0, 28),
+                    (5.0, 1.5, 40),
+                    (2.0, 1.0, 52),
+                ):
+                    sh_rect = dr.adjusted(-spread, -spread + dy, spread, spread + dy)
+                    rad = self.CORNER_RADIUS + spread * 0.65
+                    p.setBrush(QColor(1, 5, 10, int(round(alpha * op))))
+                    p.drawRoundedRect(sh_rect, rad, rad)
+
+
+_DrawerShadowStrip = _DrawerScrim
+
+
+class _SectionTileButton(QPushButton):
+    """Interactive glass tile card inside SectionsPopover (18x18 icon + bold title + 1-line subtitle)."""
+
+    def __init__(self, key: str, icon_kind: str, title: str, subtitle: str, *, active: bool = False, parent=None):
+        super().__init__("", parent)
+        self.section_key = str(key)
+        self.icon_kind = str(icon_kind)
+        self.title_text = str(title)
+        self.subtitle_text = str(subtitle)
+        self.setObjectName("SectionTileBtn")
+        self.setCursor(Qt.PointingHandCursor)
+        self.setAccessibleName(title)
+        self.setMinimumSize(228, 66)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(10, 9, 10, 9)
+        lay.setSpacing(10)
+
+        self._icon_box = QFrame(self)
+        self._icon_box.setObjectName("SectionTileIconBox")
+        self._icon_box.setFixedSize(36, 36)
+        self._icon_box.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        ibl = QVBoxLayout(self._icon_box)
+        ibl.setContentsMargins(0, 0, 0, 0)
+        ibl.setAlignment(Qt.AlignCenter)
+        self._icon_lbl = QLabel(self._icon_box)
+        self._icon_lbl.setFixedSize(18, 18)
+        self._icon_lbl.setAlignment(Qt.AlignCenter)
+        self._icon_lbl.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self._icon_lbl.setStyleSheet("border: none; background: transparent;")
+        ibl.addWidget(self._icon_lbl)
+        lay.addWidget(self._icon_box, 0, Qt.AlignVCenter)
+
+        txt_col = QVBoxLayout()
+        txt_col.setContentsMargins(0, 0, 0, 0)
+        txt_col.setSpacing(2)
+        self._title_lbl = QLabel(title, self)
+        self._title_lbl.setTextFormat(Qt.PlainText)
+        self._title_lbl.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        self._sub_lbl = QLabel(subtitle, self)
+        self._sub_lbl.setTextFormat(Qt.PlainText)
+        self._sub_lbl.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+        txt_col.addWidget(self._title_lbl)
+        txt_col.addWidget(self._sub_lbl)
+        lay.addLayout(txt_col, 1)
+
+        self.set_active(active)
+
+    def set_active(self, active: bool) -> None:
+        flag = bool(active)
+        self.setProperty("active", flag)
+        self._icon_box.setProperty("active", flag)
+        self._icon_lbl.setPixmap(make_pixmap(self.icon_kind, 18, "#9ef9ea" if flag else "#7be6d6"))
+        self._title_lbl.setStyleSheet(
+            f"color: {'#a8fff0' if flag else '#eff8f6'}; font-size: 12.5px; font-weight: 600; "
+            "border: none; background: transparent;"
+        )
+        self._sub_lbl.setStyleSheet(
+            f"color: {'#b5ded8' if flag else '#84a7a2'}; font-size: 10.5px; "
+            "border: none; background: transparent;"
+        )
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self._icon_box.style().unpolish(self._icon_box)
+        self._icon_box.style().polish(self._icon_box)
+
+
+class _CurrentPageStackedWidget(QStackedWidget):
+    """QStackedWidget whose sizeHint/minimumSizeHint tracks only the currently active page."""
+
+    def sizeHint(self) -> QSize:
+        cur = self.currentWidget()
+        if cur is not None:
+            return cur.sizeHint()
+        return super().sizeHint()
+
+    def minimumSizeHint(self) -> QSize:
+        cur = self.currentWidget()
+        if cur is not None:
+            return cur.minimumSizeHint()
+        return super().minimumSizeHint()
+
+    def setCurrentIndex(self, index: int) -> None:
+        super().setCurrentIndex(index)
+        self.updateGeometry()
+
+    def setCurrentWidget(self, widget: QWidget) -> None:
+        super().setCurrentWidget(widget)
+        self.updateGeometry()
+
+
+class SectionsPopover(QWidget):
+    """Floating rounded frosted-glass 2x3 section launcher opened by the header ⊞ button (zero settings duplicate)."""
+
+    section_selected = Signal(str)
+    closed = Signal()
+    CORNER_RADIUS = 18.0
+
+    ITEMS: tuple[tuple[str, str, str, str], ...] = (
+        ("reminders", "timer", "Напоминания", "Таймеры и расписание"),
+        ("chat", "chat", "Диалог с Ядром", "Вопросы и доказательства"),
+        ("learning", "spark", "Обучение", "Сценарии и личные фразы"),
+        ("capture", "video", "Окна и запись", "Экран, звук и снимки"),
+        ("tunnels", "globe", "Туннели", "Удалённый доступ HTTPS"),
+        ("diagnostics", "activity", "Диагностика", "Журналы и обновления"),
+    )
+
+    def __init__(self, parent=None, *, current_page: str = "commands"):
+        super().__init__(parent)
+        self.setObjectName("SectionsPopover")
+        self.setWindowFlags(Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.setAutoFillBackground(False)
+        self.setStyleSheet(DESKTOP_QSS)
+        self.tiles: dict[str, _SectionTileButton] = {}
+        self.last_hide_mono: float = 0.0
+        self._last_external_hide_mono: float = 0.0
+        self._closed_by_choice: bool = False
+        self.anchor_global_rect: QRect | None = None
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(14, 12, 14, 14)
+        root.setSpacing(10)
+
+        cap = QLabel("РАБОЧИЕ РАЗДЕЛЫ", self)
+        cap.setObjectName("SectionCap")
+        root.addWidget(cap)
+
+        grid = QGridLayout()
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(8)
+        for idx, (key, icon_kind, title, subtitle) in enumerate(self.ITEMS):
+            tile = _SectionTileButton(
+                key,
+                icon_kind,
+                title,
+                subtitle,
+                active=(current_page == key),
+                parent=self,
+            )
+            tile.clicked.connect(lambda _c=False, k=key: self._choose(k))
+            grid.addWidget(tile, idx // 2, idx % 2)
+            self.tiles[key] = tile
+        root.addLayout(grid)
+
+    def set_current_page(self, current_page: str) -> None:
+        for key, tile in self.tiles.items():
+            tile.set_active(key == current_page)
+
+    def set_anchor_global_rect(self, rect: QRect | None) -> None:
+        self.anchor_global_rect = QRect(rect) if rect is not None else None
+
+    def _choose(self, key: str) -> None:
+        self._closed_by_choice = True
+        try:
+            self.hide()
+        finally:
+            self._closed_by_choice = False
+        self.section_selected.emit(key)
+
+    def showEvent(self, event) -> None:
+        self._closed_by_choice = False
+        super().showEvent(event)
+
+    def hideEvent(self, event) -> None:
+        super().hideEvent(event)
+        now = time.monotonic()
+        self.last_hide_mono = now
+        self._last_external_hide_mono = 0.0 if self._closed_by_choice else now
+        self.closed.emit()
+
+    def paintEvent(self, event) -> None:
+        w, h = float(self.width()), float(self.height())
+        if w <= 1.0 or h <= 1.0:
+            return
+        r = self.CORNER_RADIUS
+        rect = QRectF(0.75, 0.75, w - 1.5, h - 1.5)
+        clip_path = QPainterPath()
+        clip_path.addRoundedRect(rect, r, r)
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing, True)
+            grad = QLinearGradient(0.0, rect.top(), 0.0, rect.bottom())
+            grad.setColorAt(0.0, QColor(14, 26, 40, 248))
+            grad.setColorAt(0.55, QColor(11, 20, 32, 250))
+            grad.setColorAt(1.0, QColor(9, 17, 27, 252))
+            p.setPen(Qt.NoPen)
+            p.setBrush(grad)
+            p.drawPath(clip_path)
+
+            p.save()
+            p.setClipPath(clip_path)
+            sheen = QLinearGradient(0.0, rect.top(), 0.0, rect.top() + 44.0)
+            sheen.setColorAt(0.0, QColor(255, 255, 255, 18))
+            sheen.setColorAt(0.5, QColor(156, 240, 226, 7))
+            sheen.setColorAt(1.0, QColor(255, 255, 255, 0))
+            p.fillRect(QRectF(rect.left(), rect.top(), rect.width(), 44.0), sheen)
+            p.restore()
+
+            p.setPen(QPen(QColor(102, 232, 212, 86), 1.2))
+            p.setBrush(Qt.NoBrush)
+            p.drawPath(clip_path)
 
 
 def _segment_intersects_rect(p1: QPointF, p2: QPointF, rect: QRectF) -> bool:
@@ -546,10 +791,15 @@ class StageDrawer(QFrame):
         ),
     )
 
+    CORNER_RADIUS = 20.0
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setObjectName("StageDrawer")
-        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setFrameShape(QFrame.NoFrame)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)
+        self.setAttribute(Qt.WA_StyledBackground, False)
+        self.setAutoFillBackground(False)
         self._mode: str = "history"
         self._rendered_reminders_sig: tuple | None = None
         self._rendered_history_sig: tuple | None = None
@@ -557,32 +807,41 @@ class StageDrawer(QFrame):
         self.history_items: list[QFrame] = []
         self.reminder_items: list[QFrame] = []
         self.help_cards: list[tuple[QFrame, str, list[tuple[QPushButton, str]]]] = []
+        self._help_dividers: list[QFrame | None] = []
         self.help_example_buttons: list[QPushButton] = []
 
+        def _make_divider(p_widget: QWidget) -> QFrame:
+            div = QFrame(p_widget)
+            div.setObjectName("DrawerDivider")
+            div.setFixedHeight(1)
+            return div
+
         root = QVBoxLayout(self)
-        root.setContentsMargins(12, 10, 12, 10)
-        root.setSpacing(8)
+        root.setContentsMargins(16, 14, 14, 14)
+        root.setSpacing(10)
 
         # Drawer header
         head = QHBoxLayout()
         head.setContentsMargins(0, 0, 0, 0)
-        head.setSpacing(6)
+        head.setSpacing(8)
         self.title_label = QLabel("История и таймер", self)
-        self.title_label.setStyleSheet("font-size: 14px; font-weight: 600; color: #eff8f6;")
+        self.title_label.setStyleSheet("font-size: 14.5px; font-weight: 600; color: #eff8f6;")
         self.btn_close = QPushButton("", self)
-        self.btn_close.setObjectName("IconBtn")
-        self.btn_close.setFixedSize(26, 24)
+        self.btn_close.setObjectName("DrawerCloseBtn")
+        self.btn_close.setFixedSize(28, 28)
         self.btn_close.setIconSize(QSize(13, 13))
-        self.btn_close.setIcon(make_icon("close", 13, "#9eb8b4"))
+        self.btn_close.setIcon(make_icon("close", 13, "#a8c6c2"))
         self.btn_close.setAccessibleName("Закрыть панель")
         self.btn_close.setToolTip("Закрыть панель")
         self.btn_close.clicked.connect(self.close_requested)
         head.addWidget(self.title_label, 1)
         head.addWidget(self.btn_close)
         root.addLayout(head)
+        root.addWidget(_make_divider(self))
 
         # Mode switcher stack inside the single right glass drawer
         self._mode_stack = QStackedWidget(self)
+        self._mode_stack.setStyleSheet("background: transparent;")
         root.addWidget(self._mode_stack, 1)
 
         # Scrollable history & timer content (guarantees 0 clipping on 1280x552 and 125% DPI)
@@ -590,19 +849,24 @@ class StageDrawer(QFrame):
         self.scroll.setWidgetResizable(True)
         self.scroll.setFrameShape(QFrame.NoFrame)
         self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll.setStyleSheet("background: transparent;")
+        self.scroll.viewport().setAutoFillBackground(False)
         body = QWidget(self.scroll)
+        body.setStyleSheet("background: transparent;")
         bl = QVBoxLayout(body)
-        bl.setContentsMargins(0, 0, 4, 0)
-        bl.setSpacing(10)
+        bl.setContentsMargins(0, 2, 4, 12)
+        bl.setSpacing(12)
         self.scroll.setWidget(body)
         self._mode_stack.addWidget(self.scroll)
 
         # Help mode ("Что я умею")
         help_page = QWidget(self._mode_stack)
+        help_page.setStyleSheet("background: transparent;")
         hpl = QVBoxLayout(help_page)
         hpl.setContentsMargins(0, 0, 0, 0)
-        hpl.setSpacing(8)
+        hpl.setSpacing(10)
         self.help_search_edit = QLineEdit(help_page)
+        self.help_search_edit.setObjectName("DrawerSearchEdit")
         self.help_search_edit.setPlaceholderText("Найти команду или пример…")
         self.help_search_edit.textChanged.connect(self._filter_help_cards)
         hpl.addWidget(self.help_search_edit)
@@ -611,10 +875,13 @@ class StageDrawer(QFrame):
         self.help_scroll.setWidgetResizable(True)
         self.help_scroll.setFrameShape(QFrame.NoFrame)
         self.help_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.help_scroll.setStyleSheet("background: transparent;")
+        self.help_scroll.viewport().setAutoFillBackground(False)
         help_body = QWidget(self.help_scroll)
+        help_body.setStyleSheet("background: transparent;")
         hbl = QVBoxLayout(help_body)
-        hbl.setContentsMargins(0, 0, 4, 0)
-        hbl.setSpacing(8)
+        hbl.setContentsMargins(0, 2, 4, 12)
+        hbl.setSpacing(10)
         self.help_scroll.setWidget(help_body)
         hpl.addWidget(self.help_scroll, 1)
 
@@ -625,18 +892,21 @@ class StageDrawer(QFrame):
         hbl.addWidget(self.help_empty_label)
 
         self.btn_help_open_learning: QPushButton | None = None
-        for cat_title, examples, extra_action in self._HELP_CATEGORIES:
-            card = QFrame(help_body)
-            card.setObjectName("PanelCard")
-            cl = QVBoxLayout(card)
-            cl.setContentsMargins(10, 8, 10, 8)
-            cl.setSpacing(5)
-            cap = QLabel(cat_title.upper(), card)
+        for cat_idx, (cat_title, examples, extra_action) in enumerate(self._HELP_CATEGORIES):
+            div = _make_divider(help_body) if cat_idx > 0 else None
+            if div is not None:
+                hbl.addWidget(div)
+            section = QFrame(help_body)
+            section.setObjectName("DrawerSection")
+            cl = QVBoxLayout(section)
+            cl.setContentsMargins(0, 2, 0, 2)
+            cl.setSpacing(6)
+            cap = QLabel(cat_title.upper(), section)
             cap.setObjectName("SectionCap")
             cl.addWidget(cap)
             ex_entries: list[tuple[QPushButton, str]] = []
             for label, cmd in examples:
-                btn = QPushButton(f"«{label}»", card)
+                btn = QPushButton(f"«{label}»", section)
                 btn.setObjectName("HelpExampleBtn")
                 btn.setToolTip("Подставить команду в строку ввода")
                 btn.clicked.connect(lambda _c=False, c=cmd: self.history_insert_requested.emit(c))
@@ -644,42 +914,43 @@ class StageDrawer(QFrame):
                 ex_entries.append((btn, f"{label} {cmd}".lower()))
                 self.help_example_buttons.append(btn)
             if extra_action == "learning":
-                btn_learn = QPushButton("Открыть раздел «Обучение» →", card)
-                btn_learn.setObjectName("QuickChip")
+                btn_learn = QPushButton("Открыть раздел «Обучение» →", section)
+                btn_learn.setObjectName("DrawerPresetBtn")
                 btn_learn.clicked.connect(self.open_learning_requested)
                 cl.addWidget(btn_learn)
                 self.btn_help_open_learning = btn_learn
-            hbl.addWidget(card)
-            self.help_cards.append((card, cat_title.lower(), ex_entries))
+            hbl.addWidget(section)
+            self.help_cards.append((section, cat_title.lower(), ex_entries))
+            self._help_dividers.append(div)
         hbl.addStretch(1)
         self._mode_stack.addWidget(help_page)
 
-        # 1. Quick Timer Card
-        t_card = QFrame(body)
-        t_card.setObjectName("PanelCard")
-        tl = QVBoxLayout(t_card)
-        tl.setContentsMargins(10, 9, 10, 9)
-        tl.setSpacing(7)
-        t_cap = QLabel("БЫСТРЫЙ ТАЙМЕР", t_card)
+        # 1. Quick Timer Section (airy, zero PanelCard cage)
+        t_sec = QFrame(body)
+        t_sec.setObjectName("DrawerSection")
+        tl = QVBoxLayout(t_sec)
+        tl.setContentsMargins(0, 0, 0, 0)
+        tl.setSpacing(8)
+        t_cap = QLabel("БЫСТРЫЙ ТАЙМЕР", t_sec)
         t_cap.setObjectName("SectionCap")
         tl.addWidget(t_cap)
 
         t_row = QHBoxLayout()
         t_row.setContentsMargins(0, 0, 0, 0)
         t_row.setSpacing(6)
-        self.timer_icon_lbl = QLabel(t_card)
+        self.timer_icon_lbl = QLabel(t_sec)
         self.timer_icon_lbl.setFixedSize(18, 18)
         self.timer_icon_lbl.setAlignment(Qt.AlignCenter)
         self.timer_icon_lbl.setPixmap(make_pixmap("timer", 16, "#7aeedc"))
         self.timer_icon_lbl.hide()
-        self.timer_display = QLabel("Таймер не запущен", t_card)
+        self.timer_display = QLabel("Таймер не запущен", t_sec)
         self.timer_display.setTextFormat(Qt.PlainText)
         self.timer_display.setWordWrap(True)
         self.timer_display.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         self.timer_display.setStyleSheet("color: #96b0ac; font-size: 12.5px; font-weight: 600;")
-        self.btn_reset_timer = QPushButton("Сбросить", t_card)
+        self.btn_reset_timer = QPushButton("Сбросить", t_sec)
         self.btn_reset_timer.setObjectName("DangerBtn")
-        self.btn_reset_timer.setStyleSheet("padding: 4px 9px; font-size: 11.5px;")
+        self.btn_reset_timer.setStyleSheet("padding: 4px 10px; font-size: 11.5px; border-radius: 12px;")
         self.btn_reset_timer.setEnabled(False)
         self.btn_reset_timer.clicked.connect(lambda: self.command_requested.emit("отмени таймер"))
         t_row.addWidget(self.timer_icon_lbl, 0, Qt.AlignVCenter)
@@ -689,27 +960,28 @@ class StageDrawer(QFrame):
 
         preset_grid = QGridLayout()
         preset_grid.setContentsMargins(0, 0, 0, 0)
-        preset_grid.setSpacing(6)
+        preset_grid.setSpacing(7)
         for idx, mins in enumerate((1, 5, 10, 15)):
-            btn = QPushButton(f"{mins} мин", t_card)
-            btn.setObjectName("QuickChip")
+            btn = QPushButton(f"{mins} мин", t_sec)
+            btn.setObjectName("DrawerPresetBtn")
             btn.clicked.connect(lambda _c=False, m=mins: self.command_requested.emit(f"поставь таймер на {m} минут"))
             preset_grid.addWidget(btn, idx // 2, idx % 2)
             self.timer_preset_buttons[mins] = btn
         tl.addLayout(preset_grid)
-        bl.addWidget(t_card)
+        bl.addWidget(t_sec)
+        bl.addWidget(_make_divider(body))
 
-        # 2. Upcoming Reminders Card
-        r_card = QFrame(body)
-        r_card.setObjectName("PanelCard")
-        rl = QVBoxLayout(r_card)
-        rl.setContentsMargins(10, 9, 10, 9)
-        rl.setSpacing(6)
+        # 2. Upcoming Reminders Section (airy, zero PanelCard cage)
+        r_sec = QFrame(body)
+        r_sec.setObjectName("DrawerSection")
+        rl = QVBoxLayout(r_sec)
+        rl.setContentsMargins(0, 0, 0, 0)
+        rl.setSpacing(7)
         r_head = QHBoxLayout()
         r_head.setContentsMargins(0, 0, 0, 0)
-        r_cap = QLabel("БЛИЖАЙШИЕ НАПОМИНАНИЯ", r_card)
+        r_cap = QLabel("БЛИЖАЙШИЕ НАПОМИНАНИЯ", r_sec)
         r_cap.setObjectName("SectionCap")
-        self.unread_badge = QLabel("", r_card)
+        self.unread_badge = QLabel("", r_sec)
         self.unread_badge.setObjectName("FeedBadge")
         self.unread_badge.setProperty("tone", "warn")
         self.unread_badge.hide()
@@ -717,52 +989,84 @@ class StageDrawer(QFrame):
         r_head.addWidget(self.unread_badge)
         rl.addLayout(r_head)
 
-        self.reminders_empty_label = QLabel("Нет запланированных напоминаний", r_card)
+        self.reminders_empty_label = QLabel("Нет запланированных напоминаний", r_sec)
         self.reminders_empty_label.setObjectName("MutedNote")
         self.reminders_empty_label.setWordWrap(True)
         rl.addWidget(self.reminders_empty_label)
 
         self.reminders_list_layout = QVBoxLayout()
         self.reminders_list_layout.setContentsMargins(0, 0, 0, 0)
-        self.reminders_list_layout.setSpacing(5)
+        self.reminders_list_layout.setSpacing(6)
         rl.addLayout(self.reminders_list_layout)
 
-        self.btn_all_reminders = QPushButton("Все напоминания →", r_card)
-        self.btn_all_reminders.setObjectName("QuickChip")
+        self.btn_all_reminders = QPushButton("Все напоминания →", r_sec)
+        self.btn_all_reminders.setObjectName("DrawerPresetBtn")
         self.btn_all_reminders.clicked.connect(self.open_reminders_requested)
         rl.addWidget(self.btn_all_reminders)
-        bl.addWidget(r_card)
+        bl.addWidget(r_sec)
+        bl.addWidget(_make_divider(body))
 
-        # 3. Session History Card
-        h_card = QFrame(body)
-        h_card.setObjectName("PanelCard")
-        hl = QVBoxLayout(h_card)
-        hl.setContentsMargins(10, 9, 10, 9)
-        hl.setSpacing(6)
+        # 3. Session History Section (airy, zero PanelCard cage)
+        h_sec = QFrame(body)
+        h_sec.setObjectName("DrawerSection")
+        hl = QVBoxLayout(h_sec)
+        hl.setContentsMargins(0, 0, 0, 0)
+        hl.setSpacing(7)
         h_head = QHBoxLayout()
         h_head.setContentsMargins(0, 0, 0, 0)
-        h_cap = QLabel("ИСТОРИЯ СЕАНСА", h_card)
+        h_cap = QLabel("ИСТОРИЯ СЕАНСА", h_sec)
         h_cap.setObjectName("SectionCap")
-        self.history_count_label = QLabel("0", h_card)
+        self.history_count_label = QLabel("0", h_sec)
         self.history_count_label.setObjectName("MutedNote")
         h_head.addWidget(h_cap, 1)
         h_head.addWidget(self.history_count_label)
         hl.addLayout(h_head)
 
-        self.history_empty_label = QLabel("История команд пуста", h_card)
+        self.history_empty_label = QLabel("История команд пуста", h_sec)
         self.history_empty_label.setObjectName("MutedNote")
         self.history_empty_label.setWordWrap(True)
         hl.addWidget(self.history_empty_label)
 
         self.history_list_layout = QVBoxLayout()
         self.history_list_layout.setContentsMargins(0, 0, 0, 0)
-        self.history_list_layout.setSpacing(5)
+        self.history_list_layout.setSpacing(6)
         hl.addLayout(self.history_list_layout)
-        bl.addWidget(h_card)
+        bl.addWidget(h_sec)
 
         bl.addStretch(1)
         install_ru_context_menu_tree(self)
         apply_pointing_hand_cursors(self)
+
+    def paintEvent(self, event) -> None:
+        w, h = float(self.width()), float(self.height())
+        if w <= 1.0 or h <= 1.0:
+            return
+        r = self.CORNER_RADIUS
+        rect = QRectF(0.75, 0.75, w - 1.5, h - 1.5)
+        clip_path = QPainterPath()
+        clip_path.addRoundedRect(rect, r, r)
+        with QPainter(self) as p:
+            p.setRenderHint(QPainter.Antialiasing, True)
+            grad = QLinearGradient(0.0, rect.top(), 0.0, rect.bottom())
+            grad.setColorAt(0.0, QColor(13, 24, 37, 246))
+            grad.setColorAt(0.52, QColor(11, 20, 32, 248))
+            grad.setColorAt(1.0, QColor(9, 17, 27, 250))
+            p.setPen(Qt.NoPen)
+            p.setBrush(grad)
+            p.drawPath(clip_path)
+
+            p.save()
+            p.setClipPath(clip_path)
+            sheen = QLinearGradient(0.0, rect.top(), 0.0, rect.top() + 56.0)
+            sheen.setColorAt(0.0, QColor(255, 255, 255, 18))
+            sheen.setColorAt(0.45, QColor(168, 245, 232, 8))
+            sheen.setColorAt(1.0, QColor(255, 255, 255, 0))
+            p.fillRect(QRectF(rect.left(), rect.top(), rect.width(), 56.0), sheen)
+            p.restore()
+
+            p.setPen(QPen(QColor(102, 232, 212, 74), 1.2))
+            p.setBrush(Qt.NoBrush)
+            p.drawPath(clip_path)
 
     @property
     def mode(self) -> str:
@@ -782,7 +1086,7 @@ class StageDrawer(QFrame):
     def _filter_help_cards(self, query: str) -> None:
         q = str(query or "").strip().lower()
         visible_any = False
-        for card, cat_low, ex_entries in self.help_cards:
+        for idx, (card, cat_low, ex_entries) in enumerate(self.help_cards):
             cat_hit = bool(q) and q in cat_low
             card_hit = False
             for btn, search_blob in ex_entries:
@@ -791,6 +1095,9 @@ class StageDrawer(QFrame):
                 if show_btn:
                     card_hit = True
             show_card = (not q) or cat_hit or card_hit
+            div = self._help_dividers[idx] if idx < len(self._help_dividers) else None
+            if div is not None:
+                div.setVisible(show_card and visible_any)
             card.setVisible(show_card)
             if show_card:
                 visible_any = True
@@ -832,11 +1139,11 @@ class StageDrawer(QFrame):
             self.reminders_empty_label.setVisible(len(upcoming) == 0)
             for status, when, body_txt in upcoming[:3]:
                 row = QFrame(self)
-                row.setStyleSheet(
-                    "QFrame {background-color: #0b1420; border: 1px solid rgba(136, 196, 188, 36); border-radius: 7px;}"
-                )
+                row.setObjectName("DrawerTile")
+                row.setAttribute(Qt.WA_StyledBackground, True)
+                row.setAttribute(Qt.WA_Hover, True)
                 row_lay = QVBoxLayout(row)
-                row_lay.setContentsMargins(8, 5, 8, 5)
+                row_lay.setContentsMargins(10, 7, 10, 7)
                 row_lay.setSpacing(2)
                 dot = "● Сработало" if status == "due" else "○ Ожидает"
                 col = "#ffe19e" if status == "due" else "#8adfd2"
@@ -872,15 +1179,15 @@ class StageDrawer(QFrame):
             self.history_empty_label.setVisible(len(hist_entries) == 0)
             for entry in hist_entries:
                 row = QFrame(self)
-                row.setStyleSheet(
-                    "QFrame {background-color: #0b1420; border: 1px solid rgba(136, 196, 188, 34); border-radius: 7px;}"
-                )
+                row.setObjectName("DrawerTile")
+                row.setAttribute(Qt.WA_StyledBackground, True)
+                row.setAttribute(Qt.WA_Hover, True)
                 rl = QHBoxLayout(row)
-                rl.setContentsMargins(8, 5, 6, 5)
+                rl.setContentsMargins(10, 7, 8, 7)
                 rl.setSpacing(6)
                 txt_col = QVBoxLayout()
                 txt_col.setContentsMargins(0, 0, 0, 0)
-                txt_col.setSpacing(1)
+                txt_col.setSpacing(2)
                 src = getattr(entry, "source", "text")
                 cmd_row = QHBoxLayout()
                 cmd_row.setContentsMargins(0, 0, 0, 0)
@@ -1163,9 +1470,9 @@ class ExpandedWindow(QWidget):
         # 3. Secondary Sections Horizontal Navigation Bar (hidden on "commands" Core Stage!)
         self.section_nav_bar = QFrame(self)
         self.section_nav_bar.setObjectName("SectionNavBar")
-        snl = _NavFlowLayout(self.section_nav_bar, margin_h=10, margin_v=5, h_spacing=4, v_spacing=4)
+        snl = _NavFlowLayout(self.section_nav_bar, margin_h=8, margin_v=5, h_spacing=3, v_spacing=4)
 
-        self.btn_back_to_stage = QPushButton("← На сцену Ядра", self.section_nav_bar)
+        self.btn_back_to_stage = QPushButton("← На сцену", self.section_nav_bar)
         self.btn_back_to_stage.setObjectName("BackStageBtn")
         self.btn_back_to_stage.clicked.connect(lambda: self.select_page("commands"))
         snl.addWidget(self.btn_back_to_stage)
@@ -1176,38 +1483,45 @@ class ExpandedWindow(QWidget):
         snl.addWidget(nav_sep)
 
         self._nav_buttons: dict[str, QPushButton] = {}
+        self._nav_icon_kinds: dict[str, str] = {}
         self._page_indices: dict[str, int] = {}
-        for key, title in (
-            ("reminders", "Напоминания"),
-            ("chat", "Спросить Core"),
-            ("learning", "Обучение"),
-            ("capture", "Окна и запись"),
-            ("tunnels", "Туннели"),
-            ("settings", "Настройки"),
-            ("diagnostics", "Диагностика"),
+        for key, title, icon_kind in (
+            ("reminders", "Напоминания", "timer"),
+            ("chat", "Диалог с Ядром", "chat"),
+            ("learning", "Обучение", "spark"),
+            ("capture", "Окна и запись", "video"),
+            ("tunnels", "Туннели", "globe"),
+            ("settings", "Настройки", "settings"),
+            ("diagnostics", "Диагностика", "activity"),
         ):
             btn = QPushButton(title, self.section_nav_bar)
             btn.setObjectName("NavBtn")
+            btn.setIconSize(QSize(13, 13))
+            btn.setIcon(make_icon(icon_kind, 13, "#9ab3ae"))
             btn.clicked.connect(lambda _c=False, k=key: self.select_page(k))
             snl.addWidget(btn)
             self._nav_buttons[key] = btn
+            self._nav_icon_kinds[key] = icon_kind
         self.section_nav_bar.hide()
         root.addWidget(self.section_nav_bar)
 
-        # 4. Full-width Body Container hosting QStackedWidget + Slide-out StageDrawer overlay
+        # 4. Full-width Body Container hosting QStackedWidget + Floating StageDrawer overlay
         self._body_container = QWidget(self)
         self._body_container.setObjectName("StageBody")
         body_lay = QVBoxLayout(self._body_container)
         body_lay.setContentsMargins(0, 0, 0, 0)
         body_lay.setSpacing(0)
-        self.stack = QStackedWidget(self._body_container)
+        self.stack = _CurrentPageStackedWidget(self._body_container)
         self.stack.setObjectName("StageStack")
         body_lay.addWidget(self.stack, 1)
         root.addWidget(self._body_container, 1)
 
-        self._drawer_shadow = _DrawerShadowStrip(self._body_container)
+        self._drawer_scrim = _DrawerScrim(self._body_container)
+        self._drawer_shadow = self._drawer_scrim
+        self._drawer_scrim.clicked.connect(lambda: self.set_drawer_open(False))
         self.drawer = StageDrawer(self._body_container)
         self.drawer.hide()
+        self.sections_popover: SectionsPopover | None = None
         self._drawer_anim = QVariantAnimation(self)
         self._drawer_anim.setDuration(160)
         self._drawer_anim.setEasingCurve(QEasingCurve.OutCubic)
@@ -1216,7 +1530,7 @@ class ExpandedWindow(QWidget):
 
         # Build Core Stage ("commands") + staged placeholders (replaced in production mode)
         self._build_commands_page()
-        self._build_staged_page("chat", "Спросить Core", "Раздел чата Core 0.53.")
+        self._build_staged_page("chat", "Диалог с Ядром", "Раздел диалога с доказательным Ядром.")
         self._build_staged_page("learning", "Обучение", "Раздел личных фраз и обучения.")
         self._build_staged_page("reminders", "Напоминания", "Раздел напоминаний и таймера.")
         self._build_staged_page("capture", "Окна и запись", "Раздел окон и записи.")
@@ -1749,33 +2063,74 @@ class ExpandedWindow(QWidget):
             self.select_page("commands")
 
     def build_sections_menu(self) -> QMenu:
-        """Build a quick dark-glass jump menu across all 7 secondary sections."""
+        """Build a quick dark-glass jump menu across the 6 working sections (settings has its own gear button)."""
         menu = QMenu(self)
-        for key, title in (
-            ("reminders", "Напоминания"),
-            ("chat", "Спросить Core"),
-            ("learning", "Обучение"),
-            ("capture", "Окна и запись"),
-            ("tunnels", "Туннели"),
-            ("settings", "Настройки"),
-            ("diagnostics", "Диагностика"),
-        ):
+        for key, _icon, title, _sub in SectionsPopover.ITEMS:
             act = menu.addAction(title)
             act.setCheckable(True)
             act.setChecked(self._current_page == key)
             act.triggered.connect(lambda _c=False, k=key: self.select_page(k))
         return style_dark_menu(menu)
 
-    def _on_sections_btn_clicked(self) -> None:
-        if self._current_page == "commands":
-            self.select_page(self._last_secondary_page or "settings")
+    def _sync_header_nav_highlights(self) -> None:
+        key = self._current_page
+        is_stage = key == "commands"
+        popover_open = self.sections_popover is not None and self.sections_popover.isVisible()
+        self.btn_sections.setProperty("active", ((not is_stage) and (key != "settings")) or popover_open)
+        self.btn_sections.style().unpolish(self.btn_sections)
+        self.btn_sections.style().polish(self.btn_sections)
+        self.btn_settings.setProperty("active", key == "settings")
+        self.btn_settings.style().unpolish(self.btn_settings)
+        self.btn_settings.style().polish(self.btn_settings)
+
+    def open_sections_popover(self) -> SectionsPopover:
+        """Open the floating rounded 2x3 SectionsPopover right-aligned under btn_sections."""
+        if self.sections_popover is None:
+            self.sections_popover = SectionsPopover(self, current_page=self._current_page)
+            self.sections_popover.section_selected.connect(self.select_page)
+            self.sections_popover.closed.connect(self._sync_header_nav_highlights)
         else:
-            menu = self.build_sections_menu()
-            try:
-                pos = self.btn_sections.mapToGlobal(QPoint(0, self.btn_sections.height() + 4))
-                menu.exec(pos)
-            finally:
-                menu.deleteLater()
+            self.sections_popover.set_current_page(self._current_page)
+        pop = self.sections_popover
+        pop.set_anchor_global_rect(QRect(self.btn_sections.mapToGlobal(QPoint(0, 0)), self.btn_sections.size()))
+        pop.adjustSize()
+        pw = max(360, pop.sizeHint().width())
+        ph = max(220, pop.sizeHint().height())
+        pop.resize(pw, ph)
+
+        btn_br = self.btn_sections.mapToGlobal(QPoint(self.btn_sections.width(), self.btn_sections.height() + 6))
+        win_tl = self.mapToGlobal(QPoint(0, 0))
+        win_br = self.mapToGlobal(QPoint(self.width(), self.height()))
+        x = btn_br.x() - pw
+        y = btn_br.y()
+
+        # Clamp within window right/left bounds; clamp to screen only when screen is at least as wide as window
+        x = min(x, win_br.x() - pw - 10)
+        x = max(x, win_tl.x() + 10)
+        screen = self.screen() or QApplication.primaryScreen()
+        if screen is not None:
+            avail = screen.availableGeometry()
+            if avail.width() >= max(pw + 24, self.width() - 40) and avail.height() >= max(ph + 24, self.height() - 40):
+                x = max(avail.left() + 8, min(x, avail.right() - pw - 8))
+                if y + ph > avail.bottom() - 8:
+                    y = max(avail.top() + 8, btn_br.y() - self.btn_sections.height() - ph - 12)
+        pop.move(x, y)
+        pop.show()
+        pop.raise_()
+        self._sync_header_nav_highlights()
+        return pop
+
+    def _on_sections_btn_clicked(self) -> None:
+        pop = self.sections_popover
+        if pop is not None:
+            if pop.isVisible():
+                pop.hide()
+                pop._last_external_hide_mono = 0.0
+                return
+            if pop._last_external_hide_mono > 0.0 and (time.monotonic() - pop._last_external_hide_mono) < 0.20:
+                pop._last_external_hide_mono = 0.0
+                return
+        self.open_sections_popover()
 
     def _on_drawer_command(self, cmd: str) -> None:
         clean = str(cmd or "").strip()
@@ -1815,17 +2170,41 @@ class ExpandedWindow(QWidget):
         else:
             self.open_drawer_mode("history")
 
+    DRAWER_MARGIN_TOP = 10
+    DRAWER_MARGIN_RIGHT = 12
+    DRAWER_MARGIN_BOTTOM = 12
+
+    def _drawer_geometry(self, bw: int, bh: int) -> tuple[int, int, int, int]:
+        dw = self._drawer_width()
+        dh = max(220, bh - (self.DRAWER_MARGIN_TOP + self.DRAWER_MARGIN_BOTTOM))
+        target_x = max(self.DRAWER_MARGIN_RIGHT, bw - dw - self.DRAWER_MARGIN_RIGHT)
+        target_y = self.DRAWER_MARGIN_TOP
+        return target_x, target_y, dw, dh
+
+    def _apply_drawer_frame_x(self, x: int, bw: int, bh: int) -> None:
+        target_x, target_y, dw, dh = self._drawer_geometry(bw, bh)
+        start_x = bw + 8
+        span = max(1.0, float(start_x - target_x))
+        progress = max(0.0, min(1.0, float(start_x - x) / span))
+        scrim_w = min(bw, dw + _DrawerScrim.EXTRA_VEIL_W)
+        scrim_x = max(0, bw - scrim_w)
+        self._drawer_scrim.setGeometry(scrim_x, 0, scrim_w, bh)
+        self._drawer_scrim.set_drawer_rect(
+            QRectF(float(x - scrim_x), float(target_y), float(dw), float(dh)),
+            opacity=progress,
+        )
+        self.drawer.setGeometry(x, target_y, dw, dh)
+        self._drawer_scrim.raise_()
+        self.drawer.raise_()
+
     def _on_drawer_anim_value(self, value) -> None:
         if not self.drawer.isVisible():
             return
+        bw = self._body_container.width()
         bh = self._body_container.height()
-        dw = self.drawer.width() if self.drawer.width() > 0 else self._drawer_width()
-        x = int(round(float(value)))
-        self.drawer.setGeometry(x, 0, dw, bh)
-        sw = _DrawerShadowStrip.SHADOW_W
-        self._drawer_shadow.setGeometry(x - sw, 0, sw, bh)
-        self._drawer_shadow.raise_()
-        self.drawer.raise_()
+        if bw <= 0 or bh <= 0:
+            return
+        self._apply_drawer_frame_x(int(round(float(value))), bw, bh)
 
     def set_drawer_open(self, opened: bool) -> None:
         want = bool(opened)
@@ -1842,39 +2221,37 @@ class ExpandedWindow(QWidget):
         if want:
             bw = self._body_container.width()
             bh = self._body_container.height()
-            dw = self._drawer_width()
-            target_x = max(0, bw - dw)
-            sw = _DrawerShadowStrip.SHADOW_W
             if self._animated and (not was_open) and bw > 0 and bh > 0:
-                self.drawer.setGeometry(bw, 0, dw, bh)
-                self._drawer_shadow.setGeometry(bw - sw, 0, sw, bh)
-                self._drawer_shadow.show()
-                self._drawer_shadow.raise_()
+                target_x, _ty, _dw, _dh = self._drawer_geometry(bw, bh)
+                start_x = bw + 8
+                self._apply_drawer_frame_x(start_x, bw, bh)
+                self._drawer_scrim.show()
+                self._drawer_scrim.raise_()
                 self.drawer.show()
                 self.drawer.raise_()
                 if self.drawer.layout() is not None:
                     self.drawer.layout().activate()
-                self._drawer_anim.setStartValue(float(bw))
+                self._drawer_anim.setStartValue(float(start_x))
                 self._drawer_anim.setEndValue(float(target_x))
                 self._drawer_anim.start()
             else:
                 self._position_drawer()
-                self._drawer_shadow.show()
-                self._drawer_shadow.raise_()
+                self._drawer_scrim.show()
+                self._drawer_scrim.raise_()
                 self.drawer.show()
                 self.drawer.raise_()
                 if self.drawer.layout() is not None:
                     self.drawer.layout().activate()
         else:
             self.drawer.hide()
-            self._drawer_shadow.hide()
+            self._drawer_scrim.hide()
         self._sync_cmd_page_margins()
         self._sync_stage_hud_layout()
         self.update()
 
     def _drawer_width(self) -> int:
         bw = self._body_container.width()
-        return min(340, max(280, bw - 40)) if bw > 0 else 340
+        return min(352, max(292, bw - 32)) if bw > 0 else 352
 
     def _sync_cmd_page_margins(self) -> None:
         low = self._is_low_height()
@@ -1887,17 +2264,14 @@ class ExpandedWindow(QWidget):
         bh = self._body_container.height()
         if bw <= 0 or bh <= 0:
             return
-        dw = self._drawer_width()
-        target_x = max(0, bw - dw)
-        sw = _DrawerShadowStrip.SHADOW_W
-        self.drawer.setGeometry(target_x, 0, dw, bh)
-        self._drawer_shadow.setGeometry(target_x - sw, 0, sw, bh)
+        target_x, _ty, _dw, _dh = self._drawer_geometry(bw, bh)
+        self._apply_drawer_frame_x(target_x, bw, bh)
         if self.drawer.isVisible():
-            self._drawer_shadow.show()
-            self._drawer_shadow.raise_()
+            self._drawer_scrim.show()
+            self._drawer_scrim.raise_()
             self.drawer.raise_()
         else:
-            self._drawer_shadow.hide()
+            self._drawer_scrim.hide()
         self._sync_cmd_page_margins()
         if self._current_page == "commands":
             self.update()
@@ -2723,14 +3097,18 @@ class ExpandedWindow(QWidget):
         self.brand_label.setVisible(is_stage)
         self.brand_sep.setVisible(is_stage)
         self.section_nav_bar.setVisible(not is_stage)
-        self.btn_sections.setProperty("active", (not is_stage) and (key != "settings"))
-        self.btn_sections.style().unpolish(self.btn_sections)
-        self.btn_sections.style().polish(self.btn_sections)
-        self.btn_settings.setProperty("active", key == "settings")
-        self.btn_settings.style().unpolish(self.btn_settings)
-        self.btn_settings.style().polish(self.btn_settings)
+        if self.sections_popover is not None:
+            self.sections_popover.set_current_page(key)
+            if self.sections_popover.isVisible():
+                self.sections_popover.hide()
+                self.sections_popover._last_external_hide_mono = 0.0
+        self._sync_header_nav_highlights()
         for k, btn in self._nav_buttons.items():
-            btn.setProperty("active", k == key)
+            is_act = k == key
+            btn.setProperty("active", is_act)
+            ik = self._nav_icon_kinds.get(k)
+            if ik:
+                btn.setIcon(make_icon(ik, 13, "#9af8e8" if is_act else "#9ab3ae"))
             btn.style().unpolish(btn)
             btn.style().polish(btn)
         if not is_stage and self.drawer.isVisible():
@@ -2768,7 +3146,7 @@ class ExpandedWindow(QWidget):
         """Replace staged placeholders with real production Desktop pages."""
         self._production_mode = True
         titles = {
-            "chat": "Спросить Core",
+            "chat": "Диалог с Ядром",
             "learning": "Обучение",
             "reminders": "Напоминания",
             "capture": "Окна и запись",

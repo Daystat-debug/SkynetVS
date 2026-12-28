@@ -1,0 +1,200 @@
+{
+  "release": "0.9.37",
+  "channel": "lab",
+  "build": "build93-lab-0937-a1",
+  "base_commit": "9a67fccd351267c28e933cd8a17fb74efb3856ab",
+  "stage": "Stage A.1 + Stage B LIVE Win11 PASS (ready for Lab publication after independent review and owner confirmation)",
+  "title": "Продуктовый дизайн 1.0 без компромиссов + Мгновенный голос обновления (< 0,5 с)",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228",
+  "artifacts": {
+    "pin": "2c4ce8f5aa200ece26163f8a55221df807a43619e77cfdf3c3b281a4fc9993e0",
+    "slot": "slot-97c1b4f6eebc",
+    "previous_slot": "slot-4959e5f577ca",
+    "zip_bytes": 252124706,
+    "zip_files": 695,
+    "zip_sha256": "c2f00283386b3017aa0ec371e87649b206b7cae7e4b30b295b6bb5bd2f877ca5",
+    "exe_bytes": 6626147,
+    "exe_sha256": "cdc0a6050adcf291faea7832132af05423877e570836e735eeabb55fec4063f6",
+    "manifest_bytes": 97812,
+    "manifest_sha256": "1ef397d7836f7b0b1f1a4e57dc8b0fb60069888dc137366511939e0921020faa",
+    "setup_exe_name": "SkynetVS-Setup-0.9.37.exe",
+    "setup_exe_stand_path": "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228\\build93-lab-0937-a1\\SkynetVS-Setup-0.9.37.exe",
+    "setup_exe_project_copy": "C:\\Project\\SkynetVS-Setup-0.9.37.exe",
+    "setup_bytes": 241899544,
+    "setup_sha256": "d4697ba918dafb93381c9f21e200bc858ece96c17117c70786340d14ae717e31",
+    "setup_stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+    "setup_payload_bytes": 241450392,
+    "setup_payload_sha256": "ef0ffda9c7be63414ab515bae1898b17c7f3c4c1422374b9049b8a6f40fc6be5",
+    "setup_unpacked_bytes": 447193851,
+    "setup_block_count": 54,
+    "setup_compression_ratio": 0.5399,
+    "setup_vs_zip_ratio": 0.9594,
+    "setup_verify_payload_rc": 0,
+    "contents_json": "contents-e4380dba0738.json",
+    "probe_json": "desk-probe-53dd5e9bff.json",
+    "cycle_json": "desk-cycle-a6096ddd7f2b39957580d45a.json",
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "s0935_slots_preserved": {
+      "active": "slot-02b06f893482",
+      "previous": null
+    },
+    "s0936_slots_preserved": {
+      "active": "slot-fc50ce96a136",
+      "previous": "slot-2dc4bd312ed6"
+    }
+  },
+  "blocks": {
+    "block1_ram_parked_espeech_and_instant_update_voice": {
+      "no_os_exit_in_idle_parker": true,
+      "zero_spin_loop_while_parked": true,
+      "runtime_espeech_daemon_byte_synced": true,
+      "start_parked_in_games_vram_mib": 0.0,
+      "universal_update_phrase_precached_r42": true,
+      "local_pcm_cache_instant_update_announce": true
+    },
+    "block2_floating_glass_stage_drawer_and_scrim": {
+      "corner_radius_px": 20,
+      "margins_px": {
+        "top": 10,
+        "right": 12,
+        "bottom": 12
+      },
+      "drawer_scrim_with_outside_click_close": true,
+      "orb_shift_px": 0,
+      "panel_cards_inside_drawer": 0,
+      "outer_corner_alphas": [0, 0, 0, 0]
+    },
+    "block3_sections_popover_and_single_row_navbar": {
+      "btn_sections_opens_popover_always": true,
+      "popover_grid": "2x3",
+      "popover_tiles": 6,
+      "popover_settings_duplicate": false,
+      "popover_highlight_on_open_and_second_click_close": true,
+      "new_vector_icons": ["chat", "spark", "video", "globe", "activity", "minus", "plus"],
+      "navbar_single_row_100_125_dpi_px": 0
+    },
+    "block4_unified_sliders_buttonless_spinboxes_fonts_and_pages": {
+      "font_stack": "\"Segoe UI\", \"Segoe UI Variable Text\", Arial, sans-serif",
+      "unified_slider_settings": ["gain", "speed", "seconds", "command_window_sec", "volume_step"],
+      "spinbox_button_symbols": "NoButtons",
+      "learning_vector_steppers": 2,
+      "learning_kind_combo_min_width": 156,
+      "settings_c4_089_hidden_in_zero_vosk": true,
+      "diagnostics_import_089_button": true,
+      "core_chat_title": "Диалог с Ядром",
+      "current_page_stacked_widget_min_h_552_le_494": true,
+      "tunnels_status_pill_rounded": true
+    }
+  },
+  "stage_a_checks": {
+    "renders_125_dpi_dir": "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228\\stage_a_renders_125",
+    "renders_125_dpi_count": 15,
+    "renders_125_dpi_visually_verified": true,
+    "desktop0937_checks": "5/5 PASS",
+    "desktop0936_checks": "7/7 PASS",
+    "desktop0935_checks_on_0937_setup": "3/3 PASS (exe_size=241899544, verified_files=695)",
+    "desktop096_checks_exe": "4/4 PASS (launch 2688 / 1516 ms, 0 leftover)",
+    "desktop094_checks": "PASS (dpi100 + dpi125 from .venv & lab python, 1280x552 min_h=125..407 <= 494, 0 clipping)",
+    "modern_release_checks": "PASS",
+    "r36_unit_checks": "PASS",
+    "sv_test": "161980 PASS (p95=9.5282 ms)",
+    "turns_and_interruptions": "PASS",
+    "domain_gates_close_guard_recycle_snapshots_playback_disputes_migration_models_targets": "PASS",
+    "desktop32_321_091b_095_097_099_0934_checks": "PASS",
+    "frozen_diff_bytes": 0,
+    "extra_frozen_diff_bytes": 0,
+    "crlf_files": 0
+  },
+  "stage_b_live_win11": {
+    "pass": true,
+    "duration_s": 38.71,
+    "dpi_ratio": 1.25,
+    "orb_backend": "opengl",
+    "evidence_dir": "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228\\live_evidence",
+    "acceptance_json": "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228\\live_evidence\\live-acceptance-0937.json",
+    "zip_sha256_unchanged": "c2f00283386b3017aa0ec371e87649b206b7cae7e4b30b295b6bb5bd2f877ca5",
+    "setup_sha256_unchanged": "d4697ba918dafb93381c9f21e200bc858ece96c17117c70786340d14ae717e31",
+    "clipboard_unchanged": {
+      "len": 5320,
+      "sha16": "6a0af6d32c4867b8"
+    },
+    "volume_unchanged": [1.0, false],
+    "leaked_processes": 0,
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228\\slot-97c1b4f6eebc\\SkynetVS.exe",
+      "pid": 29424,
+      "hwnd": 13110120,
+      "window_title": "SkynetVS",
+      "ready_ms": 1777.2,
+      "has_icon": true,
+      "exit_code": 0,
+      "r42_subdirs": 0,
+      "process_alive_after": false
+    },
+    "live_ui": {
+      "hwnd": 2493364,
+      "window_title": "SkynetVS",
+      "dwm_title_rgb": [11, 19, 30],
+      "stage_drawer_orb_shift_px": 0,
+      "stage_drawer_margins_px": {
+        "top": 10,
+        "right": 12,
+        "bottom": 12
+      },
+      "stage_drawer_panel_cards": 0,
+      "sections_popover_tiles": 6,
+      "sections_popover_highlight_on_open": true,
+      "sections_popover_win11_second_click_closed_cleanly": true,
+      "navbar_span_125_px": 0,
+      "core_chat_messages_height_with_proof": 244,
+      "settings_unified_sliders_count": 5,
+      "settings_spinboxes_no_buttons": 5,
+      "settings_c4_089_hidden": true,
+      "learning_kind_combo_width": 168,
+      "learning_app_text_width": 71,
+      "learning_steppers_no_buttons": 2,
+      "r42_qt_subdirs": 0,
+      "screenshots": [
+        "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228\\live_evidence\\live_0937_stage_drawer.png",
+        "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228\\live_evidence\\live_0937_sections_popover.png",
+        "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228\\live_evidence\\live_0937_chat_navbar.png",
+        "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228\\live_evidence\\live_0937_settings_sliders.png",
+        "D:\\SkynetVS-Lab\\Desktop0937-Lab-20261228\\live_evidence\\live_0937_learning_steppers.png"
+      ]
+    },
+    "live_espeech_voice": {
+      "phrase": "Доступно новое обновление Скайнет. Запустить обновление?",
+      "hosted_by_engine_exe": true,
+      "engine_pid": 28696,
+      "engine_image_basename": "SkynetVSEngine.exe",
+      "cold_start_ms": 17629.6,
+      "vram_active_mib": 1858.0,
+      "park_to_ram_ms": 672.0,
+      "vram_after_park_mib": 0.0,
+      "vram_allocated_after_park_bytes": 0,
+      "vram_reserved_after_park_bytes": 0,
+      "stayed_alive_in_ram_no_exit": true,
+      "parked_cpu_pct_1_5s": 0.0,
+      "ram_to_gpu_wake_ttfa_ms": 818.2,
+      "ram_to_gpu_synth_total_ms": 1115.0,
+      "same_pid_after_ram_wake": true,
+      "audio_sec": 4.69,
+      "sample_rate": 24000,
+      "chunks": 2,
+      "live_audio_played": true,
+      "sapi_fallback_count": 0,
+      "local_pcm_cache_source": "cache",
+      "local_pcm_cache_hit_ms": 8.55,
+      "vram_during_cache_hit_mib": 0.0,
+      "shutdown_ms": 822.8,
+      "orphan_processes": 0
+    }
+  },
+  "lab_publication": {
+    "published": false,
+    "status": "Awaiting independent acceptance and explicit owner confirmation before publishing to Lab"
+  }
+}
