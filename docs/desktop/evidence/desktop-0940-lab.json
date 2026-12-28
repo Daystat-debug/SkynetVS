@@ -4,7 +4,7 @@
   "build": "build96-lab-0940-a2",
   "previous_build": "build96-lab-0940-a1",
   "base_commit": "1dad804625885dffa8440fbf3fc98e6671174b6b",
-  "stage": "STAGE_A2_AND_STAGE_B_LIVE_PASS_AWAITING_LAB_PUBLISH_APPROVAL",
+  "stage": "PUBLISHED_TO_LAB",
   "title": "Этап 4.2 «Честный DXGI VRAM и диета в играх, Живые часы + Свежий поиск, Долговременная память „Что я помню“ и UX ошибок обновления»",
   "stand": "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228",
   "artifacts": {
@@ -18,7 +18,12 @@
     "zip_receipt_tree": "a39e598947176a898a1c58085c844092bfc99f65",
     "exe_bytes": 6847518,
     "exe_sha256": "a28f97000840555f6db1274b623a4f1131f67d6c2e1dae5344f13ecb8f9164d9",
-    "setup_exe_built": false,
+    "setup_exe_built": true,
+    "setup_exe": "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\build96-lab-0940-a2\\SkynetVS-Setup-0.9.40.exe",
+    "setup_exe_project_copy": "C:\\Project\\SkynetVS-Setup-0.9.40.exe",
+    "setup_bytes": 242184600,
+    "setup_sha256": "f29021b9ec150b3a3604713da3b3612509d8c11976df45130c4c9afb68523aea",
+    "setup_verify_payload_rc": 0,
     "contents_json": "contents-349b53e6e602.json",
     "probe_json": "desk-probe-137f41de6b.json",
     "cycle_json": "desk-cycle-cbeddc23d543dbc322a54edb.json",
@@ -220,6 +225,52 @@
       "wav_peak_int16": 25126,
       "llm_parked_vram_mib": 0.0,
       "tts_parked_vram_mib": 0.0
+    }
+  },
+  "lab_publication": {
+    "status": "PUBLISHED",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "accepted_checkpoint": "9ed04dada5d5733cc12223b20ff95312daa00390",
+    "active_catalog": "catalog-0.9.40-fe1b04352c44",
+    "active_compose": "deploy\\updates-0.9.40-fe1b04352c44\\updates.yaml",
+    "recovery_catalog": "catalog-0.9.39-ef7db65d68dc",
+    "recovery_compose": "deploy\\updates-0.9.39-ef7db65d68dc\\updates.yaml",
+    "recovery_zip_sha256": "ef7db65d68dcbfc7be5d9204b838dfd8c7f2ce9a2cc14902acf0c988bf41eb4c",
+    "release_tree": "a39e598947176a898a1c58085c844092bfc99f65",
+    "manifest_sha256": "18d01890ca5bdc096adb2906f83e41c5d30e3f619feb92b211b7a7179367421f",
+    "pinned_signature_verified": true,
+    "zip_bytes": 252407855,
+    "zip_sha256": "fe1b04352c4400a1ca6004244aebea1be2f88b73a4ab1dc48e890f9ace9acb3a",
+    "delta_0939_to_0940": {
+      "bytes": 7133550,
+      "sha256": "d5513ec8c64c1b464d1af1ef94e1a0fc5de3dba3aa3b2f085d42391db13cf306",
+      "records": 477,
+      "reused_compressed_bytes": 245278606,
+      "reconstructed_verified": true
+    },
+    "setup_exe": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0940-Lab-20261228\\build96-lab-0940-a2\\SkynetVS-Setup-0.9.40.exe",
+      "project_copy": "C:\\Project\\SkynetVS-Setup-0.9.40.exe",
+      "bytes": 242184600,
+      "sha256": "f29021b9ec150b3a3604713da3b3612509d8c11976df45130c4c9afb68523aea",
+      "stub_bytes": 449024,
+      "stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+      "verify_payload_rc": 0
+    },
+    "container_id": "2e19810e9d84cb54f37fdbfecefa91f783623d77ff336726636bd85bef48e357",
+    "health": "healthy",
+    "diagnostics_unchanged": true,
+    "inspect_archive_extract_verified": true,
+    "small_vosk_http": 200,
+    "preview_http": 404,
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0940-fe1b04352c44\\published.json",
+    "cleanup_lab": {
+      "removed": 176,
+      "total": 176,
+      "errors": 0,
+      "freed_gib": 2.92,
+      "free_after_gib": 198.89,
+      "free_after_bytes": 213555183616
     }
   }
 }
