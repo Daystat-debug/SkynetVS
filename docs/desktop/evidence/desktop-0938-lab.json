@@ -3,7 +3,7 @@
   "channel": "lab",
   "build": "build94-lab-0938-a2",
   "base_commit": "86ed2a6d34f50941810788d71d779e1881739696",
-  "stage": "READY FOR LAB PUBLICATION (Stage A.2 + Stage B LIVE Win11 PASS)",
+  "stage": "PUBLISHED to Lab (catalog-0.9.38-57d9c7781a90)",
   "title": "Версия SkynetVS 0.9.38 в верхней рамке окна + Удаление диалогов с восстановлением в Диалоге с Ядром",
   "stand": "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228",
   "artifacts": {
@@ -155,10 +155,43 @@
     }
   },
   "lab_publication": {
-    "published": false,
-    "ready_for_architect_review_and_owner_approval": true,
-    "current_active_lab_version": "0.9.37",
-    "current_active_lab_catalog": "catalog-0.9.37-c2f00283386b",
-    "current_recovery_catalog": "catalog-0.9.36-c622d755ecc9"
+    "published": true,
+    "version": "0.9.38",
+    "channel": "lab",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "active_catalog": "catalog-0.9.38-57d9c7781a90",
+    "active_compose": "deploy\\updates-0.9.38-57d9c7781a90\\updates.yaml",
+    "accepted_checkpoint": "8a82daef852c028c44e4e41ba5484eb169f226ce",
+    "manifest_sha256": "18f2bd6be3c4128b892f892ec33f0039747b9e228f24b563ce109b5d2864bed2",
+    "pinned_signature_verified": true,
+    "http_zip_bytes": 252132384,
+    "http_zip_sha256": "57d9c7781a9031cb4d1a4a723c25af74fd02af20353f4493824dfbc05be267f8",
+    "delta_0937_to_0938_bytes": 6967881,
+    "delta_0937_to_0938_sha256": "804ba37e0cbbc4f1ea03a5dc57ef3eca27d7f04635abafe87ffacf88cf831d0c",
+    "delta_records": 1337,
+    "delta_reused_compressed_bytes": 245176544,
+    "reconstructed_bytes": 252132384,
+    "reconstructed_sha256": "57d9c7781a9031cb4d1a4a723c25af74fd02af20353f4493824dfbc05be267f8",
+    "setup_exe_stand_path": "D:\\SkynetVS-Lab\\Desktop0938-Lab-20261228\\build94-lab-0938-a2\\SkynetVS-Setup-0.9.38.exe",
+    "setup_exe_project_copy": "C:\\Project\\SkynetVS-Setup-0.9.38.exe",
+    "setup_exe_bytes": 241909848,
+    "setup_exe_sha256": "51ec6285004a760bf6afb2130160fd13f2962daf2e56016f9bf09137feb38018",
+    "small_vosk_http": 200,
+    "small_vosk_sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb",
+    "preview_http": 404,
+    "container_id": "88125008082e7b3bea2f995b07b091a19873e882502cadfdd0854219f733d27f",
+    "old_container_id": "5ee85332aec9aab0548dba4973d7de39bec5d2b46ff765f1028b49bf758b23e4",
+    "container_health": "healthy",
+    "recovery_version": "0.9.37",
+    "recovery_catalog": "catalog-0.9.37-c2f00283386b",
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0938-57d9c7781a90\\published.json",
+    "diagnostics_unchanged": true,
+    "cleanup_lab": {
+      "removed": 176,
+      "errors": 0,
+      "freed_bytes": 3427708928,
+      "free_after_bytes": 214859726848,
+      "top_level_remaining": 56
+    }
   }
 }
