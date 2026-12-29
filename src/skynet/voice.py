@@ -589,6 +589,9 @@ class TurnPerfTracker:
         self.tts_source: str = "без озвучки"
         self.skill: str = ""
         self.is_network: bool = False
+        self.speaker_emb: tuple[float, ...] | None = None
+        self.speaker_ms: float = 0.0
+        self.utterance_duration_s: float = 0.0
         self._exec_start: float | None = None
         self._emitted: bool = False
         self._lock = threading.Lock()
@@ -619,12 +622,20 @@ class TurnPerfTracker:
         decode_ms: float = 0.0,
         backend: str = "Vosk",
         warm: bool = True,
+        speaker_emb: tuple[float, ...] | None = None,
+        speaker_ms: float = 0.0,
+        duration_s: float = 0.0,
     ) -> None:
         with self._lock:
             self.stt_wake_ms = max(0.0, float(wake_ms))
             self.stt_decode_ms = max(0.0, float(decode_ms))
             self.stt_backend = str(backend or "Vosk").strip()
             self.stt_warm = bool(warm)
+            if speaker_emb is not None:
+                self.speaker_emb = tuple(float(v) for v in speaker_emb)
+            self.speaker_ms = max(0.0, float(speaker_ms))
+            if duration_s > 0.0:
+                self.utterance_duration_s = float(duration_s)
 
     def set_nlu(self, ms: float, *, command: str | None = None) -> None:
         with self._lock:
@@ -1955,7 +1966,7 @@ class Voice:
                     if ctx_cmd.kind == "shell":
                         if ctx_cmd.shell_kind == "update_check":
                             return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
-                        if ctx_cmd.shell_kind in ("folder", "clock", "devtunnel", "help_drawer"):
+                        if ctx_cmd.shell_kind in ("folder", "clock", "devtunnel", "help_drawer", "memory_screen"):
                             return dict(
                                 status="VOICE_SHELL_COMMAND",
                                 kind=ctx_cmd.shell_kind,
@@ -2006,7 +2017,7 @@ class Voice:
                                 trace_log(tag, f"«{original_spoken_text}» -> канон «{nlu_cmd.canonical_text}» -> {nlu_cmd.label}")
                         if nlu_cmd.shell_kind == "update_check":
                             return dict(status="VOICE_UPDATE_CHECK", text=original_spoken_text)
-                        if nlu_cmd.shell_kind in ("folder", "clock", "devtunnel", "help_drawer"):
+                        if nlu_cmd.shell_kind in ("folder", "clock", "devtunnel", "help_drawer", "memory_screen"):
                             return dict(
                                 status="VOICE_SHELL_COMMAND",
                                 kind=nlu_cmd.shell_kind,

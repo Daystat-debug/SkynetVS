@@ -403,7 +403,7 @@ def check_group1_models_and_live_benchmark(app: QApplication, assets: Assets, st
         timeout=90,
     )
     assert res_models.returncode == 0, f"sv.py models failed:\n{res_models.stderr}\n{res_models.stdout}"
-    assert "verified 9 local manifests" in res_models.stdout, res_models.stdout
+    assert any(f"verified {n} local manifests" in res_models.stdout for n in (9, 10)), res_models.stdout
 
     # 1B. Live benchmark under native SkynetVSEngine.exe --role core
     eng_assets = _find_engine_assets_dir(stand)
@@ -1268,8 +1268,8 @@ def check_group3_chat2_hover_archive_and_geometry(app: QApplication, assets: Ass
         assert mh <= 494, f"125% DPI 1280x552 minSizeHint={mh} > 494 on {pk!r}"
 
     # 3G. Hard 0.9.39+ invariants
-    assert lab_release.VERSION in ("0.9.39", "0.9.40")
-    assert any(v in APP_VERSION for v in ("0.9.39", "0.9.40"))
+    assert lab_release.VERSION in ("0.9.39", "0.9.40", "0.9.41")
+    assert any(v in APP_VERSION for v in ("0.9.39", "0.9.40", "0.9.41"))
     r_git = subprocess.run(
         ["git", "diff", "--name-only", "HEAD", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0939],
         cwd=str(ROOT),

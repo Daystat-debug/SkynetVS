@@ -82,6 +82,7 @@ def _shell_cmd(
         ("folder", "recordings"): "OPEN_FOLDER_SHORTCUT",
         ("update_check", "update_check"): "VOICE_UPDATE_CHECK",
         ("help_drawer", "capabilities"): "HELP_CAPABILITIES",
+        ("memory_screen", "what_i_remember"): "OPEN_MEMORY_SCREEN",
     }
     if shell_kind == "devtunnel":
         act = shell_target.split(":", 1)[0]
@@ -731,6 +732,17 @@ _HELP_DRAWER_RE = re.compile(
     r"(?:открой|покажи)\s+(?:свою\s+|твою\s+)?шпаргалку(?:\s+(?:команд|возможностей|по\s+командам))?|"
     r"шпаргалку(?:\s+(?:команд|возможностей|по\s+командам))?\s+(?:открой|покажи)|"
     r"(?:(?:открой|покажи)\s+)?справк[ау]\s+по\s+командам"
+    r")$",
+    re.I,
+)
+_MEMORY_SCREEN_RE = re.compile(
+    r"^(?:"
+    r"(?:открой|покажи|раскрой)\s+(?:(?:раздел|экран|вкладку)\s+)?(?:"
+    r"(?:мою\s+|свою\s+|твою\s+|долговременную\s+)?память(?:\s+ядра)?|"
+    r"что\s+ты\s+(?:обо\s+мне\s+|про\s+меня\s+)?помнишь|"
+    r"что\s+я\s+помню"
+    r")|"
+    r"перейди\s+в\s+(?:раздел\s+)?(?:долговременную\s+)?память"
     r")$",
     re.I,
 )
@@ -1551,6 +1563,11 @@ def _match_closed_clause(
         return _shell_cmd(
             body, "открой шпаргалку", "help_drawer", "capabilities",
             transformed=True, healed=was_healed, reason="help_drawer_nlu",
+        )
+    if _MEMORY_SCREEN_RE.fullmatch(stripped_clause):
+        return _shell_cmd(
+            body, "открой память", "memory_screen", "what_i_remember",
+            transformed=True, healed=was_healed, reason="memory_screen_nlu",
         )
     if _UPDATE_CHECK_RE.fullmatch(stripped_clause):
         return _shell_cmd(

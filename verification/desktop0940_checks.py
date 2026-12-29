@@ -217,7 +217,7 @@ def _make_shell(
 # ---------------------------------------------------------------------------
 
 def check_group1_vram_kv_and_game_guard(app: QApplication, assets: Assets, stand: Path) -> dict:
-    assert lab_release.VERSION == "0.9.40", f"Expected VERSION 0.9.40, got {lab_release.VERSION}"
+    assert lab_release.VERSION >= "0.9.40", f"Expected VERSION >= 0.9.40, got {lab_release.VERSION}"
 
     # 1A. Verify 0 bytes diff in all 14 frozen + 5 extra protected paths
     for rel in FROZEN_PATHS_14 + EXTRA_FROZEN_0940:
@@ -916,7 +916,7 @@ def check_group3_memory_and_ui(app: QApplication, assets: Assets) -> dict:
                     source="voice",
                 ) is True
                 assert shell.state.last_result_text.startswith("Запомнила:")
-                assert shell.chat_page.btn_memory_view.text() == "Память · 1"
+                assert shell.chat_page.btn_memory_view.text() == "Что я помню · 1"
 
                 # DLP rejection via voice
                 assert shell._try_handle_memory_command(
@@ -924,7 +924,7 @@ def check_group3_memory_and_ui(app: QApplication, assets: Assets) -> dict:
                     source="voice",
                 ) is True
                 assert "не сохраняю" in shell.state.last_result_text.lower()
-                assert shell.chat_page.btn_memory_view.text() == "Память · 1"
+                assert shell.chat_page.btn_memory_view.text() == "Что я помню · 1"
 
                 # Verify R42: strictly inside runtime-<profile>/cognitive_memory.sqlite3, 0 files/subdirs in foundation-*
                 db_p = memory_db_path(prof_path)
@@ -940,7 +940,7 @@ def check_group3_memory_and_ui(app: QApplication, assets: Assets) -> dict:
                 cp.input.setPlainText("Запомни, что я люблю чёрный кофе без сахара")
                 cp.submit()
                 _pump(app, 4)
-                assert cp.btn_memory_view.text() == "Память · 2"
+                assert cp.btn_memory_view.text() == "Что я помню · 2"
 
                 # Ordinary chat message MUST NOT silently scrape into memory
                 cp.input.setPlainText("Запомни? Нет, просто расскажи про погоду")
@@ -962,12 +962,12 @@ def check_group3_memory_and_ui(app: QApplication, assets: Assets) -> dict:
                 cp.memory_add_input.setText("У меня видеокарта RTX 5070 Ti 16 ГБ")
                 assert cp.add_manual_memory_fact() is True
                 _pump(app, 4)
-                assert cp.btn_memory_view.text() == "Память · 3"
+                assert cp.btn_memory_view.text() == "Что я помню · 3"
 
                 cp.memory_add_input.setText("Ключ sk-proj-secret1234567890abcdef")
                 assert cp.add_manual_memory_fact() is False
                 assert cp.memory_status_label.isVisible()
-                assert cp.btn_memory_view.text() == "Память · 3"
+                assert cp.btn_memory_view.text() == "Что я помню · 3"
 
                 # Live filter
                 cp.memory_search_input.setText("кофе")
@@ -992,11 +992,11 @@ def check_group3_memory_and_ui(app: QApplication, assets: Assets) -> dict:
                 del_card = cp._memory_card_widgets[0]
                 QTest.mouseClick(del_card.btn_delete, Qt.LeftButton)
                 _pump(app, 4)
-                assert cp.btn_memory_view.text() == "Память · 2"
+                assert cp.btn_memory_view.text() == "Что я помню · 2"
                 assert cp.memory_undo_bar.isVisible()
                 QTest.mouseClick(cp.btn_restore_memory_fact, Qt.LeftButton)
                 _pump(app, 4)
-                assert cp.btn_memory_view.text() == "Память · 3"
+                assert cp.btn_memory_view.text() == "Что я помню · 3"
                 assert not cp.memory_undo_bar.isVisible()
 
                 # Responsive geometry & height budget on 1280x552 (min_h <= 494 px) & 0 clipping 1180..680

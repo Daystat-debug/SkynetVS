@@ -2466,6 +2466,9 @@ class Speech:
                         decode_ms=stt_res.decode_ms,
                         backend=stt_res.short_backend_label,
                         warm=not stt_res.cold_start,
+                        speaker_emb=stt_res.speaker_emb,
+                        speaker_ms=stt_res.speaker_ms,
+                        duration_s=eff_dur,
                     )
                     set_active_voice_perf(perf)
                     mode_tag = "dictation" if dictation_mode else "command"
@@ -2596,6 +2599,9 @@ class Speech:
                                     decode_ms=stt_res.decode_ms,
                                     backend=stt_res.short_backend_label,
                                     warm=not stt_res.cold_start,
+                                    speaker_emb=stt_res.speaker_emb,
+                                    speaker_ms=stt_res.speaker_ms,
+                                    duration_s=dur,
                                 )
                                 set_active_voice_perf(perf)
                                 trace_log(
@@ -2735,6 +2741,9 @@ class Speech:
                 decode_ms=stt_res.decode_ms,
                 backend=stt_res.short_backend_label,
                 warm=not stt_res.cold_start,
+                speaker_emb=stt_res.speaker_emb,
+                speaker_ms=stt_res.speaker_ms,
+                duration_s=duration,
             )
             set_active_voice_perf(perf)
             trace_log(
@@ -4191,6 +4200,32 @@ class Speech:
         t_start = float(t_entry) if t_entry is not None else time.perf_counter()
         return perf_tracker, t_start
 
+    @staticmethod
+    def _effective_tts_gain(options: dict) -> int:
+        """Compute playback gain honoring `voice_register` (`× 0.78` in `night`) without mutating `options['gain']`."""
+        base_gain = int(options.get("gain", 85))
+        if "voice_register" not in options:
+            return base_gain
+        from .nlu.tts_local_v2 import compute_effective_tts_gain_v2, resolve_effective_voice_register_v2
+
+        reg_mode = str(options.get("voice_register") or "auto").strip().lower()
+        game_hint = options.get("_game_active_hint")
+        if game_hint is None:
+            if reg_mode == "auto":
+                from .nlu.reply_variants_v2 import detect_gaming_foreground
+
+                game_active = bool(detect_gaming_foreground())
+            else:
+                game_active = False
+        else:
+            game_active = bool(game_hint)
+        eff_reg = resolve_effective_voice_register_v2(
+            reg_mode,
+            game_active=game_active,
+            local_dt=options.get("_local_dt"),
+        )
+        return compute_effective_tts_gain_v2(base_gain, eff_reg)
+
     def _play_local_neural(
         self,
         text: str,
@@ -4214,7 +4249,7 @@ class Speech:
         preview = sanitized[:120] + ("…" if len(sanitized) > 120 else "")
         acoustics = str(options.get("voice_acoustics") or "mainframe_hall").strip().lower()
         speed = int(options.get("speed", 100))
-        gain = int(options.get("gain", 85))
+        gain = self._effective_tts_gain(options)
         disk_dir = self._cache_dir_for(options)
         live_audio_heal = bool(options.get("live_audio_heal", True))
         engine = self.local_neural_engine()
@@ -4363,7 +4398,7 @@ class Speech:
             return ok_leg
 
         speed = int(options["speed"])
-        gain = int(options["gain"])
+        gain = self._effective_tts_gain(options)
         disk_dir = self._cache_dir_for(options)
         cacheable = _is_edge_cacheable(sanitized, rendered_text, skill)
         cache_key = _edge_cache_key(speed, rendered_text) if cacheable else ""
@@ -4531,11 +4566,12 @@ class Speech:
             live_audio_heal = bool(options.get("live_audio_heal", True))
             first_written = False
             v_label = {"ruslan": "Руслан", "irina": "Ирина", "pavel": "Павел"}.get(options["voice"], options["voice"])
+            eff_gain = self._effective_tts_gain(options)
             with device_stream(sd.RawOutputStream(samplerate=rate,channels=1,dtype="int16")) as out, playback(cancel):
                 own_mixer_checked = self._maybe_heal_own_mixer(out, enabled=live_audio_heal)
                 while not cancel.is_set() and (raw:=wav.readframes(rate//20)):
                     samples = array.array("h",raw)
-                    chunk = array.array("h",(int(s*options["gain"]/100) for s in samples))
+                    chunk = array.array("h",(int(s*eff_gain/100) for s in samples))
                     if cancel.is_set():
                         break
                     if setter:

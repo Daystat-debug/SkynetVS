@@ -2270,7 +2270,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         desktop.options["stage_neural_bg"] = self.state.stage_neural_bg
         desktop.options["show_stage_hud"] = self.state.show_stage_hud
         desktop.options["eco_battery_mode"] = bool(vp.get("eco_battery_mode", True))
+        desktop.options["voice_register"] = str(vp.get("voice_register") or "auto")
         desktop.options["llm_mode"] = str(vp.get("llm_mode") or "auto_hybrid")
+        self._cw_verified_speaker: tuple[object, float] | None = None
+        self._active_voice_speaker_name: str = ""
+        self._active_voice_speaker_role: str = "owner"
+        self._voice_register_local_dt_override = None
         from skynet.nlu.cognitive_core_v2 import CognitiveCoreClientV2
 
         self.cognitive_core = CognitiveCoreClientV2(
@@ -2361,6 +2366,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         sc_run_sig = getattr(self.learning_page, "scenario_run_requested", None)
         if sc_run_sig is not None:
             sc_run_sig.connect(self._run_personal_scenario)
+        lp_mem_sig = getattr(self.learning_page, "open_memory_requested", None)
+        if lp_mem_sig is not None:
+            lp_mem_sig.connect(self.open_memory_screen)
         self.windows_page.command_requested.connect(
             lambda txt: self._run_page_command(txt, stay_on_page=True, source_page="capture")
         )
@@ -2376,6 +2384,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.settings_page.switch_to_classic_requested.connect(desktop.open_classic_ui)
         self.settings_page.compact_mode_changed.connect(self._on_compact_mode_saved)
         self.settings_page.open_updates_requested.connect(lambda: self.open_expanded("diagnostics"))
+        sp_mem_sig = getattr(self.settings_page, "open_memory_requested", None)
+        if sp_mem_sig is not None:
+            sp_mem_sig.connect(self.open_memory_screen)
         hotkey_sig = getattr(self.settings_page, "global_hotkey_changed", None)
         if hotkey_sig is not None:
             hotkey_sig.connect(self._on_settings_global_hotkey_changed)
@@ -3312,6 +3323,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         has_vp_file = bool(prof_path is not None and voice_prefs_path(prof_path).is_file())
         d.options["voice_acoustics"] = vp["acoustics"]
         d.options["reply_pace"] = vp["reply_pace"]
+        d.options["voice_register"] = str(vp.get("voice_register") or "auto")
         d.options["stt_engine"] = vp["stt_engine"]
         llm_mode = str(vp.get("llm_mode") or "auto_hybrid")
         d.options["llm_mode"] = llm_mode
@@ -3382,12 +3394,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         has_spoken_override = "spoken_phrase" in raw
         spoken_override = str(raw.get("spoken_phrase") or "").strip() if has_spoken_override else ""
         ergo = bool(self.desktop.modern_active or getattr(self.desktop.host, "policy", "strict_lab") == "ergonomic")
+        self._sync_voice_register_runtime_hints()
         if has_spoken_override:
             phrase = spoken_override
         else:
             phrase = spoken_reply(raw, fallback_msg or str(raw.get("message") or ""), ergonomic=ergo)
         if ergo and not has_spoken_override and not self.desktop.smoke:
-            pace = str(self.desktop.options.get("reply_pace") or "auto")
+            pace = self._effective_reply_pace()
             phrase = self._reply_variants.choose_for_outcome(raw, phrase, ergonomic=True, pace=pace)
         if not str(phrase or "").strip():
             return False
@@ -3536,15 +3549,37 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             f"{sk} · {status_tag} · «{safe_msg}»",
         )
 
+    def effective_voice_register(self, *, local_dt=None) -> str:
+        from skynet.nlu.tts_local_v2 import resolve_effective_voice_register_v2
+
+        mode = str(self.desktop.options.get("voice_register") or "auto").strip().lower()
+        game_active = bool(getattr(self, "_last_gaming_guard_parked", False))
+        dt = local_dt if local_dt is not None else getattr(self, "_voice_register_local_dt_override", None)
+        return resolve_effective_voice_register_v2(mode, game_active=game_active, local_dt=dt)
+
+    def _sync_voice_register_runtime_hints(self) -> None:
+        self.desktop.options["_game_active_hint"] = bool(getattr(self, "_last_gaming_guard_parked", False))
+        dt_ovr = getattr(self, "_voice_register_local_dt_override", None)
+        if dt_ovr is not None:
+            self.desktop.options["_local_dt"] = dt_ovr
+        else:
+            self.desktop.options.pop("_local_dt", None)
+
+    def _effective_reply_pace(self) -> str:
+        if self.effective_voice_register() == "gaming":
+            return "gaming"
+        return str(self.desktop.options.get("reply_pace") or "auto")
+
     def _pick_shell_variant(self, category: str, default_phrase: str) -> str:
         """Select a pre-baked ReplyVariantsV2 phrase strictly for live non-smoke ergonomic sessions."""
+        self._sync_voice_register_runtime_hints()
         if (
             self.desktop.smoke
             or getattr(self.desktop.host, "policy", "strict_lab") != "ergonomic"
             or not getattr(self.desktop, "modern_active", False)
         ):
             return default_phrase
-        pace = str(self.desktop.options.get("reply_pace") or "auto")
+        pace = self._effective_reply_pace()
         return self._reply_variants.pick(category, pace=pace, fallback=default_phrase)
 
     def _pick_instant_category_reply(
@@ -3558,7 +3593,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         from skynet.nlu.reply_variants_v2 import REPLY_CATALOG
         from skynet.profile import tts_cache_dir
 
-        pace = str(self.desktop.options.get("reply_pace") or "auto")
+        self._sync_voice_register_runtime_hints()
+        pace = self._effective_reply_pace()
         opts = self.desktop.options
         voice_opt = str(opts.get("voice", "edge") or "edge")
         is_local_neural = (voice_opt == "edge") and bool(
@@ -3604,6 +3640,42 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             "help_drawer",
             "Готово, открыла.",
             cold_fallback_empty=True,
+        )
+
+    def _pick_open_memory_reply(self) -> str:
+        """Select neutral pre-baked `skynet-voice-v1` reply for opening «Что я помню» without waking cold ESpeech."""
+        from skynet.profile import tts_cache_dir
+
+        neutral_pool = ("Готово, открыла.", "Открыла.", "Готово.")
+        self._sync_voice_register_runtime_hints()
+        pace = self._effective_reply_pace()
+        opts = self.desktop.options
+        voice_opt = str(opts.get("voice", "edge") or "edge")
+        is_local_neural = (voice_opt == "edge") and bool(
+            opts.get("local_neural_tts", getattr(self.desktop.speech, "_local_neural_mode", False))
+        )
+        allowed = neutral_pool
+        if is_local_neural:
+            try:
+                eng = self.desktop.speech.local_neural_engine()
+                if not eng.is_gpu_active():
+                    ac = str(opts.get("voice_acoustics") or "mainframe_hall")
+                    spd = int(opts.get("speed") or 100)
+                    disk_dir = None if self.desktop.host.closed else tts_cache_dir(self.desktop.host.profile.path)
+                    allowed = tuple(
+                        cand
+                        for cand in neutral_pool
+                        if eng.lookup_instant(cand, acoustics=ac, speed=spd, disk_dir=disk_dir) is not None
+                    )
+                    if not allowed:
+                        return ""
+            except Exception:
+                return ""
+        return self._reply_variants.pick(
+            "help_drawer",
+            pace=pace,
+            fallback=allowed[0],
+            allowed=allowed,
         )
 
     @staticmethod
@@ -4027,6 +4099,58 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             will_want = bool(spoken_reply and self._will_speak_shell_phrase(spoken_reply, source=source))
             if perf is not None:
                 perf.mark_exec_end(skill="HELP_CAPABILITIES")
+                self._bind_perf_for_tts(perf, will_speak=will_want)
+            will_speak = self._speak_shell_phrase(spoken_reply, source=source) if spoken_reply else False
+            if self.desktop.is_command_window_open():
+                if will_speak:
+                    self.desktop.pause_command_window()
+                else:
+                    self.desktop.client.voice.awaiting = None
+                    self.desktop.reset_command_window_timer()
+                    if not self.desktop.worker and self.desktop.standby and not self.desktop.exiting:
+                        self.desktop.schedule_resume(80)
+        self.poll_voice(force=True)
+        return (True, msg)
+
+    def open_memory_screen(self) -> None:
+        """Open ExpandedWindow directly on the «Что я помню» long-term memory screen."""
+        self.open_expanded("chat")
+        cp = getattr(self, "chat_page", None)
+        if cp is not None and hasattr(cp, "set_memory_view_open"):
+            cp.set_memory_view_open(True)
+
+    def _run_open_memory_screen_command(
+        self,
+        cmd: str,
+        *,
+        source: str = "text",
+        speak: bool = True,
+    ) -> tuple[bool, str]:
+        from skynet.nlu.cognitive_memory_v2 import CognitiveMemoryStoreV2
+
+        cnt = 0
+        if not self.desktop.host.closed:
+            try:
+                cnt = CognitiveMemoryStoreV2(self.desktop.host.profile.path).count_facts()
+            except Exception:
+                cnt = 0
+        msg = f"Открыла раздел «Что я помню» (сохранено фактов: {cnt})."
+        self.state.last_user_text = cmd
+        self.state.blocked_second_request = None
+        self.state.teachable_phrase = None
+        self.state.voice_suggestion = None
+        self.state.quick_actions = []
+        self.state.last_result_text = msg
+        self.state.add_journal(cmd, "Память Ядра", "ok", msg, source=source)
+        self._trace_execution("OPEN_MEMORY_SCREEN", "SUCCEEDED", msg)
+        self.open_memory_screen()
+        if speak:
+            spoken_reply = self._pick_open_memory_reply()
+            perf = self._active_turn_perf
+            self._active_turn_perf = None
+            will_want = bool(spoken_reply and self._will_speak_shell_phrase(spoken_reply, source=source))
+            if perf is not None:
+                perf.mark_exec_end(skill="OPEN_MEMORY_SCREEN")
                 self._bind_perf_for_tts(perf, will_speak=will_want)
             will_speak = self._speak_shell_phrase(spoken_reply, source=source) if spoken_reply else False
             if self.desktop.is_command_window_open():
@@ -5789,6 +5913,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         self.state.draft_text = ""
                         self._run_help_drawer_command(clean, source="text", speak=True)
                         return
+                    if ctx_cmd.shell_kind == "memory_screen":
+                        self._trace_nlu_single(clean, source="text", route="OPEN_MEMORY_SCREEN")
+                        self.state.draft_text = ""
+                        self._run_open_memory_screen_command(clean, source="text", speak=True)
+                        return
                     if ctx_cmd.shell_kind == "devtunnel":
                         self._trace_nlu_single(clean, source="text", route=f"DEVTUNNEL ({ctx_cmd.shell_target})")
                         self.state.draft_text = ""
@@ -5892,6 +6021,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self.state.draft_text = ""
                     self._run_help_drawer_command(clean, source="text", speak=True)
                     return
+                if canon.shell_kind == "memory_screen":
+                    self._trace_nlu_single(clean, source="text", route="OPEN_MEMORY_SCREEN")
+                    self.state.draft_text = ""
+                    self._run_open_memory_screen_command(clean, source="text", speak=True)
+                    return
                 if canon.shell_kind == "devtunnel":
                     self._trace_nlu_single(clean, source="text", route=f"DEVTUNNEL ({canon.shell_target})")
                     self.state.draft_text = ""
@@ -5943,6 +6077,26 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     return
                 self._consume_outcome(clean, outcome, independent=True, source="text")
                 return
+
+            stripped_text_cmd = str(skynet_voice.address(clean, ergonomic=True) or clean).strip()
+            if (
+                not self.desktop.host.closed
+                and not self.state.has_active_decision()
+                and not self.state.has_active_clarification()
+                and not self.desktop.host.pending
+            ):
+                from skynet.nlu.cognitive_memory_v2 import is_open_memory_screen_command_v2
+
+                if self._try_handle_speaker_filter_toggle(stripped_text_cmd, source="text"):
+                    self.state.draft_text = ""
+                    self._apply_all()
+                    return
+                if is_open_memory_screen_command_v2(stripped_text_cmd):
+                    self._trace_nlu_single(clean, source="text", route="OPEN_MEMORY_SCREEN")
+                    self.state.draft_text = ""
+                    self._run_open_memory_screen_command(clean, source="text", speak=True)
+                    return
+
             cog_allowed = (not self.desktop.smoke) or bool(getattr(self, "_allow_cognitive_in_smoke", False))
             if (
                 cog_allowed
@@ -6019,6 +6173,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         self._apply_all()
                         return
                     if cog_ready:
+                        diag = skynet_voice.diagnose_ergonomic_chain_failure(clean, now=now_ts)
+                        if diag:
+                            skynet_voice.trace_log(
+                                "[NLU / ОЧЕРЕДЬ]",
+                                f"вход (text): «{clean}» -> цепочка не разбилась: {diag}",
+                            )
                         self.state.draft_text = ""
                         self.start_cognitive_voice_turn(stripped_q, source="text")
                         return
@@ -6097,6 +6257,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         )
         cw_active = bool(from_command_window or self.desktop.is_command_window_open())
 
+        spk_allowed, spk_role, spk_name = self._evaluate_voice_speaker_gate(
+            r,
+            raw_spoken=raw_spoken,
+            voice_perf=voice_perf,
+            raw_result=raw_result,
+            cw_active=cw_active,
+        )
+        if not spk_allowed:
+            return
+        self._active_voice_speaker_role = spk_role
+        self._active_voice_speaker_name = spk_name
+
         if status == "WAKE":
             self.desktop.warm_edge_socket_if_ready()
             if cw_active and self.desktop.is_command_window_open():
@@ -6139,6 +6311,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if uid and hasattr(self.desktop.client.voice, "discard_preview"):
                 self.desktop.client.voice.discard_preview(uid)
             if dec_voice == "approve":
+                if spk_role == "guest":
+                    self._reply_guest_blocked(spoken_text or "подтверждаю", spk_name, source="voice")
+                    return
                 self.state.last_user_text = spoken_text or "подтверждаю"
                 self.approve_decision(self.state.card_id(), source="voice")
                 return
@@ -6204,6 +6379,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             spoken_text = str(r.get("text") or raw_spoken or "").strip()
             decision = skynet_voice.normalize_voice_update_decision(spoken_text)
             if decision in ("approve", "reject"):
+                if decision == "approve" and spk_role == "guest":
+                    self._reply_guest_blocked(spoken_text or "да", spk_name, source="voice")
+                    return
                 self.state.last_user_text = spoken_text
                 self._handle_voice_update_decision(decision, source="voice")
                 return
@@ -6226,6 +6404,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             spoken_text = str(r.get("text") or raw_spoken or "").strip()
             decision = skynet_voice.normalize_scenario_close_decision(spoken_text)
             if decision in ("approve", "reject"):
+                if decision == "approve" and spk_role == "guest":
+                    self._reply_guest_blocked(spoken_text or "да", spk_name, source="voice")
+                    return
                 self.state.last_user_text = spoken_text
                 self._handle_scenario_close_decision(decision, source="voice")
                 return
@@ -6239,6 +6420,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
         if status == "VOICE_COMMAND_CHAIN":
             steps = list(r.get("steps") or ())
+            if spk_role == "guest" and any(self._is_text_guest_restricted(st) for st in steps):
+                self._reply_guest_blocked(
+                    str(r.get("text") or raw_spoken or "").strip() or "цепочка команд",
+                    spk_name,
+                    source="voice",
+                )
+                return
             skipped = list(r.get("skipped") or ())
             total_segs = int(r.get("total_segments") or 0)
             stopped_focus = bool(r.get("stopped_before_focus_step", False))
@@ -6287,13 +6475,23 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self._trace_nlu_single(spoken_cmd, source="voice", route="HELP_CAPABILITIES")
                 self._run_help_drawer_command(spoken_cmd, source="voice", speak=True)
                 return
+            if kind == "memory_screen":
+                self._trace_nlu_single(spoken_cmd, source="voice", route="OPEN_MEMORY_SCREEN")
+                self._run_open_memory_screen_command(spoken_cmd, source="voice", speak=True)
+                return
             if kind == "devtunnel" and target:
+                if spk_role == "guest":
+                    self._reply_guest_blocked(spoken_cmd, spk_name, source="voice")
+                    return
                 self._trace_nlu_single(spoken_cmd, source="voice", route=f"DEVTUNNEL ({target})")
                 self.start_devtunnel_command(target, spoken_cmd, source="voice")
                 return
 
         if status == "VOICE_UPDATE_CHECK":
             upd_cmd = str(r.get("text") or raw_spoken or "проверь обновления")
+            if spk_role == "guest":
+                self._reply_guest_blocked(upd_cmd, spk_name, source="voice")
+                return
             if voice_perf is not None:
                 voice_perf.mark_exec_start(command=upd_cmd, is_network=True)
                 self._active_turn_perf = voice_perf
@@ -6326,6 +6524,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 if r.get("edit") and hasattr(self.desktop.client.voice, "take_correction"):
                     self.desktop.client.voice.take_correction(r["edit"])
                 will_say_thanks = close_kind == "thanks" and self.desktop.get_spoken_mode() != "off"
+                self._cw_verified_speaker = None
                 self.desktop.close_command_window(reset_duck=not will_say_thanks)
                 self.state.last_user_text = spoken_candidate
                 self.state.voice_suggestion = None
@@ -6518,6 +6717,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self._live_dictation_stream_ticks = 0
                     self._live_dictation_stream_ticket = ""
             was_dictating_before_review = (not self.desktop.host.closed) and bool(self.desktop.host.dictating())
+            if spk_role == "guest" and not was_dictating_before_review and self._is_text_guest_restricted(text):
+                if hasattr(self.desktop.client.voice, "discard_preview"):
+                    self.desktop.client.voice.discard_preview(uid)
+                self._reply_guest_blocked(display_text, spk_name, source="voice")
+                return
             self._trace_nlu_single(text, source="voice")
             self._maybe_enable_session_recycle(text)
             if voice_perf is not None:
@@ -6569,7 +6773,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             unrec_body = ""
             from_cw_unprefixed = False
             if had_prefix:
-                unrec_body = str(skynet_voice.address(raw_spoken, ergonomic=True) or "").strip()
+                src_spoken = raw_spoken or str(r.get("text") or "")
+                unrec_body = str(skynet_voice.address(src_spoken, ergonomic=True) or src_spoken).strip()
             elif cw_active:
                 unrec_body = str(r.get("text") or raw_spoken or "").strip()
                 from_cw_unprefixed = True
@@ -6593,13 +6798,44 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     and cog is not None
                     and cog.is_available()
                 )
+                from skynet.nlu.cognitive_memory_v2 import is_open_memory_screen_command_v2
                 from skynet.nlu.self_diag_v2 import (
                     collect_flight_recorder_context_v2,
                     format_offline_self_diagnosis_ru,
                     is_self_diagnosis_query_v2,
                 )
 
-                if len(body_norm) >= 4 and self._try_handle_memory_command(unrec_body, source="voice"):
+                v_emb = r.get("speaker_emb") or (voice_perf.speaker_emb if voice_perf is not None else None)
+                v_dur = float(
+                    r.get("speaker_duration_s")
+                    or (
+                        raw_result.duration
+                        if isinstance(raw_result, skynet_voice.Endpoint)
+                        else (voice_perf.utterance_duration_s if voice_perf is not None and voice_perf.utterance_duration_s > 0 else 1.5)
+                    )
+                )
+                if len(body_norm) >= 8 and self._try_handle_speaker_filter_toggle(
+                    unrec_body,
+                    source="voice",
+                    speaker_role=spk_role,
+                    speaker_name=spk_name,
+                    voice_emb=v_emb,
+                    duration_s=v_dur,
+                ):
+                    self._apply_all()
+                    self.poll_voice(force=True)
+                    return
+
+                if len(body_norm) >= 6 and is_open_memory_screen_command_v2(unrec_body):
+                    self._run_open_memory_screen_command(unrec_body, source="voice", speak=True)
+                    return
+
+                if len(body_norm) >= 4 and self._try_handle_memory_command(
+                    unrec_body,
+                    source="voice",
+                    speaker_role=spk_role,
+                    speaker_name=spk_name,
+                ):
                     self._apply_all()
                     self.poll_voice(force=True)
                     return
@@ -6615,6 +6851,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                             unrec_body,
                             source="voice",
                             diag_context=str(diag_ctx.get("sanitized_prompt_context") or ""),
+                            speaker_name=spk_name,
+                            speaker_role=spk_role,
                         )
                         return
                     if not from_cw_unprefixed or cog_allowed:
@@ -6634,7 +6872,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         return
 
                 if len(body_norm) >= 4 and cog_ready:
-                    self.start_cognitive_voice_turn(unrec_body, source="voice")
+                    self.start_cognitive_voice_turn(
+                        unrec_body,
+                        source="voice",
+                        speaker_name=spk_name,
+                        speaker_role=spk_role,
+                    )
                     return
 
                 if not from_cw_unprefixed:
@@ -6959,6 +7202,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._cognitive_active = False
 
     def _build_voice_tts_options(self) -> dict:
+        self._sync_voice_register_runtime_hints()
         d = self.desktop
         opts = dict(d.options)
         if opts.get("voice") == "ruslan":
@@ -6973,6 +7217,266 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             opts["edge_direct"] = True
             opts["tts_cache_dir"] = tts_cache_dir(d.host.profile.path)
         return opts
+
+    def _is_text_guest_restricted(self, command_text: str) -> bool:
+        from skynet.language import interpret_request
+        from skynet.nlu.app_atlas import parse_ergonomic_app_command
+        from skynet.nlu.morphology import canonicalize_ergonomic_command
+        from skynet.nlu.speaker_id_v2 import is_guest_restricted_skill_v2
+
+        clean = str(command_text or "").strip()
+        if not clean or self.desktop.host.closed:
+            return False
+        now_ts = self.desktop.host.ready()
+        intent = interpret_request(clean, now_ts)
+        if is_guest_restricted_skill_v2(intent.skill):
+            return True
+        if intent.skill == "DENY":
+            dyn = parse_ergonomic_app_command(clean)
+            if dyn is not None and is_guest_restricted_skill_v2(dyn.skill):
+                return True
+            canon = canonicalize_ergonomic_command(clean, now=now_ts)
+            if canon.kind == "shell" and canon.shell_kind in ("update_check", "devtunnel"):
+                return True
+            if canon.kind == "intent" and is_guest_restricted_skill_v2(canon.skill):
+                return True
+            ev = self.desktop.host.personal(clean)
+            if getattr(ev, "state", "") == "unique":
+                meaning = str(getattr(ev, "meaning", "") or "")
+                if is_guest_restricted_skill_v2(meaning):
+                    return True
+        return False
+
+    def _reply_guest_blocked(self, command_text: str, speaker_name: str, *, source: str = "voice") -> None:
+        from skynet import voice as skynet_voice
+        from skynet.nlu.speaker_id_v2 import format_guest_restriction_reply_ru
+
+        reply_txt = format_guest_restriction_reply_ru(speaker_name)
+        self.state.quick_actions = []
+        self.state.voice_suggestion = None
+        self.state.teachable_phrase = None
+        self.state.last_user_text = str(command_text or "").strip()
+        self.state.last_result_text = reply_txt
+        self.state.add_journal(
+            self.state.last_user_text or "Голос",
+            "Домашний профиль · ограничено",
+            "warn",
+            reply_txt,
+            source=source,
+        )
+        skynet_voice.trace_log(
+            "[ГОЛОС · ДОМАШНИЙ КОНТУР]",
+            f"профиль «{speaker_name or 'Гость'}» -> заблокировано «{self.state.last_user_text[:100]}»",
+        )
+        if self.desktop.get_spoken_mode() != "off":
+            if self.desktop.is_command_window_open():
+                self.desktop.pause_command_window()
+            self._sync_voice_register_runtime_hints()
+            self.desktop.speak_reply(reply_txt)
+        self._apply_all()
+        self.poll_voice(force=True)
+
+    def _evaluate_voice_speaker_gate(
+        self,
+        r: dict,
+        *,
+        raw_spoken: str,
+        voice_perf,
+        raw_result,
+        cw_active: bool,
+    ) -> tuple[bool, str, str]:
+        """Verify voice timbre against `SpeakerPassportStoreV2` enforcing Rules 1..3."""
+        from skynet import voice as skynet_voice
+        from skynet.language import parse as _parse_s1
+        from skynet.nlu.speaker_id_v2 import (
+            STAGE_STRANGER_HINT_RU,
+            SpeakerPassportStoreV2,
+            is_unconditional_stop_or_cancel_v2,
+        )
+
+        if self.desktop.host.closed or getattr(self.desktop.host, "policy", "strict_lab") != "ergonomic":
+            return (True, "owner", "")
+
+        status = str(r.get("status") or "")
+        spoken_candidate = str(r.get("text") or raw_spoken or "").strip()
+        has_ask = bool(
+            self.state.has_active_decision()
+            or (
+                self.state.pending_clarification is not None
+                and self.state.pending_clarification.code in ("voice_update_confirm", "scenario_close_confirm")
+            )
+        )
+        dec_voice = str(r.get("decision_voice") or "")
+        if not dec_voice and self.state.has_active_decision() and spoken_candidate:
+            dec_skill = str(r.get("decision_skill") or getattr(self.state.pending_decision, "skill", "") or "")
+            norm_fn = getattr(skynet_voice, "normalize_voice_decision", None)
+            if callable(norm_fn):
+                dec_voice = str(norm_fn(spoken_candidate, skill=dec_skill) or "")
+
+        # Rule 1: Unconditional priority for Stop / Silence / ASK Reject
+        is_stop_intent = False
+        if spoken_candidate:
+            stripped_stop = str(skynet_voice.address(spoken_candidate, ergonomic=True) or spoken_candidate).strip()
+            is_stop_intent = _parse_s1(stripped_stop).skill in ("STOP_TALKING", "STOP_LISTEN")
+        if (
+            dec_voice == "reject"
+            or is_stop_intent
+            or is_unconditional_stop_or_cancel_v2(spoken_candidate, has_active_ask=has_ask)
+        ):
+            if self._cognitive_active and is_unconditional_stop_or_cancel_v2(
+                spoken_candidate, has_active_ask=False
+            ):
+                self.cancel_cognitive_voice_turn()
+            return (True, "owner", "")
+
+        store = SpeakerPassportStoreV2(self.desktop.host.profile.path)
+        if not store.enabled or not store.has_active_owner():
+            self._cw_verified_speaker = None
+            return (True, "owner", "")
+
+        emb = r.get("speaker_emb")
+        if emb is None and voice_perf is not None:
+            emb = getattr(voice_perf, "speaker_emb", None)
+        if isinstance(r.get("speaker_duration_s"), (int, float)):
+            dur_s = float(r["speaker_duration_s"])
+        elif isinstance(raw_result, skynet_voice.Endpoint) and raw_result.duration > 0:
+            dur_s = float(raw_result.duration)
+        elif voice_perf is not None and getattr(voice_perf, "utterance_duration_s", 0.0) > 0:
+            dur_s = float(voice_perf.utterance_duration_s)
+        else:
+            dur_s = 1.5
+
+        now_m = time.monotonic()
+        if not cw_active and status != "WAKE":
+            self._cw_verified_speaker = None
+
+        cached = self._cw_verified_speaker
+        cached_valid = bool(cw_active and cached is not None and now_m < cached[1])
+
+        if cached_valid and dur_s < 0.75:
+            cw_prof = cached[0]
+            if emb is None:
+                return (True, str(getattr(cw_prof, "role", "owner")), str(getattr(cw_prof, "name", "")))
+            dec_short = store.verify(emb, duration_s=dur_s, is_short_utterance=True)
+            if dec_short.allowed and dec_short.matched_profile is not None:
+                ttl = max(10.0, float(self.desktop.command_window_seconds()) + 2.0)
+                self._cw_verified_speaker = (dec_short.matched_profile, now_m + ttl)
+                return (True, dec_short.speaker_role, dec_short.speaker_name)
+            if dec_short.best_score >= max(0.25, dec_short.threshold - 0.14):
+                return (True, str(getattr(cw_prof, "role", "owner")), str(getattr(cw_prof, "name", "")))
+            dec = dec_short
+        else:
+            dec = store.verify(
+                emb,
+                duration_s=dur_s,
+                is_short_utterance=(status == "WAKE" or dur_s < 0.80),
+            )
+
+        if dec.allowed and dec.matched_profile is not None:
+            if status == "WAKE" or cw_active:
+                ttl = max(10.0, float(self.desktop.command_window_seconds()) + 2.0)
+                self._cw_verified_speaker = (dec.matched_profile, now_m + ttl)
+            return (True, dec.speaker_role, dec.speaker_name)
+
+        # Rule 2: Alien timbre -> silent ignore (0 TTS speech!) + trace log + gentle Stage hint
+        if r.get("review") and hasattr(self.desktop.client.voice, "discard_preview"):
+            self.desktop.client.voice.discard_preview(r["review"])
+        if r.get("edit") and hasattr(self.desktop.client.voice, "take_correction"):
+            self.desktop.client.voice.take_correction(r["edit"])
+        pct = int(round(dec.best_score * 100.0))
+        thr_pct = int(round(dec.threshold * 100.0))
+        skynet_voice.trace_log(
+            "[ГОЛОС · ЧУЖОЙ ТЕМБР]",
+            f"отклонено (лучшее сходство {pct}% < порога {thr_pct}%)"
+            + (f" · «{spoken_candidate[:100]}»" if spoken_candidate else ""),
+        )
+        self.state.voice_suggestion = None
+        self.state.teachable_phrase = None
+        self.state.last_result_text = STAGE_STRANGER_HINT_RU
+        self._apply_all()
+        self.poll_voice(force=True)
+        return (False, "", "")
+
+    def _try_handle_speaker_filter_toggle(
+        self,
+        text: str,
+        *,
+        source: str = "text",
+        speaker_role: str = "owner",
+        speaker_name: str = "",
+        voice_emb=None,
+        duration_s: float = 1.5,
+    ) -> bool:
+        """Rule 4: Toggle Speaker ID from PC keyboard (`source=='text'`) or verified `'owner'` voice ONLY."""
+        if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
+            return False
+        from skynet import voice as skynet_voice
+        from skynet.nlu.speaker_id_v2 import (
+            STAGE_STRANGER_HINT_RU,
+            SpeakerPassportStoreV2,
+            parse_speaker_filter_toggle_command_v2,
+            verify_speaker_embedding,
+        )
+
+        target_en = parse_speaker_filter_toggle_command_v2(text)
+        if target_en is None:
+            return False
+        store = SpeakerPassportStoreV2(self.desktop.host.profile.path)
+
+        if source == "voice":
+            if speaker_role == "guest":
+                self._reply_guest_blocked(text, speaker_name, source="voice")
+                return True
+            if store.has_active_owner():
+                # Even if store.enabled is currently False, require verified owner timbre on voice!
+                class _ForceOwnerCheck:
+                    enabled = True
+                    strictness = store.strictness
+                    profiles = [p for p in store.profiles if p.role == "owner"]
+
+                v_dec = verify_speaker_embedding(_ForceOwnerCheck(), voice_emb, duration_s=duration_s)
+                if not v_dec.allowed or v_dec.matched_profile is None:
+                    pct = int(round(v_dec.best_score * 100.0))
+                    thr_pct = int(round(v_dec.threshold * 100.0))
+                    skynet_voice.trace_log(
+                        "[ГОЛОС · ЧУЖОЙ ТЕМБР]",
+                        f"запрещено управление Speaker ID (лучшее сходство {pct}% < порога {thr_pct}%)",
+                    )
+                    self.state.last_result_text = STAGE_STRANGER_HINT_RU
+                    return True
+            elif target_en is True:
+                msg_no_owner = "Сначала запишите хотя бы один голос владельца в Настройках."
+                self.state.last_user_text = text
+                self.state.last_result_text = msg_no_owner
+                self.state.add_journal(text, "Speaker ID", "warn", msg_no_owner, source="voice")
+                return True
+
+        store.set_enabled(target_en)
+        sp = getattr(self, "settings_page", None)
+        if sp is not None and hasattr(sp, "sync_speaker_passport_ui"):
+            sp.sync_speaker_passport_ui()
+        if target_en:
+            if store.has_active_owner():
+                reply_txt = "Проверка голоса включена. Доверенные профили активны."
+            else:
+                reply_txt = "Проверка голоса включена (запишите голос владельца в Настройках, пока режим прозрачный)."
+        else:
+            reply_txt = "Проверка голоса отключена. Все сохранённые профили голосов сохранены."
+        self.state.quick_actions = []
+        self.state.voice_suggestion = None
+        self.state.teachable_phrase = None
+        self.state.last_user_text = text
+        self.state.last_result_text = reply_txt
+        self.state.add_journal(text, "Speaker ID", "ok", reply_txt, source=source)
+        skynet_voice.trace_log("[ГОЛОС · SPEAKER ID]", f"{'ВКЛ' if target_en else 'ВЫКЛ'} ({source}): «{reply_txt}»")
+        sp_mode = self.desktop.get_spoken_mode()
+        will_speak = (sp_mode == "always") or (sp_mode == "voice_only" and source == "voice")
+        if will_speak:
+            if self.desktop.is_command_window_open():
+                self.desktop.pause_command_window()
+            self._sync_voice_register_runtime_hints()
+            self.desktop.speak_reply(reply_txt)
+        return True
 
     def _attach_cognitive_stream_audio(
         self,
@@ -7003,7 +7507,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             monitor=mon,
         )
 
-    def _try_handle_memory_command(self, text: str, *, source: str = "voice") -> bool:
+    def _try_handle_memory_command(
+        self,
+        text: str,
+        *,
+        source: str = "voice",
+        speaker_role: str = "owner",
+        speaker_name: str = "",
+    ) -> bool:
         """Handle explicit owner long-term memory commands («запомни…», «что ты помнишь», «забудь…»)."""
         if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
             return False
@@ -7019,6 +7530,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         cmd = parse_memory_command_v2(text)
         if cmd is None:
             return False
+        if source == "voice" and speaker_role == "guest" and cmd.action in ("remember", "forget"):
+            self._reply_guest_blocked(text, speaker_name, source="voice")
+            return True
         store = CognitiveMemoryStoreV2(self.desktop.host.profile.path)
         tone = "ok"
         label = "Память Ядра"
@@ -7077,6 +7591,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         *,
         source: str = "voice",
         diag_context: str = "",
+        speaker_name: str = "",
+        speaker_role: str = "",
     ) -> bool:
         """Launch non-blocking System 2 voice dialogue turn with sentence-streaming ESpeech TTS and instant Stop."""
         from queue import Queue
@@ -7176,6 +7692,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 use_web_voice = False
         smoke_flag = bool(self.desktop.smoke)
         web_fetcher = getattr(self, "_web_fetcher_fn", None)
+        eff_voice_reg = self.effective_voice_register()
+        eff_spk_name = str(speaker_name or "").strip()
+        eff_spk_role = str(speaker_role or "").strip().lower()
+        voice_max_tok = 96 if eff_voice_reg == "gaming" else (128 if eff_voice_reg == "night" else 160)
 
         def _worker() -> None:
             chunker = VoiceSentenceChunker(min_chars=24, max_chars=220)
@@ -7227,10 +7747,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     diag_context=diag_context,
                     memory_context=mem_prompt,
                     web_context=web_prompt,
+                    speaker_name=eff_spk_name,
+                    speaker_role=eff_spk_role,
+                    voice_register=eff_voice_reg,
                     gaming_active=gaming_flag,
                     on_delta=_on_delta,
                     cancel_event=cancel_ev,
-                    max_tokens=160,
+                    max_tokens=voice_max_tok,
                 )
                 if not cancel_ev.is_set():
                     for s in chunker.flush():

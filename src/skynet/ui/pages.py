@@ -1653,7 +1653,7 @@ class CoreChatPage(QWidget):
         self.dialogs.view().setMinimumWidth(340)
         self.dialogs.hide()
 
-        self.btn_memory_view = QPushButton("Память · 0", self)
+        self.btn_memory_view = QPushButton("Что я помню · 0", self)
         self.btn_memory_view.setObjectName("ChatPillToggle")
         self.btn_memory_view.setCheckable(True)
         self.btn_memory_view.setIconSize(QSize(13, 13))
@@ -2070,7 +2070,21 @@ class CoreChatPage(QWidget):
             cnt = self._memory_store().count_facts()
         except Exception:
             cnt = 0
-        self.btn_memory_view.setText(f"Память · {cnt}")
+        self.btn_memory_view.setText(f"Что я помню · {cnt}")
+        shell = getattr(self.desktop, "modern_shell", None)
+        if shell is not None:
+            lp = getattr(shell, "learning_page", None)
+            if lp is not None and hasattr(lp, "refresh_memory_card"):
+                try:
+                    lp.refresh_memory_card()
+                except Exception:
+                    pass
+            sp = getattr(shell, "settings_page", None)
+            if sp is not None and hasattr(sp, "refresh_memory_summary"):
+                try:
+                    sp.refresh_memory_summary()
+                except Exception:
+                    pass
         return cnt
 
     def _dismiss_memory_undo_bar(self) -> None:
@@ -2203,7 +2217,8 @@ class CoreChatPage(QWidget):
 
         # Inline 1-click editor row (ZERO modal dialogs!)
         edit_box = QWidget(card)
-        edit_box.setStyleSheet("background:transparent;")
+        edit_box.setObjectName("MemoryEditBox")
+        edit_box.setStyleSheet("QWidget#MemoryEditBox { background: transparent; border: none; }")
         el = QHBoxLayout(edit_box)
         el.setContentsMargins(0, 2, 0, 0)
         el.setSpacing(6)
@@ -2211,8 +2226,18 @@ class CoreChatPage(QWidget):
         edit_input.setMaxLength(280)
         btn_save = QPushButton("Сохранить", edit_box)
         btn_save.setObjectName("PrimaryBtn")
+        btn_save.setStyleSheet(
+            "QPushButton#PrimaryBtn { background-color: #28c4ab; color: #041411; "
+            "border: 1px solid #45ebd0; border-radius: 8px; padding: 6px 14px; font-weight: 700; }"
+            "QPushButton#PrimaryBtn:hover:!disabled { background-color: #3ad4ba; color: #041411; }"
+        )
         btn_save.setCursor(Qt.PointingHandCursor)
         btn_cancel = QPushButton("Отмена", edit_box)
+        btn_cancel.setStyleSheet(
+            "QPushButton { background-color: #162636; color: #eaf4f2; "
+            "border: 1px solid rgba(142, 204, 196, 95); border-radius: 8px; padding: 6px 12px; }"
+            "QPushButton:hover:!disabled { background-color: #20364c; border-color: rgba(142, 224, 212, 145); }"
+        )
         btn_cancel.setCursor(Qt.PointingHandCursor)
         el.addWidget(edit_input, 1)
         el.addWidget(btn_save, 0)
@@ -4030,6 +4055,27 @@ class CoreChatPage(QWidget):
                 self.status_label.setText(err)
             return
 
+        from skynet.nlu.cognitive_memory_v2 import is_open_memory_screen_command_v2
+        from skynet.nlu.speaker_id_v2 import SpeakerPassportStoreV2, parse_speaker_filter_toggle_command_v2
+
+        if is_open_memory_screen_command_v2(text):
+            self.input.clear()
+            self.set_memory_view_open(True)
+            self.status_label.setText("Открыт экран «Что я помню».")
+            return
+
+        spk_toggle = parse_speaker_filter_toggle_command_v2(text)
+        if spk_toggle is not None and not self.desktop.host.closed:
+            self.input.clear()
+            store = SpeakerPassportStoreV2(self.profile_path)
+            store.set_enabled(spk_toggle)
+            shell = getattr(self.desktop, "modern_shell", None)
+            if shell is not None and hasattr(shell, "settings_page"):
+                shell.settings_page.sync_speaker_passport_ui()
+            state_ru = "включена" if spk_toggle else "отключена (сохранённые профили не затронуты)"
+            self.status_label.setText(f"Проверка голоса (Speaker ID) {state_ru}.")
+            return
+
         if self._try_handle_chat_memory_command(text):
             return
 
@@ -4243,6 +4289,7 @@ class LearningPage(QWidget):
     decision_proposed = Signal(str, dict)
     state_refreshed = Signal()
     scenario_run_requested = Signal(str, list)
+    open_memory_requested = Signal()
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
@@ -4289,6 +4336,34 @@ class LearningPage(QWidget):
         banner.setWordWrap(True)
         banner.setMinimumWidth(0)
         root.addWidget(banner)
+
+        # Prominent top card: Long-Term Core Memory ("Что я помню") 1-click entry point
+        mem_card, mcl = _card(body, spacing=7)
+        self._memory_card = mem_card
+        mc_head = QHBoxLayout()
+        mc_head.setSpacing(8)
+        self.memory_card_cap = QLabel("ДОЛГОВРЕМЕННАЯ ПАМЯТЬ ЯДРА · ЧТО Я ПОМНЮ (0)", mem_card)
+        self.memory_card_cap.setObjectName("SectionCap")
+        self.memory_card_cap.setWordWrap(True)
+        self.memory_card_cap.setMinimumWidth(0)
+        self.btn_open_memory = QPushButton("Открыть «Что я помню» →", mem_card)
+        self.btn_open_memory.setObjectName("PrimaryBtn")
+        self.btn_open_memory.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.btn_open_memory.setCursor(Qt.PointingHandCursor)
+        self.btn_open_memory.clicked.connect(self.open_memory_requested.emit)
+        mc_head.addWidget(self.memory_card_cap, 1)
+        mc_head.addWidget(self.btn_open_memory, 0)
+        mcl.addLayout(mc_head)
+        self.memory_preview_label = QLabel(
+            "Скажите «Скайнет, запомни…» или добавьте факт вручную.",
+            mem_card,
+        )
+        self.memory_preview_label.setTextFormat(Qt.PlainText)
+        self.memory_preview_label.setWordWrap(True)
+        self.memory_preview_label.setMinimumWidth(0)
+        self.memory_preview_label.setStyleSheet("color:#cde8e3;font-size:12px;border:none;background:transparent;")
+        mcl.addWidget(self.memory_preview_label)
+        root.addWidget(mem_card)
 
         # Compact 4-pill segmented filter bar ("Все" active by default — all cards visible on open!)
         seg_row = _CompactFlowLayout(h_spacing=6, v_spacing=6)
@@ -4602,8 +4677,39 @@ class LearningPage(QWidget):
         self.btn_delete_scenario.clicked.connect(self.delete_selected_scenario)
         self.btn_export_lessons.clicked.connect(self.export_approved_lessons)
         self.btn_open_exports_dir.clicked.connect(self.open_exports_folder)
+        self.refresh_memory_card()
         install_ru_context_menu_tree(self)
         apply_pointing_hand_cursors(self)
+
+    def refresh_memory_card(self) -> int:
+        if self.desktop.host.closed:
+            return 0
+        from skynet.nlu.cognitive_memory_v2 import CognitiveMemoryStoreV2
+
+        try:
+            store = CognitiveMemoryStoreV2(self.desktop.host.profile.path)
+            facts = store.list_facts()
+        except Exception:
+            facts = []
+        cnt = len(facts)
+        self.memory_card_cap.setText(f"ДОЛГОВРЕМЕННАЯ ПАМЯТЬ ЯДРА · ЧТО Я ПОМНЮ ({cnt})")
+        if not facts:
+            self.memory_preview_label.setText("Скажите «Скайнет, запомни…» или добавьте факт вручную.")
+        else:
+            lines: list[str] = []
+            for f in facts[:3]:
+                snippet = f.fact_text.strip()
+                if len(snippet) > 96:
+                    snippet = snippet[:95].rstrip() + "…"
+                lines.append(f"• {snippet}")
+            if cnt > 3:
+                lines.append(f"И ещё фактов в памяти: {cnt - 3}.")
+            self.memory_preview_label.setText("\n".join(lines))
+        return cnt
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self.refresh_memory_card()
 
     def set_section_filter(self, key: str) -> None:
         want = key if key in self.filter_buttons else "all"
@@ -4612,6 +4718,7 @@ class LearningPage(QWidget):
         if btn is not None and not btn.isChecked():
             btn.setChecked(True)
         show_all = want == "all"
+        self._memory_card.setVisible(show_all)
         self._alias_card.setVisible(show_all or want == "phrases")
         self._ph_card.setVisible(show_all or want == "phrases")
         self._f_card.setVisible(show_all or want == "phrases")
@@ -4717,6 +4824,7 @@ class LearningPage(QWidget):
         self._sync_queue_buttons()
         self._refresh_scenarios()
         self._refresh_export_summary()
+        self.refresh_memory_card()
 
     def _sync_scenario_buttons(self) -> None:
         item = self.scenarios_list.currentItem()
@@ -6493,13 +6601,25 @@ class Import089Wizard(QFrame):
         self.desktop.exit()
 
 
+class _SpeakerRecordBridge(QObject):
+    progress = Signal(int, int)  # (run_id, pct 0..100)
+    finished = Signal(int, object, str)  # (run_id, emb_tuple_or_None, err_text)
+
+
 class SettingsPage(QWidget):
     """Real Desktop settings page organized into 4 UI 2.0 cards with atomic R39 save and collapsible 0.8.9 wizard."""
 
     switch_to_classic_requested = Signal()
     compact_mode_changed = Signal(str)
     open_updates_requested = Signal()
+    open_memory_requested = Signal()
     global_hotkey_changed = Signal(bool)
+
+    _SPEAKER_WIZARD_PHRASES: tuple[str, ...] = (
+        "Скайнет, какая сейчас погода и сколько времени?",
+        "Скайнет, поставь таймер на пять минут и включи музыку.",
+        "Скайнет, открой мои напоминания на сегодня.",
+    )
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
@@ -6511,6 +6631,20 @@ class SettingsPage(QWidget):
         self._import_manually_expanded = False
         self._import_manually_collapsed = False
         self._recycle_toggled_off = False
+        self._speaker_syncing = False
+        self._speaker_wizard_mode = ""  # "" | "enroll" | "append"
+        self._speaker_append_profile_id = ""
+        self._speaker_collected_embs: list[tuple[float, ...]] = []
+        self._speaker_record_run_id = 0
+        self._speaker_record_cancel: threading.Event | None = None
+        self._speaker_recording_busy = False
+        self._speaker_was_standby = False
+        self._speaker_pcm_injector = None
+        self._speaker_injector_calls = 0
+        self._speaker_bridge = _SpeakerRecordBridge(self)
+        self._speaker_bridge.progress.connect(self._on_speaker_capture_progress)
+        self._speaker_bridge.finished.connect(self._on_speaker_capture_finished)
+        self.speaker_profile_cards: list[QFrame] = []
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -6711,6 +6845,18 @@ class SettingsPage(QWidget):
             ],
             "Темп ответов",
         )
+        add_combo(
+            c1_card,
+            form_voice,
+            "voice_register",
+            [
+                ("Авто · Дневной / Игровой / Ночной 23:00–07:00", "auto"),
+                ("Дневной · Живой естественный", "day"),
+                ("Игровой · Предельно лаконичный", "gaming"),
+                ("Ночной · Тихий камерный (23:00–07:00)", "night"),
+            ],
+            "Регистр подачи голоса",
+        )
         spoken_cb = add_combo(
             c1_card,
             form_voice,
@@ -6788,9 +6934,40 @@ class SettingsPage(QWidget):
             "Локальный движок Cognitive Core v2 для живого диалога и самодиагностики. "
             "Все быстрые команды Windows работают в контуре Системы 1 (< 5 мс) даже при выключенной LLM."
         )
+
+        # Direct 1-click entry point to «Что я помню» inside Card 1 (0 extra top-level cards!)
+        mem_row_w = QWidget(c1_card)
+        mem_row_lay = QHBoxLayout(mem_row_w)
+        mem_row_lay.setContentsMargins(0, 0, 0, 0)
+        mem_row_lay.setSpacing(10)
+        self.memory_count_label = QLabel("Сохранено фактов: 0", mem_row_w)
+        self.memory_count_label.setTextFormat(Qt.PlainText)
+        self.memory_count_label.setStyleSheet("color:#cde8e3;font-size:12px;font-weight:600;")
+        self.btn_open_memory = QPushButton("Открыть «Что я помню» →", mem_row_w)
+        self.btn_open_memory.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.btn_open_memory.setCursor(Qt.PointingHandCursor)
+        self.btn_open_memory.clicked.connect(self.open_memory_requested.emit)
+        mem_row_lay.addWidget(self.memory_count_label, 0)
+        mem_row_lay.addWidget(self.btn_open_memory, 0)
+        mem_row_lay.addStretch(1)
+        form_voice.addRow("Долговременная память", mem_row_w)
+
+        # Multi-User Trusted Timbre Verification Panel («Доверенные голоса (Speaker ID)») inside Card 1
+        self.speaker_passport_panel = self._build_speaker_passport_panel(c1_card)
+        _c1_lay.addWidget(self.speaker_passport_panel)
+
+        form_tail_host = QWidget(c1_card)
+        form_tail_host.setMinimumWidth(0)
+        form_voice_tail = QFormLayout(form_tail_host)
+        form_voice_tail.setRowWrapPolicy(QFormLayout.WrapLongRows)
+        form_voice_tail.setFieldGrowthPolicy(QFormLayout.ExpandingFieldsGrow)
+        form_voice_tail.setContentsMargins(2, 2, 2, 2)
+        form_voice_tail.setSpacing(8)
+        _c1_lay.addWidget(form_tail_host)
+
         add_combo(
             c1_card,
-            form_voice,
+            form_voice_tail,
             "gpu_idle_park_sec",
             [
                 ("Через 30 сек простоя (макс. экономия памяти)", 30),
@@ -6804,30 +6981,30 @@ class SettingsPage(QWidget):
         )
         add_check(
             c1_card,
-            form_voice,
+            form_voice_tail,
             "live_streaming_dictation",
             "Живая печать диктовки на лету (с автоправкой пунктуации)",
         )
 
-        add_slider_spin(c1_card, form_voice, "seconds", "Одиночный ввод и ответ, с", 2, 9, suffix=" с")
-        add_check(c1_card, form_voice, "wake", "Ожидать «Скайнет» в начале голосовой команды")
-        add_check(c1_card, form_voice, "finish_phrase", "При звуке продлевать одиночный ввод и ответ до 9 с")
-        add_check(c1_card, form_voice, "interrupt", "В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании")
+        add_slider_spin(c1_card, form_voice_tail, "seconds", "Одиночный ввод и ответ, с", 2, 9, suffix=" с")
+        add_check(c1_card, form_voice_tail, "wake", "Ожидать «Скайнет» в начале голосовой команды")
+        add_check(c1_card, form_voice_tail, "finish_phrase", "При звуке продлевать одиночный ввод и ответ до 9 с")
+        add_check(c1_card, form_voice_tail, "interrupt", "В дежурном режиме слушать «Скайнет, замолчи» даже при озвучивании")
         add_check(
             c1_card,
-            form_voice,
+            form_voice_tail,
             "audio_ducking",
             "Приглушать другие приложения во время слушания и речи",
         )
         add_check(
             c1_card,
-            form_voice,
+            form_voice_tail,
             "command_window",
             "Окно команд: слушать следующие команды без повтора «Скайнет»",
         )
         add_slider_spin(
             c1_card,
-            form_voice,
+            form_voice_tail,
             "command_window_sec",
             "Таймаут тишины окна команд, с",
             4,
@@ -7212,6 +7389,8 @@ class SettingsPage(QWidget):
                 saved = saved_vp["acoustics"]
             elif key == "reply_pace":
                 saved = saved_vp["reply_pace"]
+            elif key == "voice_register":
+                saved = str(saved_vp.get("voice_register") or "auto")
             elif key == "stt_engine":
                 saved = saved_vp["stt_engine"]
             elif key == "llm_mode":
@@ -7291,6 +7470,7 @@ class SettingsPage(QWidget):
             is_local = ui_voice != "svetlana_edge"
             opts["voice_acoustics"] = saved_vp["acoustics"]
             opts["reply_pace"] = saved_vp["reply_pace"]
+            opts["voice_register"] = str(saved_vp.get("voice_register") or "auto")
             opts["stt_engine"] = saved_vp["stt_engine"]
             opts["llm_mode"] = str(saved_vp.get("llm_mode") or "auto_hybrid")
             opts["gpu_idle_park_sec"] = saved_vp.get("gpu_idle_park_sec", 1200)
@@ -7328,6 +7508,8 @@ class SettingsPage(QWidget):
                     val = saved_vp["acoustics"]
                 elif key == "reply_pace":
                     val = saved_vp["reply_pace"]
+                elif key == "voice_register":
+                    val = str(saved_vp.get("voice_register") or "auto")
                 elif key == "stt_engine":
                     val = saved_vp["stt_engine"]
                 elif key == "llm_mode":
@@ -7381,6 +7563,8 @@ class SettingsPage(QWidget):
             self._clear_dirty_ui()
             self.pack_view.refresh()
             self._sync_c4_card_visibility()
+            self.refresh_memory_summary()
+            self.sync_speaker_passport_ui()
         finally:
             self._syncing = False
         self.revert_orb_style_preview()
@@ -7451,11 +7635,16 @@ class SettingsPage(QWidget):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
+        self.refresh_memory_summary()
+        if not self._speaker_recording_busy and not self._speaker_wizard_mode:
+            self.sync_speaker_passport_ui()
         if not self._syncing:
             self._on_orb_style_preview_changed()
             self._on_orb_voice_wave_preview_changed()
 
     def hideEvent(self, event) -> None:
+        if self._speaker_recording_busy or self._speaker_was_standby or self._speaker_wizard_mode:
+            self.cancel_speaker_wizard()
         super().hideEvent(event)
         self.revert_orb_style_preview()
 
@@ -7593,6 +7782,7 @@ class SettingsPage(QWidget):
 
             ac_val = str(self._controls["voice_acoustics"].currentData() or "mainframe_hall")
             rp_val = str(self._controls["reply_pace"].currentData() or "auto")
+            vr_val = str(self._controls["voice_register"].currentData() or "auto")
             stt_val = str(self._controls["stt_engine"].currentData() or "auto_hybrid")
             llm_val = str(self._controls["llm_mode"].currentData() or "auto_hybrid")
             raw_idle_data = self._controls["gpu_idle_park_sec"].currentData()
@@ -7600,6 +7790,7 @@ class SettingsPage(QWidget):
             live_dict_val = bool(self._controls["live_streaming_dictation"].isChecked())
             d.options["voice_acoustics"] = ac_val
             d.options["reply_pace"] = rp_val
+            d.options["voice_register"] = vr_val
             d.options["stt_engine"] = stt_val
             d.options["llm_mode"] = llm_val
             d.options["gpu_idle_park_sec"] = gpu_idle_val
@@ -7618,6 +7809,7 @@ class SettingsPage(QWidget):
                         engine=engine_val,
                         acoustics=ac_val,
                         reply_pace=rp_val,
+                        voice_register=vr_val,
                         stt_engine=stt_val,
                         llm_mode=llm_val,
                         gpu_idle_park_sec=gpu_idle_val,
@@ -7731,6 +7923,629 @@ class SettingsPage(QWidget):
     def refresh_import_sources(self) -> None:
         self.import_wizard.refresh_sources()
         self._sync_import_wizard_visibility()
+
+    # ------------------------------------------------------------------
+    # Long-Term Memory Summary & Multi-User Speaker ID Passport UI
+    # ------------------------------------------------------------------
+
+    def refresh_memory_summary(self) -> int:
+        if self.desktop.host.closed or not hasattr(self, "memory_count_label"):
+            return 0
+        from skynet.nlu.cognitive_memory_v2 import CognitiveMemoryStoreV2
+
+        try:
+            cnt = CognitiveMemoryStoreV2(self.desktop.host.profile.path).count_facts()
+        except Exception:
+            cnt = 0
+        self.memory_count_label.setText(f"Сохранено фактов: {cnt}")
+        return cnt
+
+    def _speaker_store(self):
+        from skynet.nlu.speaker_id_v2 import SpeakerPassportStoreV2
+
+        if self.desktop.host.closed:
+            return None
+        return SpeakerPassportStoreV2(self.desktop.host.profile.path)
+
+    def _build_speaker_passport_panel(self, parent_card: QFrame) -> QFrame:
+        panel = QFrame(parent_card)
+        panel.setObjectName("SpeakerPassportPanel")
+        panel.setMinimumWidth(0)
+        lay = QVBoxLayout(panel)
+        lay.setContentsMargins(12, 10, 12, 10)
+        lay.setSpacing(7)
+
+        hdr_lbl = QLabel("ДОВЕРЕННЫЕ ГОЛОСА · SPEAKER ID (CPU · 0 МБ VRAM)", panel)
+        hdr_lbl.setObjectName("SpeakerPassportCap")
+        hdr_lbl.setTextFormat(Qt.PlainText)
+        hdr_lbl.setStyleSheet(
+            "color:#86efe0;font-size:11px;font-weight:700;letter-spacing:0.6px;border:none;background:transparent;"
+        )
+        lay.addWidget(hdr_lbl)
+
+        top = _CompactFlowLayout(h_spacing=10, v_spacing=6)
+        self.chk_speaker_id = _ThemedCheckBox("Проверка голоса (Speaker ID)", panel)
+        self.chk_speaker_id.setToolTip(
+            "Мгновенное включение/отключение фильтра тембра в 1 клик без удаления сохранённых профилей"
+        )
+        self.chk_speaker_id.toggled.connect(self._on_speaker_master_toggled)
+
+        self.cb_speaker_strictness = _WheelSafeComboBox(panel)
+        self.cb_speaker_strictness.setMinimumWidth(308)
+        self.cb_speaker_strictness.setMaximumWidth(368)
+        self.cb_speaker_strictness.addItem("Мягкий · прощает простуду и шёпот", "soft")
+        self.cb_speaker_strictness.addItem("Стандартный", "standard")
+        self.cb_speaker_strictness.addItem("Строгий", "strict")
+        self.cb_speaker_strictness.currentIndexChanged.connect(self._on_speaker_strictness_changed)
+
+        self.btn_add_speaker_voice = QPushButton("+ Добавить голос", panel)
+        self.btn_add_speaker_voice.setObjectName("PrimaryBtn")
+        self.btn_add_speaker_voice.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.btn_add_speaker_voice.setCursor(Qt.PointingHandCursor)
+        self.btn_add_speaker_voice.clicked.connect(self.open_speaker_enroll_wizard)
+
+        top.addWidget(self.chk_speaker_id)
+        top.addWidget(self.cb_speaker_strictness)
+        top.addWidget(self.btn_add_speaker_voice)
+        lay.addLayout(top)
+
+        self.speaker_explain_label = QLabel(
+            "Защищает команды от чужих голосов, фильмов и Discord. Если вы или близкие приболели и голос осип — "
+            "временно выключите тумблер одним кликом, все записанные голоса сохранятся.",
+            panel,
+        )
+        self.speaker_explain_label.setObjectName("MutedNote")
+        self.speaker_explain_label.setTextFormat(Qt.PlainText)
+        self.speaker_explain_label.setWordWrap(True)
+        self.speaker_explain_label.setMinimumWidth(0)
+        lay.addWidget(self.speaker_explain_label)
+
+        self.speaker_status_label = QLabel("", panel)
+        self.speaker_status_label.setTextFormat(Qt.PlainText)
+        self.speaker_status_label.setWordWrap(True)
+        self.speaker_status_label.setMinimumWidth(0)
+        self.speaker_status_label.setStyleSheet("color:#9debe0;font-size:11.5px;border:none;background:transparent;")
+        self.speaker_status_label.hide()
+        lay.addWidget(self.speaker_status_label)
+
+        self.speaker_profiles_host = QWidget(panel)
+        self.speaker_profiles_host.setMinimumWidth(0)
+        self.speaker_profiles_host.setStyleSheet("background: transparent;")
+        self.speaker_profiles_layout = QVBoxLayout(self.speaker_profiles_host)
+        self.speaker_profiles_layout.setContentsMargins(0, 0, 0, 0)
+        self.speaker_profiles_layout.setSpacing(5)
+        lay.addWidget(self.speaker_profiles_host)
+
+        # Inline 3-step voice enrollment / +Sample wizard (ZERO modal dialogs!)
+        wiz = QFrame(panel)
+        wiz.setObjectName("SpeakerEnrollWizard")
+        wiz.setMinimumWidth(0)
+        wlay = QVBoxLayout(wiz)
+        wlay.setContentsMargins(10, 8, 10, 8)
+        wlay.setSpacing(6)
+
+        self.speaker_wizard_meta_widget = QWidget(wiz)
+        self.speaker_wizard_meta_widget.setStyleSheet("background: transparent;")
+        meta_lay = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        meta_lay.setContentsMargins(0, 0, 0, 0)
+        self.speaker_name_edit = QLineEdit(self.speaker_wizard_meta_widget)
+        self.speaker_name_edit.setMaxLength(32)
+        self.speaker_name_edit.setPlaceholderText("Имя профиля (напр. Сергей)")
+        self.speaker_name_edit.setMinimumWidth(140)
+        self.speaker_name_edit.setMaximumWidth(210)
+        self.speaker_role_combo = _WheelSafeComboBox(self.speaker_wizard_meta_widget)
+        self.speaker_role_combo.setMinimumWidth(284)
+        self.speaker_role_combo.setMaximumWidth(348)
+        self.speaker_role_combo.addItem("Владелец · полный доступ", "owner")
+        self.speaker_role_combo.addItem("Домашний · без системных действий", "guest")
+        meta_lay.addWidget(self.speaker_name_edit)
+        meta_lay.addWidget(self.speaker_role_combo)
+        self.speaker_wizard_meta_widget.setLayout(meta_lay)
+        wlay.addWidget(self.speaker_wizard_meta_widget)
+
+        self.speaker_wizard_step_label = QLabel("", wiz)
+        self.speaker_wizard_step_label.setTextFormat(Qt.PlainText)
+        self.speaker_wizard_step_label.setWordWrap(True)
+        self.speaker_wizard_step_label.setMinimumWidth(0)
+        self.speaker_wizard_step_label.setStyleSheet("color:#e9f8f5;font-size:12px;font-weight:600;")
+        wlay.addWidget(self.speaker_wizard_step_label)
+
+        act_row = QHBoxLayout()
+        act_row.setSpacing(8)
+        self.speaker_wizard_progress = QProgressBar(wiz)
+        self.speaker_wizard_progress.setObjectName("StageHudBar")
+        self.speaker_wizard_progress.setRange(0, 300)
+        self.speaker_wizard_progress.setValue(0)
+        self.speaker_wizard_progress.setTextVisible(False)
+        self.speaker_wizard_progress.setFixedHeight(8)
+        self.speaker_wizard_progress.setMinimumWidth(90)
+        self.btn_speaker_record = QPushButton("Записать фразу 1 из 3 (~3 с)", wiz)
+        self.btn_speaker_record.setObjectName("PrimaryBtn")
+        self.btn_speaker_record.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.btn_speaker_record.setCursor(Qt.PointingHandCursor)
+        self.btn_speaker_record.clicked.connect(self.trigger_speaker_record_step)
+        self.btn_speaker_cancel = QPushButton("Отмена", wiz)
+        self.btn_speaker_cancel.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        self.btn_speaker_cancel.setCursor(Qt.PointingHandCursor)
+        self.btn_speaker_cancel.clicked.connect(self.cancel_speaker_wizard)
+        act_row.addWidget(self.speaker_wizard_progress, 1)
+        act_row.addWidget(self.btn_speaker_record, 0)
+        act_row.addWidget(self.btn_speaker_cancel, 0)
+        wlay.addLayout(act_row)
+
+        self.speaker_wizard_frame = wiz
+        wiz.hide()
+        lay.addWidget(wiz)
+        return panel
+
+    def _set_speaker_status(self, text: str, *, is_warn: bool = False) -> None:
+        msg = str(text or "").strip()
+        if not msg:
+            self.speaker_status_label.clear()
+            self.speaker_status_label.hide()
+            return
+        color = "#ffd27a" if is_warn else "#9debe0"
+        self.speaker_status_label.setStyleSheet(
+            f"color:{color};font-size:11.5px;border:none;background:transparent;"
+        )
+        self.speaker_status_label.setText(msg)
+        self.speaker_status_label.show()
+
+    def _build_speaker_profile_row(self, prof) -> QFrame:
+        from skynet.nlu.speaker_id_v2 import MAX_SAMPLES_PER_PROFILE
+
+        row = QFrame(self.speaker_profiles_host)
+        row.setObjectName("SpeakerProfileRow")
+        row.setMinimumWidth(0)
+        rl = _CompactFlowLayout(h_spacing=8, v_spacing=5)
+        rl.setContentsMargins(10, 6, 10, 6)
+
+        chk_en = _ThemedCheckBox("", row)
+        chk_en.setChecked(bool(prof.enabled))
+        chk_en.setToolTip("Включить или временно выключить этот профиль голоса")
+        chk_en.toggled.connect(lambda c, pid=prof.profile_id: self._on_speaker_profile_toggled(pid, c))
+
+        lbl_name = QLabel(prof.name, row)
+        lbl_name.setTextFormat(Qt.PlainText)
+        lbl_name.setStyleSheet("color:#eff9f7;font-size:12.5px;font-weight:700;border:none;background:transparent;")
+
+        cb_role = _WheelSafeComboBox(row)
+        cb_role.setMinimumWidth(138)
+        cb_role.setMaximumWidth(160)
+        cb_role.addItem("Владелец", "owner")
+        cb_role.addItem("Домашний", "guest")
+        r_idx = cb_role.findData(prof.role)
+        if r_idx >= 0:
+            cb_role.setCurrentIndex(r_idx)
+        cb_role.currentIndexChanged.connect(
+            lambda _i=0, cb_ref=cb_role, pid=prof.profile_id: self._on_speaker_profile_role_changed(
+                pid, str(cb_ref.currentData() or "guest")
+            )
+        )
+
+        lbl_samples = QLabel(f"Образцов: {prof.sample_count}", row)
+        lbl_samples.setObjectName("MutedNote")
+        lbl_samples.setTextFormat(Qt.PlainText)
+
+        btn_sample = QPushButton("+ Образец", row)
+        btn_sample.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        btn_sample.setEnabled(prof.sample_count < MAX_SAMPLES_PER_PROFILE)
+        btn_sample.setToolTip("Дозаписать 1 фразу (~3 с) для второго микрофона, шёпота или при простуде")
+        btn_sample.setCursor(Qt.PointingHandCursor)
+        btn_sample.clicked.connect(lambda _c=False, pid=prof.profile_id: self.open_speaker_append_sample(pid))
+
+        btn_del = QPushButton("Удалить", row)
+        btn_del.setObjectName("DangerBtn")
+        btn_del.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        btn_del.setCursor(Qt.PointingHandCursor)
+        btn_del.clicked.connect(lambda _c=False, pid=prof.profile_id: self._on_speaker_profile_delete(pid))
+
+        rl.addWidget(chk_en)
+        rl.addWidget(lbl_name)
+        rl.addWidget(cb_role)
+        rl.addWidget(lbl_samples)
+        rl.addWidget(btn_sample)
+        rl.addWidget(btn_del)
+        row.setLayout(rl)
+
+        row.profile_id = prof.profile_id  # type: ignore[attr-defined]
+        row.chk_enabled = chk_en  # type: ignore[attr-defined]
+        row.lbl_name = lbl_name  # type: ignore[attr-defined]
+        row.cb_role = cb_role  # type: ignore[attr-defined]
+        row.lbl_samples = lbl_samples  # type: ignore[attr-defined]
+        row.btn_add_sample = btn_sample  # type: ignore[attr-defined]
+        row.btn_delete = btn_del  # type: ignore[attr-defined]
+        return row
+
+    def sync_speaker_passport_ui(self, *, keep_status: bool = False) -> None:
+        from skynet.nlu.speaker_id_v2 import MAX_SPEAKER_PROFILES, NO_OWNER_PASSTHROUGH_HINT_RU
+
+        store = self._speaker_store()
+        if store is None or not hasattr(self, "chk_speaker_id"):
+            return
+        self._speaker_syncing = True
+        try:
+            self.chk_speaker_id.setChecked(store.enabled)
+            s_idx = self.cb_speaker_strictness.findData(store.strictness)
+            if s_idx >= 0:
+                self.cb_speaker_strictness.setCurrentIndex(s_idx)
+
+            while self.speaker_profiles_layout.count() > 0:
+                item = self.speaker_profiles_layout.takeAt(0)
+                w = item.widget() if item is not None else None
+                if w is not None:
+                    w.setParent(None)
+                    w.deleteLater()
+            self.speaker_profile_cards.clear()
+
+            profiles = store.profiles
+            for pr in profiles:
+                card = self._build_speaker_profile_row(pr)
+                self.speaker_profiles_layout.addWidget(card)
+                self.speaker_profile_cards.append(card)
+            self.speaker_profiles_host.setVisible(bool(profiles))
+            self.btn_add_speaker_voice.setEnabled(
+                len(profiles) < MAX_SPEAKER_PROFILES and not self._speaker_recording_busy
+            )
+
+            if not keep_status:
+                if store.enabled and not store.has_active_owner():
+                    self._set_speaker_status(
+                        f"{NO_OWNER_PASSTHROUGH_HINT_RU} — пока фильтр пропускает команды в прозрачном режиме.",
+                        is_warn=True,
+                    )
+                else:
+                    self._set_speaker_status("")
+        finally:
+            self._speaker_syncing = False
+
+    def _on_speaker_master_toggled(self, checked: bool) -> None:
+        if self._speaker_syncing:
+            return
+        store = self._speaker_store()
+        if store is None:
+            return
+        store.set_enabled(bool(checked))
+        cnt = len(store.profiles)
+        if checked:
+            if not store.has_active_owner():
+                self._set_speaker_status(
+                    "Запишите хотя бы один голос владельца — пока фильтр работает в прозрачном режиме.",
+                    is_warn=True,
+                )
+            else:
+                self._set_speaker_status(f"Проверка голоса включена (активных профилей: {len(store.active_profiles())}).")
+        else:
+            if cnt > 0:
+                self._set_speaker_status(
+                    f"Проверка голоса временно выключена. Сохранённые голоса ({cnt}) на месте."
+                )
+            else:
+                self._set_speaker_status("")
+
+    def _on_speaker_strictness_changed(self) -> None:
+        if self._speaker_syncing:
+            return
+        store = self._speaker_store()
+        if store is None:
+            return
+        val = str(self.cb_speaker_strictness.currentData() or "soft")
+        store.set_strictness(val)
+
+    def _on_speaker_profile_toggled(self, profile_id: str, checked: bool) -> None:
+        if self._speaker_syncing:
+            return
+        store = self._speaker_store()
+        if store is None:
+            return
+        ok, err = store.set_profile_enabled(profile_id, bool(checked))
+        if not ok:
+            self._set_speaker_status(err, is_warn=True)
+            self.sync_speaker_passport_ui(keep_status=True)
+            return
+        self.sync_speaker_passport_ui()
+
+    def _on_speaker_profile_role_changed(self, profile_id: str, role: str) -> None:
+        if self._speaker_syncing:
+            return
+        store = self._speaker_store()
+        if store is None:
+            return
+        ok, err = store.set_profile_role(profile_id, role)
+        if not ok:
+            self._set_speaker_status(err, is_warn=True)
+            self.sync_speaker_passport_ui(keep_status=True)
+            return
+        self.sync_speaker_passport_ui()
+
+    def _on_speaker_profile_delete(self, profile_id: str) -> None:
+        if self._speaker_recording_busy:
+            return
+        store = self._speaker_store()
+        if store is None:
+            return
+        ok, err = store.delete_profile(profile_id)
+        if not ok:
+            self._set_speaker_status(err, is_warn=True)
+            return
+        if self._speaker_wizard_mode == "append" and self._speaker_append_profile_id == profile_id:
+            self.cancel_speaker_wizard()
+        self._set_speaker_status("Профиль голоса удалён.")
+        self.sync_speaker_passport_ui(keep_status=True)
+
+    def set_speaker_pcm_injector(self, injector) -> None:
+        """Install deterministic 16 kHz PCM16 provider for automated UI tests (0 physical mic dependency)."""
+        self._speaker_pcm_injector = injector
+        self._speaker_injector_calls = 0
+
+    def open_speaker_enroll_wizard(self) -> None:
+        from skynet.nlu.speaker_id_v2 import MAX_SPEAKER_PROFILES
+
+        if self._speaker_recording_busy:
+            return
+        store = self._speaker_store()
+        if store is None:
+            return
+        if len(store.profiles) >= MAX_SPEAKER_PROFILES:
+            self._set_speaker_status(f"Достигнут лимит профилей ({MAX_SPEAKER_PROFILES}).", is_warn=True)
+            return
+        self._speaker_wizard_mode = "enroll"
+        self._speaker_append_profile_id = ""
+        self._speaker_collected_embs.clear()
+        self.speaker_wizard_meta_widget.show()
+        self.speaker_name_edit.setEnabled(True)
+        self.speaker_role_combo.setEnabled(True)
+        if not store.profiles:
+            self.speaker_name_edit.setText("Сергей")
+            self.speaker_role_combo.setCurrentIndex(0)
+        else:
+            self.speaker_name_edit.clear()
+            self.speaker_role_combo.setCurrentIndex(1 if store.has_active_owner() else 0)
+        self._update_speaker_wizard_step_ui()
+        self.speaker_wizard_frame.show()
+        install_ru_context_menu_tree(self.speaker_wizard_frame)
+
+    def open_speaker_append_sample(self, profile_id: str) -> None:
+        from skynet.nlu.speaker_id_v2 import MAX_SAMPLES_PER_PROFILE
+
+        if self._speaker_recording_busy:
+            return
+        store = self._speaker_store()
+        if store is None:
+            return
+        target = next((p for p in store.profiles if p.profile_id == profile_id), None)
+        if target is None:
+            return
+        if target.sample_count >= MAX_SAMPLES_PER_PROFILE:
+            self._set_speaker_status(
+                f"У профиля «{target.name}» уже максимум образцов ({MAX_SAMPLES_PER_PROFILE}).",
+                is_warn=True,
+            )
+            return
+        self._speaker_wizard_mode = "append"
+        self._speaker_append_profile_id = target.profile_id
+        self._speaker_collected_embs.clear()
+        self.speaker_wizard_meta_widget.hide()
+        self.speaker_wizard_step_label.setText(
+            f"Дозапись образца для «{target.name}» (~3 с) · Скажите любую команду "
+            "(например, со второго микрофона, шёпотом или при простуде):"
+        )
+        self.speaker_wizard_progress.setRange(0, 100)
+        self.speaker_wizard_progress.setValue(0)
+        self.btn_speaker_record.setEnabled(True)
+        self.btn_speaker_record.setText("Записать образец (~3 с)")
+        self.speaker_wizard_frame.show()
+
+    def _update_speaker_wizard_step_ui(self) -> None:
+        step_idx = len(self._speaker_collected_embs)
+        total = len(self._SPEAKER_WIZARD_PHRASES)
+        phrase = self._SPEAKER_WIZARD_PHRASES[min(step_idx, total - 1)]
+        self.speaker_wizard_step_label.setText(
+            f"Шаг {step_idx + 1} из {total} · Скажите естественно (~3 с): «{phrase}»"
+        )
+        self.speaker_wizard_progress.setRange(0, total * 100)
+        self.speaker_wizard_progress.setValue(step_idx * 100)
+        self.btn_speaker_record.setEnabled(not self._speaker_recording_busy)
+        self.btn_speaker_record.setText(f"Записать фразу {step_idx + 1} из {total} (~3 с)")
+
+    def cancel_speaker_wizard(self) -> None:
+        if self._speaker_record_cancel is not None:
+            self._speaker_record_cancel.set()
+        self._speaker_record_run_id += 1
+        self._speaker_recording_busy = False
+        self._speaker_wizard_mode = ""
+        self._speaker_append_profile_id = ""
+        self._speaker_collected_embs.clear()
+        self.speaker_wizard_frame.hide()
+        self._restore_standby_after_speaker_capture()
+        self.sync_speaker_passport_ui(keep_status=True)
+
+    def _restore_standby_after_speaker_capture(self) -> None:
+        if self._speaker_was_standby:
+            self._speaker_was_standby = False
+            d = self.desktop
+            if not d.standby and not d.exiting and not d.host.closed:
+                try:
+                    d.toggle_standby()
+                except Exception:
+                    pass
+
+    def _extract_speaker_emb_from_pcm16(self, pcm_bytes: bytes) -> tuple[tuple[float, ...] | None, str]:
+        try:
+            stt_eng = self.desktop.speech.local_stt_engine()
+            emb = stt_eng.extract_speaker_embedding_pcm16(pcm_bytes, min_voiced_s=0.30, timeout_s=8.0)
+            if emb is None:
+                return None, "В записи слишком тихо или мало речи. Произнесите фразу чётче (~3 с)."
+            return emb, ""
+        except Exception as exc:
+            return None, f"Не удалось извлечь голосовой отпечаток: {exc}"
+
+    def record_speaker_step_from_pcm(self, pcm_bytes: bytes) -> bool:
+        """Process one enrollment / +Sample step deterministically from a 16 kHz PCM16 buffer."""
+        if not self._speaker_wizard_mode:
+            return False
+        emb, err = self._extract_speaker_emb_from_pcm16(pcm_bytes)
+        if emb is None:
+            self._set_speaker_status(err, is_warn=True)
+            return False
+        return self._consume_captured_speaker_embedding(emb)
+
+    def trigger_speaker_record_step(self) -> None:
+        if self._speaker_recording_busy or not self._speaker_wizard_mode:
+            return
+        if self._speaker_wizard_mode == "enroll":
+            from skynet.nlu.speaker_id_v2 import sanitize_speaker_name
+
+            nm = sanitize_speaker_name(self.speaker_name_edit.text())
+            if not nm:
+                self._set_speaker_status("Введите имя профиля перед записью голоса.", is_warn=True)
+                self.speaker_name_edit.setFocus()
+                return
+
+        inj = self._speaker_pcm_injector
+        if inj is not None:
+            idx = self._speaker_injector_calls
+            self._speaker_injector_calls += 1
+            if callable(inj):
+                pcm = inj(idx)
+            elif isinstance(inj, (list, tuple)):
+                pcm = inj[min(idx, len(inj) - 1)] if inj else b""
+            else:
+                pcm = bytes(inj)
+            self.record_speaker_step_from_pcm(bytes(pcm))
+            return
+
+        # Real live microphone capture (~3.0 s, 16 kHz mono int16, 0.0 MiB VRAM CPU ONNX extraction)
+        d = self.desktop
+        if d.standby:
+            self._speaker_was_standby = True
+            d.end_listening()
+            d.pause_audio_for_lock(join_timeout=1.5)
+        elif d.worker is not None:
+            self._set_speaker_status("Дождитесь завершения активного аудиопотока перед записью образца.", is_warn=True)
+            return
+
+        self._speaker_record_run_id += 1
+        run_id = self._speaker_record_run_id
+        cancel_ev = threading.Event()
+        self._speaker_record_cancel = cancel_ev
+        self._speaker_recording_busy = True
+        self.btn_speaker_record.setEnabled(False)
+        self.btn_speaker_record.setText("Слушаю микрофон…")
+        self.speaker_name_edit.setEnabled(False)
+        self.speaker_role_combo.setEnabled(False)
+        dev_name = str(self.microphones.currentData() or "")
+
+        def _capture_worker() -> None:
+            import sounddevice as sd
+            from skynet.sound import input_binding
+
+            try:
+                dev_idx, _label = input_binding(dev_name)
+                sr = 16000
+                block_frames = 800  # 50 ms
+                total_blocks = 60   # 3.0 s
+                buf = bytearray()
+                with sd.RawInputStream(
+                    samplerate=sr,
+                    blocksize=block_frames,
+                    device=dev_idx,
+                    channels=1,
+                    dtype="int16",
+                ) as stream:
+                    for b_i in range(total_blocks):
+                        if cancel_ev.is_set():
+                            return
+                        data, _overflow = stream.read(block_frames)
+                        buf.extend(bytes(data))
+                        pct = int(round(((b_i + 1) / total_blocks) * 100))
+                        self._speaker_bridge.progress.emit(run_id, pct)
+                if cancel_ev.is_set():
+                    return
+                emb, err = self._extract_speaker_emb_from_pcm16(bytes(buf))
+                if not cancel_ev.is_set():
+                    self._speaker_bridge.finished.emit(run_id, emb, err)
+            except Exception as exc:
+                if not cancel_ev.is_set():
+                    self._speaker_bridge.finished.emit(run_id, None, f"Ошибка записи микрофона: {exc}")
+
+        t = threading.Thread(target=_capture_worker, name=f"skynet-spk-rec-{run_id}", daemon=True)
+        t.start()
+
+    def _on_speaker_capture_progress(self, run_id: int, pct: int) -> None:
+        if run_id != self._speaker_record_run_id or not self._speaker_recording_busy:
+            return
+        if self._speaker_wizard_mode == "enroll":
+            base = len(self._speaker_collected_embs) * 100
+            self.speaker_wizard_progress.setValue(min(300, base + max(0, min(100, pct))))
+        else:
+            self.speaker_wizard_progress.setValue(max(0, min(100, pct)))
+
+    def _on_speaker_capture_finished(self, run_id: int, emb_obj, err_text: str) -> None:
+        if run_id != self._speaker_record_run_id:
+            return
+        self._speaker_recording_busy = False
+        self.speaker_name_edit.setEnabled(True)
+        self.speaker_role_combo.setEnabled(True)
+        if emb_obj is None:
+            self._set_speaker_status(err_text or "Не удалось записать образец голоса.", is_warn=True)
+            if self._speaker_wizard_mode == "enroll":
+                self._update_speaker_wizard_step_ui()
+            elif self._speaker_wizard_mode == "append":
+                self.speaker_wizard_progress.setValue(0)
+                self.btn_speaker_record.setEnabled(True)
+                self.btn_speaker_record.setText("Записать образец (~3 с)")
+            return
+        self._consume_captured_speaker_embedding(tuple(emb_obj))
+
+    def _consume_captured_speaker_embedding(self, emb: tuple[float, ...]) -> bool:
+        store = self._speaker_store()
+        if store is None:
+            return False
+        if self._speaker_wizard_mode == "append":
+            prof, err = store.append_sample(self._speaker_append_profile_id, emb)
+            self._speaker_wizard_mode = ""
+            self._speaker_append_profile_id = ""
+            self.speaker_wizard_frame.hide()
+            self._restore_standby_after_speaker_capture()
+            if prof is None:
+                self._set_speaker_status(err, is_warn=True)
+                self.sync_speaker_passport_ui(keep_status=True)
+                return False
+            self._set_speaker_status(
+                f"Добавлен новый образец для «{prof.name}» (всего образцов: {prof.sample_count})."
+            )
+            self.sync_speaker_passport_ui(keep_status=True)
+            return True
+
+        # 3-step enrollment mode
+        self._speaker_collected_embs.append(emb)
+        if len(self._speaker_collected_embs) < len(self._SPEAKER_WIZARD_PHRASES):
+            self._set_speaker_status(
+                f"Фраза {len(self._speaker_collected_embs)} из {len(self._SPEAKER_WIZARD_PHRASES)} записана."
+            )
+            self._update_speaker_wizard_step_ui()
+            return True
+
+        name_val = self.speaker_name_edit.text().strip()
+        role_val = str(self.speaker_role_combo.currentData() or "owner")
+        was_first = len(store.profiles) == 0
+        prof, err = store.add_profile(name_val, role_val, self._speaker_collected_embs)
+        self._speaker_wizard_mode = ""
+        self._speaker_collected_embs.clear()
+        self.speaker_wizard_frame.hide()
+        self._restore_standby_after_speaker_capture()
+        if prof is None:
+            self._set_speaker_status(err, is_warn=True)
+            self.sync_speaker_passport_ui(keep_status=True)
+            return False
+        if was_first and prof.role == "owner" and not store.enabled:
+            store.set_enabled(True)
+        self._set_speaker_status(
+            f"Голос «{prof.name}» ({prof.role_label_ru}, образцов: {prof.sample_count}) сохранён."
+        )
+        self.sync_speaker_passport_ui(keep_status=True)
+        return True
 
 
 class LabUpdatePanel(QFrame):

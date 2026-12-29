@@ -24,6 +24,7 @@ import queue
 import re
 import secrets
 import subprocess
+import sys
 import threading
 import time
 import weakref
@@ -75,6 +76,8 @@ class SttResult:
     wake_ms: float = 0.0
     cold_start: bool = False
     speech_prob: float | None = None
+    speaker_emb: tuple[float, ...] | None = None
+    speaker_ms: float = 0.0
 
     @property
     def backend_label(self) -> str:
@@ -1374,7 +1377,7 @@ class SttDaemonProcess:
         assets_root: Path | None = None,
         idle_exit_sec: float = 1200.0,
     ) -> None:
-        if backend not in ("whisper_gpu", "parakeet_cpu"):
+        if backend not in ("whisper_gpu", "parakeet_cpu", "speaker_only"):
             raise ValueError(f"invalid_stt_backend: {backend}")
         self.backend = backend
         self._explicit_manifest = Path(manifest_path) if manifest_path is not None else None
@@ -1460,27 +1463,32 @@ class SttDaemonProcess:
 
     def _resolve_launch_spec(self) -> tuple[Path, Path, Path, dict] | None:
         man_path = self._explicit_manifest or discover_stt_engine_manifest()
-        if man_path is None or not man_path.is_file():
-            return None
-        try:
-            doc = json.loads(man_path.read_text(encoding="utf-8"))
-            if not isinstance(doc, dict):
-                return None
-            py_exe = Path(str(doc.get("python_exe") or ""))
-            daemon_py = Path(str(doc.get("daemon_script") or ""))
-            if not py_exe.is_file() or not daemon_py.is_file():
-                return None
-            if self.backend == "whisper_gpu":
-                mdir = Path(str(doc.get("whisper_model_dir") or ""))
-                if not mdir.is_dir() or not (mdir / "model.bin").is_file():
-                    return None
-            else:
-                mdir = Path(str(doc.get("parakeet_model_dir") or ""))
-                if not mdir.is_dir() or not (mdir / "encoder-model.int8.onnx").is_file():
-                    return None
-            return (py_exe, daemon_py, man_path, doc)
-        except Exception:
-            return None
+        if man_path is not None and man_path.is_file():
+            try:
+                doc = json.loads(man_path.read_text(encoding="utf-8"))
+                if isinstance(doc, dict):
+                    py_exe = Path(str(doc.get("python_exe") or ""))
+                    daemon_py = Path(str(doc.get("daemon_script") or ""))
+                    if py_exe.is_file() and daemon_py.is_file():
+                        if self.backend == "whisper_gpu":
+                            mdir = Path(str(doc.get("whisper_model_dir") or ""))
+                            if not mdir.is_dir() or not (mdir / "model.bin").is_file():
+                                return None
+                        elif self.backend == "parakeet_cpu":
+                            mdir = Path(str(doc.get("parakeet_model_dir") or ""))
+                            if not mdir.is_dir() or not (mdir / "encoder-model.int8.onnx").is_file():
+                                return None
+                        return (py_exe, daemon_py, man_path, doc)
+            except Exception:
+                pass
+        if self.backend == "speaker_only" and not getattr(sys, "frozen", False):
+            repo_root = Path(__file__).resolve().parents[3]
+            local_daemon = repo_root / "ops" / "stt_daemon.py"
+            local_py = Path(sys.executable)
+            local_reg = repo_root / "models" / "registry" / "speaker-id-v1.json"
+            if local_py.is_file() and local_daemon.is_file() and local_reg.is_file():
+                return (local_py, local_daemon, local_reg, {})
+        return None
 
     def available(self) -> bool:
         return self._resolve_launch_spec() is not None
@@ -1514,7 +1522,9 @@ class SttDaemonProcess:
                                 self._last_vram_mib = round(float(v), 1)
                     self._ready_event.set()
                     continue
-                if evt in ("result", "pong", "status") and isinstance(msg.get("vram_mib"), (int, float)):
+                if evt in ("result", "pong", "status", "speaker_embedding") and isinstance(
+                    msg.get("vram_mib"), (int, float)
+                ):
                     with self._lock:
                         self._last_vram_mib = round(max(0.0, float(msg["vram_mib"])), 1)
                 elif evt == "parked":
@@ -1795,6 +1805,15 @@ class SttDaemonProcess:
                     clean_res_text = filter_whisper_hallucination_v2(raw_res_text)
                     raw_prob = msg.get("speech_prob")
                     prob_val = float(raw_prob) if isinstance(raw_prob, (int, float)) else None
+                    raw_emb = msg.get("speaker_emb")
+                    emb_tuple: tuple[float, ...] | None = None
+                    if isinstance(raw_emb, (list, tuple)) and len(raw_emb) >= 16:
+                        try:
+                            emb_tuple = tuple(float(v) for v in raw_emb)
+                        except (TypeError, ValueError):
+                            emb_tuple = None
+                    raw_spk_ms = msg.get("speaker_ms")
+                    spk_ms_val = float(raw_spk_ms) if isinstance(raw_spk_ms, (int, float)) else 0.0
                     return SttResult(
                         text=clean_res_text,
                         backend=str(msg.get("backend") or self.backend),
@@ -1803,7 +1822,78 @@ class SttDaemonProcess:
                         wake_ms=wake_ms,
                         cold_start=cold_start,
                         speech_prob=prob_val,
+                        speaker_emb=emb_tuple,
+                        speaker_ms=spk_ms_val,
                     )
+                if evt in ("error", "eof", "fatal"):
+                    return None
+        finally:
+            with self._waiters_lock:
+                self._waiters.pop(req_id, None)
+
+    def extract_speaker_embedding_pcm16(
+        self,
+        pcm_bytes: bytes,
+        *,
+        cancel=None,
+        min_voiced_s: float = 0.35,
+        timeout_s: float | None = None,
+    ) -> dict | None:
+        if not pcm_bytes or len(pcm_bytes) < 640:
+            return None
+        if cancel is not None and cancel.is_set():
+            return None
+
+        was_running = self.is_running()
+        budget = (
+            float(timeout_s)
+            if timeout_s is not None
+            else (_DEFAULT_WARM_TIMEOUT_S if was_running else _DEFAULT_COLD_TIMEOUT_S)
+        )
+        deadline = time.monotonic() + max(0.4, budget)
+        ok, _was_cold = self.ensure_started(deadline=deadline, cancel=cancel)
+        if not ok or (cancel is not None and cancel.is_set()):
+            return None
+
+        req_id = f"spk-{secrets.token_hex(6)}"
+        q: queue.Queue = queue.Queue()
+        with self._waiters_lock:
+            self._waiters[req_id] = q
+        try:
+            payload = {
+                "cmd": "extract_speaker_embedding",
+                "id": req_id,
+                "pcm_b64": base64.b64encode(pcm_bytes).decode("ascii"),
+                "min_voiced_s": float(min_voiced_s),
+            }
+            if not self._send_line(payload):
+                return None
+            while True:
+                if cancel is not None and cancel.is_set():
+                    return None
+                rem = deadline - time.monotonic()
+                if rem <= 0.0:
+                    return None
+                try:
+                    msg = q.get(timeout=min(_CANCEL_POLL_S, rem))
+                except queue.Empty:
+                    continue
+                evt = str(msg.get("event") or "")
+                if evt == "speaker_embedding":
+                    raw_emb = msg.get("speaker_emb")
+                    emb_tuple: tuple[float, ...] | None = None
+                    if isinstance(raw_emb, (list, tuple)) and len(raw_emb) >= 16:
+                        try:
+                            emb_tuple = tuple(float(v) for v in raw_emb)
+                        except (TypeError, ValueError):
+                            emb_tuple = None
+                    return {
+                        "speaker_emb": emb_tuple,
+                        "voiced_s": float(msg.get("voiced_s") or 0.0),
+                        "speaker_ms": float(msg.get("speaker_ms") or 0.0),
+                        "vram_mib": float(msg.get("vram_mib") or 0.0),
+                        "backend": str(msg.get("backend") or self.backend),
+                    }
                 if evt in ("error", "eof", "fatal"):
                     return None
         finally:
@@ -2114,6 +2204,13 @@ def get_active_stt_telemetry_v2() -> dict:
             for cand in p.live_pids:
                 if cand > 0 and cand not in pids:
                     pids.append(cand)
+        s = getattr(eng, "speaker_worker", None)
+        if s is not None and s.is_running():
+            if s.hosted_by_engine_exe:
+                hosted_by_engine_exe = True
+            for cand in s.live_pids:
+                if cand > 0 and cand not in pids:
+                    pids.append(cand)
         if whisper_running or parakeet_running:
             break
     if whisper_running:
@@ -2168,6 +2265,13 @@ class LocalNeuralSttEngine:
             assets_root=self._assets_root,
             idle_exit_sec=parakeet_idle_exit_sec,
         )
+        self._speaker = SttDaemonProcess(
+            "speaker_only",
+            manifest_path=self._manifest_path,
+            assets_root=self._assets_root,
+            idle_exit_sec=120.0,
+        )
+        self._last_speaker_extract_info: dict = {}
         self._cuda_unavailable = False
         self._prewarming = False
         with _ACTIVE_STT_LOCK:
@@ -2185,6 +2289,14 @@ class LocalNeuralSttEngine:
     @property
     def parakeet_worker(self) -> SttDaemonProcess:
         return self._parakeet
+
+    @property
+    def speaker_worker(self) -> SttDaemonProcess:
+        return self._speaker
+
+    @property
+    def last_speaker_extract_info(self) -> dict:
+        return dict(self._last_speaker_extract_info)
 
     def set_mode(self, mode: str, *, profile_path: Path | None = None) -> None:
         norm = str(mode or DEFAULT_STT_ENGINE).strip().lower()
@@ -2277,6 +2389,7 @@ class LocalNeuralSttEngine:
         self._whisper.park()
         if not only_gpu:
             self._parakeet.park()
+            self._speaker.park()
 
     def set_idle_park_sec(self, sec: int | float) -> dict | None:
         return self._whisper.set_idle_park_sec(sec)
@@ -2284,6 +2397,37 @@ class LocalNeuralSttEngine:
     def close(self) -> None:
         self._whisper.close()
         self._parakeet.close()
+        self._speaker.close()
+
+    def extract_speaker_embedding_pcm16(
+        self,
+        pcm_bytes: bytes,
+        *,
+        cancel=None,
+        min_voiced_s: float = 0.35,
+        timeout_s: float = 6.0,
+    ) -> tuple[float, ...] | None:
+        """Extract 192-dim L2-normalized voice embedding strictly on CPU (`0.0 MiB VRAM`).
+
+        Never wakes `whisper_gpu` (`~1.6 GiB VRAM`): uses warm `parakeet_cpu` if already ready,
+        otherwise uses the lightweight `speaker_only` CPU ONNX worker (`0.0 MiB VRAM` even in games).
+        """
+        if not pcm_bytes or len(pcm_bytes) < 640:
+            self._last_speaker_extract_info = {}
+            return None
+        worker = self._parakeet if self._parakeet.is_ready() else self._speaker
+        res = worker.extract_speaker_embedding_pcm16(
+            pcm_bytes,
+            cancel=cancel,
+            min_voiced_s=min_voiced_s,
+            timeout_s=timeout_s,
+        )
+        if not isinstance(res, dict):
+            self._last_speaker_extract_info = {}
+            return None
+        self._last_speaker_extract_info = dict(res)
+        emb = res.get("speaker_emb")
+        return emb if isinstance(emb, tuple) else None
 
     def _cuda_error_from_worker(self) -> bool:
         info = self._whisper.last_ready_info
@@ -2329,6 +2473,8 @@ class LocalNeuralSttEngine:
             wake_ms=res.wake_ms,
             cold_start=res.cold_start,
             speech_prob=res.speech_prob,
+            speaker_emb=res.speaker_emb,
+            speaker_ms=res.speaker_ms,
         )
 
     def transcribe_pcm16(
@@ -2477,3 +2623,6 @@ class LocalNeuralSttEngine:
                 )
             )
         return None
+
+
+LocalNeuralSttEngineV2 = LocalNeuralSttEngine

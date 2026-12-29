@@ -312,13 +312,14 @@ class SectionsPopover(QWidget):
     """Floating rounded frosted-glass 2x3 section launcher opened by the header ⊞ button (zero settings duplicate)."""
 
     section_selected = Signal(str)
+    open_memory_requested = Signal()
     closed = Signal()
     CORNER_RADIUS = 18.0
 
     ITEMS: tuple[tuple[str, str, str, str], ...] = (
         ("reminders", "timer", "Напоминания", "Таймеры и расписание"),
         ("chat", "chat", "Диалог с Ядром", "Вопросы и доказательства"),
-        ("learning", "spark", "Обучение", "Сценарии и личные фразы"),
+        ("learning", "spark", "Обучение", "Память и личные фразы"),
         ("capture", "video", "Окна и запись", "Экран, звук и снимки"),
         ("tunnels", "globe", "Туннели", "Удалённый доступ HTTPS"),
         ("diagnostics", "activity", "Диагностика", "Журналы и обновления"),
@@ -363,12 +364,35 @@ class SectionsPopover(QWidget):
             self.tiles[key] = tile
         root.addLayout(grid)
 
+        self.btn_open_memory = QPushButton("Что я помню · Долговременная память (0)", self)
+        self.btn_open_memory.setObjectName("PopoverMemoryBarBtn")
+        self.btn_open_memory.setIcon(make_icon("brain", 15, "#82f7e4"))
+        self.btn_open_memory.setIconSize(QSize(15, 15))
+        self.btn_open_memory.setMinimumHeight(34)
+        self.btn_open_memory.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.btn_open_memory.setCursor(Qt.PointingHandCursor)
+        self.btn_open_memory.setToolTip("Открыть экран «Что я помню» в 1 клик")
+        self.btn_open_memory.clicked.connect(self._choose_memory)
+        root.addWidget(self.btn_open_memory)
+
+    def set_memory_fact_count(self, count: int) -> None:
+        n = max(0, int(count))
+        self.btn_open_memory.setText(f"Что я помню · Долговременная память ({n})")
+
     def set_current_page(self, current_page: str) -> None:
         for key, tile in self.tiles.items():
             tile.set_active(key == current_page)
 
     def set_anchor_global_rect(self, rect: QRect | None) -> None:
         self.anchor_global_rect = QRect(rect) if rect is not None else None
+
+    def _choose_memory(self) -> None:
+        self._closed_by_choice = True
+        try:
+            self.hide()
+        finally:
+            self._closed_by_choice = False
+        self.open_memory_requested.emit()
 
     def _choose(self, key: str) -> None:
         self._closed_by_choice = True
@@ -1242,6 +1266,7 @@ class ExpandedWindow(QWidget):
     stop_recording_requested = Signal()
     behavior_toggle_requested = Signal()
     settings_save_requested = Signal()
+    open_memory_requested = Signal()
     switch_to_classic_requested = Signal()
     teach_phrase_requested = Signal()
     page_selected = Signal(str)
@@ -2089,10 +2114,12 @@ class ExpandedWindow(QWidget):
         if self.sections_popover is None:
             self.sections_popover = SectionsPopover(self, current_page=self._current_page)
             self.sections_popover.section_selected.connect(self.select_page)
+            self.sections_popover.open_memory_requested.connect(self.open_memory_screen)
             self.sections_popover.closed.connect(self._sync_header_nav_highlights)
         else:
             self.sections_popover.set_current_page(self._current_page)
         pop = self.sections_popover
+        pop.set_memory_fact_count(self._current_memory_fact_count())
         pop.set_anchor_global_rect(QRect(self.btn_sections.mapToGlobal(QPoint(0, 0)), self.btn_sections.size()))
         pop.adjustSize()
         pw = max(360, pop.sizeHint().width())
@@ -3080,6 +3107,28 @@ class ExpandedWindow(QWidget):
     def _emit_dictation_cancel(self) -> None:
         if self._dictation_uid:
             self.dictation_cancel_requested.emit(self._dictation_uid)
+
+    def _current_memory_fact_count(self) -> int:
+        idx = self._page_indices.get("chat")
+        if idx is not None:
+            cp = self.stack.widget(idx)
+            if cp is not None and hasattr(cp, "_memory_store"):
+                try:
+                    return int(cp._memory_store().count_facts())
+                except Exception:
+                    return 0
+        return 0
+
+    def open_memory_screen(self) -> None:
+        """Switch to CoreChatPage with the «Что я помню» memory view open in 1 click."""
+        self.set_drawer_open(False)
+        self.select_page("chat")
+        idx = self._page_indices.get("chat")
+        if idx is not None:
+            cp = self.stack.widget(idx)
+            if cp is not None and hasattr(cp, "set_memory_view_open"):
+                cp.set_memory_view_open(True)
+        self.open_memory_requested.emit()
 
     def select_page(self, key: str) -> None:
         idx = self._page_indices.get(key)

@@ -1,14 +1,17 @@
 """Headless local neural STT sidecar daemon (Whisper Large-v3-Turbo GPU FP16 + Parakeet V3 CPU INT8).
 
 Protocol: stdin/stdout JSON-lines (UTF-8), zero TCP ports, zero console windows, 100% offline.
-- Supports two isolated worker modes:
-  * `--backend whisper_gpu`: faster-whisper / CTranslate2 FP16 on CUDA + local Silero VAD ONNX.
+- Supports three isolated worker modes:
+  * `--backend whisper_gpu`: faster-whisper / CTranslate2 FP16 on CUDA + local Silero VAD ONNX
+    + CPU-only `SpeakerEmbedderOnnx` (`0.0 MiB` extra VRAM).
     Honest 0.0 MiB VRAM parking: upon `park` command or `--idle-exit-sec` (default 1200 s / 20 min) idle,
     emits `{"event":"parked","vram_mib":0.0}` and cleanly exits the process so Windows WDDM
     releases 100% of VRAM (including the ~206 MiB CUDA primary context).
   * `--backend parakeet_cpu`: NVIDIA Parakeet TDT 0.6B V3 INT8 strictly on `CPUExecutionProvider`
     (0.0 MiB VRAM always, never initializes CUDA) + fast CPU Silero VAD speech-presence gate
-    that rejects silence/noise in "" without trimming the leading consonant of «Скайнет».
+    + CPU-only `SpeakerEmbedderOnnx`.
+  * `--backend speaker_only`: ultra-lightweight CPU-only `SpeakerEmbedderOnnx` (`0.0 MiB VRAM` always,
+    never loads Whisper or Parakeet) for voice enrollment in Settings even during active 3D games.
 - Mandatory Win32 SYNCHRONIZE parent PID watchdog guarantees 0 orphan processes.
 """
 from __future__ import annotations
@@ -156,6 +159,289 @@ class _SileroVadV6Cpu:
             return 0.0
         merged = np.concatenate(probs, axis=0)
         return float(np.max(merged)) if merged.size else 0.0
+
+
+def _discover_speaker_id_onnx_path(
+    manifest: dict | None = None,
+    explicit_path: Path | str | None = None,
+) -> Path | None:
+    """Resolve `speaker-id-v1` ONNX path via `models/registry/speaker-id-v1.json` without network."""
+    if explicit_path is not None:
+        p = Path(explicit_path)
+        if p.is_file():
+            return p
+        if p.is_dir():
+            cands = sorted(p.glob("*.onnx"))
+            if cands:
+                return cands[0]
+
+    man = manifest if isinstance(manifest, dict) else {}
+    for key in ("speaker_id_model_path", "speaker_id_model_dir"):
+        raw = str(man.get(key) or "").strip()
+        if raw:
+            cand = Path(raw)
+            if cand.is_file():
+                return cand
+            if cand.is_dir():
+                onnx_files = sorted(cand.glob("*.onnx"))
+                if onnx_files:
+                    return onnx_files[0]
+
+    roots: list[Path] = []
+    for env_key in ("SKYNET_MODELS_ROOT", "SKYNETVS_MODELS_ROOT"):
+        env_val = str(os.environ.get(env_key) or "").strip()
+        if env_val:
+            roots.append(Path(env_val))
+
+    for dir_key in ("whisper_model_dir", "parakeet_model_dir"):
+        raw_d = str(man.get(dir_key) or "").strip()
+        if raw_d:
+            dp = Path(raw_d)
+            if len(dp.parents) >= 2:
+                roots.append(dp.parents[1])
+
+    here = Path(__file__).resolve()
+    if len(here.parents) >= 2:
+        roots.append(here.parents[1] / "models")
+    roots.append(Path(r"C:\Project\SkynetVS\models"))
+
+    seen: set[str] = set()
+    for mr in roots:
+        key_s = str(mr)
+        if key_s in seen:
+            continue
+        seen.add(key_s)
+        reg_file = mr / "registry" / "speaker-id-v1.json"
+        if reg_file.is_file():
+            try:
+                reg = json.loads(reg_file.read_text(encoding="utf-8"))
+                if isinstance(reg, dict):
+                    rel = str(reg.get("path") or "vendor/speaker-id-v1").strip()
+                    target_dir = mr / rel
+                    m_file = str(reg.get("model_file") or "").strip()
+                    if not m_file and isinstance(reg.get("files_sha256"), dict):
+                        for fn in sorted(reg["files_sha256"].keys()):
+                            if str(fn).lower().endswith(".onnx"):
+                                m_file = str(fn)
+                                break
+                    if m_file and (target_dir / m_file).is_file():
+                        return target_dir / m_file
+                    if target_dir.is_dir():
+                        onnx_files = sorted(target_dir.glob("*.onnx"))
+                        if onnx_files:
+                            return onnx_files[0]
+            except Exception:
+                pass
+        fallback_dir = mr / "vendor" / "speaker-id-v1"
+        if fallback_dir.is_dir():
+            onnx_files = sorted(fallback_dir.glob("*.onnx"))
+            if onnx_files:
+                return onnx_files[0]
+    return None
+
+
+def _build_kaldi_mel_filterbank_80(
+    *,
+    sample_rate: int = 16000,
+    n_fft: int = 512,
+    num_mel_bins: int = 80,
+    low_freq: float = 20.0,
+    high_freq: float = 7600.0,
+):
+    """Build exact 80-dim Kaldi Mel filterbank matrix `(n_fft // 2 + 1, 80)` in `float32`."""
+    import numpy as np
+
+    def _hz_to_mel(f):
+        return 1127.0 * np.log(1.0 + f / 700.0)
+
+    mel_low = _hz_to_mel(float(low_freq))
+    mel_high = _hz_to_mel(float(high_freq))
+    mel_points = np.linspace(mel_low, mel_high, int(num_mel_bins) + 2, dtype=np.float64)
+    fft_freqs = np.linspace(0.0, float(sample_rate) / 2.0, int(n_fft) // 2 + 1, dtype=np.float64)
+    fft_mels = _hz_to_mel(fft_freqs)
+
+    fb = np.zeros((int(n_fft) // 2 + 1, int(num_mel_bins)), dtype=np.float32)
+    for m in range(int(num_mel_bins)):
+        left, center, right = mel_points[m], mel_points[m + 1], mel_points[m + 2]
+        up = (fft_mels - left) / max(1e-9, center - left)
+        down = (right - fft_mels) / max(1e-9, right - center)
+        fb[:, m] = np.maximum(0.0, np.minimum(up, down)).astype(np.float32)
+    return fb
+
+
+class SpeakerEmbedderOnnx:
+    """Ultra-fast CPU-only ONNX acoustic speaker embedding extractor (`0.0 MiB VRAM` always).
+
+    Pipeline:
+    16 kHz mono float32 -> voiced-frame energy trim -> 80-dim Kaldi 16 kHz log-mel filterbank
+    (25 ms / 400 frame, 10 ms / 160 shift, Povey window, DC removal, 0.97 pre-emphasis,
+    20..7600 Hz, per-utterance CMVN mean subtraction) -> ONNX CPUExecutionProvider -> L2-unit vector.
+    """
+
+    SAMPLE_RATE = 16000
+    FRAME_LEN = 400
+    FRAME_SHIFT = 160
+    N_FFT = 512
+    NUM_MELS = 80
+    PREEMPH = 0.97
+
+    def __init__(
+        self,
+        model_path: Path | str | None = None,
+        *,
+        manifest: dict | None = None,
+        intra_threads: int = 2,
+        inter_threads: int = 1,
+    ) -> None:
+        self.model_path: Path | None = _discover_speaker_id_onnx_path(manifest, model_path)
+        self.session = None
+        self._input_name: str = "x"
+        self.embedding_dim: int = 192
+        self._mel_fb = None
+        self._povey_win = None
+        self._lock = threading.Lock()
+        self.load_error: str = ""
+        if self.model_path is None or not self.model_path.is_file():
+            self.load_error = "speaker_id_model_missing"
+            return
+        try:
+            import numpy as np
+            import onnxruntime as ort
+
+            opts = ort.SessionOptions()
+            opts.intra_op_num_threads = max(1, int(intra_threads))
+            opts.inter_op_num_threads = max(1, int(inter_threads))
+            opts.enable_cpu_mem_arena = False
+            opts.log_severity_level = 4
+            sess = ort.InferenceSession(
+                str(self.model_path),
+                sess_options=opts,
+                providers=["CPUExecutionProvider"],
+            )
+            inputs = sess.get_inputs()
+            outputs = sess.get_outputs()
+            if not inputs:
+                raise RuntimeError("onnx_inputs_empty")
+            self._input_name = str(inputs[0].name)
+            if outputs and isinstance(outputs[0].shape, (list, tuple)) and len(outputs[0].shape) >= 2:
+                dim_cand = outputs[0].shape[-1]
+                if isinstance(dim_cand, int) and dim_cand > 0:
+                    self.embedding_dim = int(dim_cand)
+            self._mel_fb = _build_kaldi_mel_filterbank_80(
+                sample_rate=self.SAMPLE_RATE,
+                n_fft=self.N_FFT,
+                num_mel_bins=self.NUM_MELS,
+                low_freq=20.0,
+                high_freq=7600.0,
+            )
+            self._povey_win = (
+                (0.5 - 0.5 * np.cos(2.0 * np.pi * np.arange(self.FRAME_LEN, dtype=np.float64) / float(self.FRAME_LEN - 1)))
+                ** 0.85
+            ).astype(np.float32)
+            self.session = sess
+        except Exception as exc:
+            self.session = None
+            self.load_error = f"{type(exc).__name__}: {exc}"
+
+    @property
+    def available(self) -> bool:
+        return self.session is not None
+
+    @property
+    def providers(self) -> list[str]:
+        if self.session is None:
+            return []
+        try:
+            return list(self.session.get_providers())
+        except Exception:
+            return ["CPUExecutionProvider"]
+
+    @staticmethod
+    def trim_voiced_16k(audio, *, min_voiced_s: float = 0.30):
+        """Select voiced blocks (20 ms / 320 samples) with ±1 block onset/offset margin."""
+        import numpy as np
+
+        arr = np.asarray(audio, dtype=np.float32).reshape(-1)
+        blk = 320
+        n_blocks = arr.size // blk
+        if n_blocks < 2:
+            return np.zeros((0,), dtype=np.float32), 0.0
+        blocks = arr[: n_blocks * blk].reshape(n_blocks, blk)
+        rms = np.sqrt(np.mean(blocks * blocks, axis=1))
+        peak = float(np.max(rms)) if rms.size else 0.0
+        if peak < 1.5e-4:
+            return np.zeros((0,), dtype=np.float32), 0.0
+        thr = max(2.5e-4, peak * 0.08)
+        mask = rms >= thr
+        if not np.any(mask):
+            return np.zeros((0,), dtype=np.float32), 0.0
+        dilated = mask.copy()
+        dilated[1:] |= mask[:-1]
+        dilated[:-1] |= mask[1:]
+        voiced = blocks[dilated].reshape(-1)
+        voiced_s = round(float(voiced.size) / 16000.0, 3)
+        if voiced.size < max(640, int(round(float(min_voiced_s) * 16000.0))):
+            return np.zeros((0,), dtype=np.float32), voiced_s
+        return voiced, voiced_s
+
+    def compute_fbank_cmvn(self, voiced_audio):
+        """Compute `(T, 80)` Kaldi 16 kHz log-mel filterbank with per-utterance CMVN."""
+        import numpy as np
+        from numpy.lib.stride_tricks import sliding_window_view
+
+        arr = np.asarray(voiced_audio, dtype=np.float32).reshape(-1)
+        if arr.size < self.FRAME_LEN:
+            arr = np.pad(arr, (0, self.FRAME_LEN - arr.size))
+        frames = sliding_window_view(arr, self.FRAME_LEN)[:: self.FRAME_SHIFT].copy()
+        if frames.shape[0] < 24:
+            reps = (24 + frames.shape[0] - 1) // max(1, frames.shape[0])
+            frames = np.tile(frames, (reps, 1))[:24].copy()
+        # Kaldi remove_dc_offset + preemphasis 0.97 + Povey window
+        frames -= frames.mean(axis=1, keepdims=True)
+        frames[:, 1:] -= self.PREEMPH * frames[:, :-1]
+        frames[:, 0] *= 1.0 - self.PREEMPH
+        frames *= self._povey_win
+        spec = np.fft.rfft(frames, n=self.N_FFT, axis=1)
+        power = spec.real * spec.real + spec.imag * spec.imag
+        mel_energy = np.maximum(power @ self._mel_fb, np.finfo(np.float32).eps)
+        feats = np.log(mel_energy).astype(np.float32)
+        feats -= feats.mean(axis=0, keepdims=True)
+        return feats
+
+    def extract_vector(self, audio, *, min_voiced_s: float = 0.30):
+        """Return `(emb_float32_unit_norm_or_None, voiced_s, speaker_ms)`."""
+        import numpy as np
+
+        t0 = time.perf_counter()
+        if self.session is None:
+            return None, 0.0, 0.0
+        voiced, voiced_s = self.trim_voiced_16k(audio, min_voiced_s=min_voiced_s)
+        if voiced.size == 0:
+            ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            return None, voiced_s, ms
+        feats = self.compute_fbank_cmvn(voiced)
+        inp = feats[np.newaxis, :, :].astype(np.float32)
+        with self._lock:
+            out = self.session.run(None, {self._input_name: inp})
+        vec = np.asarray(out[0], dtype=np.float64).reshape(-1)
+        norm = float(np.linalg.norm(vec))
+        ms = round((time.perf_counter() - t0) * 1000.0, 2)
+        if not np.isfinite(norm) or norm <= 1e-12:
+            return None, voiced_s, ms
+        unit = (vec / norm).astype(np.float32)
+        return unit, voiced_s, ms
+
+    def extract_for_json(
+        self,
+        audio,
+        *,
+        min_voiced_s: float = 0.30,
+    ) -> tuple[list[float] | None, float, float]:
+        """Return `(rounded_5_list_or_None, voiced_s, speaker_ms)` for JSON-lines wire protocol."""
+        unit, voiced_s, ms = self.extract_vector(audio, min_voiced_s=min_voiced_s)
+        if unit is None:
+            return None, voiced_s, ms
+        return [round(float(x), 5) for x in unit.tolist()], voiced_s, ms
 
 
 class _GUID(ctypes.Structure):
@@ -625,6 +911,21 @@ class _ParakeetCpuBackend:
         return " ".join(parts).strip()
 
 
+class _SpeakerOnlyCpuBackend:
+    """Lightweight CPU-only backend for `extract_speaker_embedding` (`0.0 MiB VRAM` always)."""
+
+    def __init__(self, manifest: dict) -> None:
+        self.vram_mib: float = 0.0
+        self.last_speech_prob: float | None = None
+        self.manifest = manifest
+
+    def refresh_vram_mib(self) -> float:
+        return 0.0
+
+    def transcribe(self, audio, **_kwargs) -> str:
+        return ""
+
+
 def _pcm16_b64_to_float32(pcm_b64: str):
     import numpy as np
 
@@ -642,8 +943,8 @@ def main() -> int:
         "--backend",
         type=str,
         required=True,
-        choices=("whisper_gpu", "parakeet_cpu"),
-        help="STT backend mode: whisper_gpu (CUDA FP16) or parakeet_cpu (CPU INT8)",
+        choices=("whisper_gpu", "parakeet_cpu", "speaker_only"),
+        help="STT backend mode: whisper_gpu (CUDA FP16), parakeet_cpu (CPU INT8), or speaker_only (CPU ONNX)",
     )
     parser.add_argument("--manifest", type=Path, default=None, help="Path to engine_manifest.json")
     parser.add_argument("--parent-pid", type=int, default=0, help="Parent PID to auto-exit on death")
@@ -651,7 +952,7 @@ def main() -> int:
         "--idle-exit-sec",
         type=float,
         default=None,
-        help="Seconds idle before cleanly exiting (default: 1200 for whisper_gpu, 300 for parakeet_cpu)",
+        help="Seconds idle before cleanly exiting (default: 1200 for whisper_gpu, 300 for parakeet_cpu, 120 for speaker_only)",
     )
     parser.add_argument("--cpu-threads", type=int, default=None, help="CPU threads override")
     args = parser.parse_args()
@@ -660,9 +961,13 @@ def main() -> int:
     idle_exit_sec = (
         float(args.idle_exit_sec)
         if args.idle_exit_sec is not None
-        else (1200.0 if backend_name == "whisper_gpu" else 300.0)
+        else (1200.0 if backend_name == "whisper_gpu" else (120.0 if backend_name == "speaker_only" else 300.0))
     )
-    cpu_threads = int(args.cpu_threads) if args.cpu_threads is not None else (4 if backend_name == "whisper_gpu" else 6)
+    cpu_threads = (
+        int(args.cpu_threads)
+        if args.cpu_threads is not None
+        else (4 if backend_name == "whisper_gpu" else (2 if backend_name == "speaker_only" else 6))
+    )
 
     try:
         sys.stdin.reconfigure(encoding="utf-8", errors="replace")
@@ -686,9 +991,15 @@ def main() -> int:
         if backend_name == "whisper_gpu":
             engine = _WhisperGpuBackend(manifest, cpu_threads=cpu_threads)
             device_label = "cuda"
-        else:
+        elif backend_name == "parakeet_cpu":
             engine = _ParakeetCpuBackend(manifest, cpu_threads=cpu_threads)
             device_label = "cpu"
+        else:
+            engine = _SpeakerOnlyCpuBackend(manifest)
+            device_label = "cpu"
+        speaker_embedder = SpeakerEmbedderOnnx(manifest=manifest, intra_threads=2, inter_threads=1)
+        if backend_name == "speaker_only" and not speaker_embedder.available:
+            raise FileNotFoundError(speaker_embedder.load_error or "speaker_id_model_unavailable")
     except Exception as exc:
         _emit(
             out_lock,
@@ -822,6 +1133,7 @@ def main() -> int:
                 hotwords = str(req.get("hotwords") or "")
                 initial_prompt = str(req.get("initial_prompt") or "")
                 dictation = bool(req.get("dictation", False))
+                include_speaker_emb = bool(req.get("include_speaker_emb", True))
                 beam_size = int(req.get("beam_size") or 2)
                 language = str(req.get("language") or "ru")
                 vad_filter = bool(req.get("vad_filter", True))
@@ -830,6 +1142,8 @@ def main() -> int:
                     last_activity[0] = time.monotonic()
                 t_req = time.perf_counter()
                 try:
+                    speaker_emb = None
+                    speaker_ms = 0.0
                     with engine_lock:
                         audio = _pcm16_b64_to_float32(pcm_b64)
                         audio_s = round(float(audio.size) / 16000.0, 3)
@@ -848,6 +1162,16 @@ def main() -> int:
                                 vad_filter=vad_filter,
                             )
                             speech_prob = getattr(engine, "last_speech_prob", None)
+                            if (
+                                not dictation
+                                and include_speaker_emb
+                                and audio_s >= 0.45
+                                and speaker_embedder.available
+                            ):
+                                speaker_emb, _voiced_s, speaker_ms = speaker_embedder.extract_for_json(
+                                    audio,
+                                    min_voiced_s=0.30,
+                                )
                     dec_ms = round((time.perf_counter() - t_req) * 1000.0, 2)
                     res_payload = {
                         "event": "result",
@@ -860,7 +1184,52 @@ def main() -> int:
                     }
                     if speech_prob is not None:
                         res_payload["speech_prob"] = round(float(speech_prob), 3)
+                    if speaker_emb is not None:
+                        res_payload["speaker_emb"] = speaker_emb
+                        res_payload["speaker_ms"] = speaker_ms
                     _emit(out_lock, res_payload)
+                except Exception as exc:
+                    _emit(
+                        out_lock,
+                        {
+                            "event": "error",
+                            "id": req_id,
+                            "backend": backend_name,
+                            "error": f"{type(exc).__name__}: {exc}",
+                        },
+                    )
+                finally:
+                    with state_lock:
+                        busy_flag[0] = False
+                        last_activity[0] = time.monotonic()
+            elif cmd == "extract_speaker_embedding":
+                pcm_b64 = str(req.get("pcm_b64") or "")
+                try:
+                    min_voiced_s = max(0.20, float(req.get("min_voiced_s", 0.35)))
+                except (TypeError, ValueError):
+                    min_voiced_s = 0.35
+                with state_lock:
+                    busy_flag[0] = True
+                    last_activity[0] = time.monotonic()
+                try:
+                    with engine_lock:
+                        audio = _pcm16_b64_to_float32(pcm_b64)
+                        emb_list, voiced_s, spk_ms = speaker_embedder.extract_for_json(
+                            audio,
+                            min_voiced_s=min_voiced_s,
+                        )
+                    _emit(
+                        out_lock,
+                        {
+                            "event": "speaker_embedding",
+                            "id": req_id,
+                            "backend": backend_name,
+                            "speaker_emb": emb_list,
+                            "voiced_s": voiced_s,
+                            "speaker_ms": spk_ms,
+                            "vram_mib": engine.refresh_vram_mib(),
+                        },
+                    )
                 except Exception as exc:
                     _emit(
                         out_lock,

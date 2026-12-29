@@ -474,9 +474,9 @@ QPushButton:disabled {
     border: 1px solid rgba(132, 188, 180, 22);
 }
 QPushButton#PrimaryBtn {
-    background-color: #26b8a0;
-    color: #041614;
-    border: 1px solid #3ae0c5;
+    background-color: #28c4ab;
+    color: #041411;
+    border: 1px solid #3ee6ca;
     font-weight: 600;
 }
 QPushButton#PrimaryBtn:hover:!disabled {
@@ -1249,6 +1249,40 @@ QPushButton#SegmentPill:checked, QPushButton#SegmentPill[active="true"] {
     border: 1px solid #4ae0ca;
     color: #a8fff0;
     font-weight: 600;
+}
+QWidget#MemoryEditBox {
+    background: transparent;
+    border: none;
+}
+QPushButton#PopoverMemoryBarBtn {
+    background-color: rgba(22, 54, 52, 185);
+    color: #c2fcf0;
+    border: 1px solid rgba(92, 232, 210, 96);
+    border-radius: 11px;
+    padding: 7px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: left;
+}
+QPushButton#PopoverMemoryBarBtn:hover:!disabled {
+    background-color: rgba(34, 84, 79, 225);
+    border-color: #6cf5df;
+    color: #ffffff;
+}
+QFrame#SpeakerPassportPanel {
+    background-color: rgba(8, 16, 26, 175);
+    border: 1px solid rgba(94, 218, 200, 58);
+    border-radius: 12px;
+}
+QFrame#SpeakerProfileRow {
+    background-color: rgba(16, 29, 43, 195);
+    border: 1px solid rgba(132, 194, 186, 44);
+    border-radius: 9px;
+}
+QFrame#SpeakerEnrollWizard {
+    background-color: rgba(13, 30, 38, 215);
+    border: 1px solid rgba(76, 228, 204, 92);
+    border-radius: 10px;
 }
 """
 

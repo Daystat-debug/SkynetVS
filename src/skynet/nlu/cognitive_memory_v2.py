@@ -166,11 +166,30 @@ _LIST_CMD_RE = re.compile(
     r"что\s+ты\s+(?:обо\s+мне\s+|про\s+меня\s+)?помнишь"
     r"|что\s+ты\s+знаешь\s+(?:обо\s+мне|про\s+меня)"
     r"|какие\s+факты\s+ты\s+(?:обо\s+мне\s+|про\s+меня\s+)?помнишь"
-    r"|покажи\s+(?:мою\s+|свою\s+|долговременную\s+)?память"
     r"|что\s+(?:у\s+тебя\s+)?в\s+(?:твоей\s+|долговременной\s+)?памяти"
     r"|список\s+(?:фактов\s+в\s+памяти|памяти)"
     r")[\s?!.]*$"
 )
+
+_OPEN_MEMORY_UI_RE = re.compile(
+    r"(?i)^\s*(?:пожалуйста[\s,]+)?(?:открой|покажи|раскрой|перейди\s+в)\s+"
+    r"(?:(?:раздел|экран|вкладку)\s+)?(?:"
+    r"(?:мою\s+|свою\s+|твою\s+|долговременную\s+)?память(?:\s+ядра)?"
+    r"|что\s+ты\s+(?:обо\s+мне\s+|про\s+меня\s+)?помнишь"
+    r"|что\s+я\s+помню"
+    r")[\s?!.]*$"
+)
+
+
+def is_open_memory_screen_command_v2(text: str) -> bool:
+    """Return True if user asks to open the «Что я помню» UI screen."""
+    raw = " ".join(str(text or "").strip().split())
+    if len(raw) < 6:
+        return False
+    body = _WAKE_PREFIX_RE.sub("", raw).strip()
+    if not body:
+        return False
+    return bool(_OPEN_MEMORY_UI_RE.match(body))
 
 _FORGET_CMD_RE = re.compile(
     r"(?i)^\s*(?:пожалуйста[\s,]+)?(?:забудь|удали\s+из\s+памяти|сотри\s+из\s+памяти)"

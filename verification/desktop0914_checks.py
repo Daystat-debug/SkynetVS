@@ -301,7 +301,7 @@ def check_group1_invariants_and_flight_recorder(
     modal_guard: _ModalGuard,
 ) -> dict:
     # 1.0 Hard architectural invariants
-    assert lab_release.VERSION in ("0.9.14", "0.9.15", "0.9.16", "0.9.17", "0.9.18", "0.9.19", "0.9.20", "0.9.21", "0.9.22", "0.9.23", "0.9.24", "0.9.25", "0.9.26", "0.9.27", "0.9.28", "0.9.29", "0.9.30", "0.9.31", "0.9.32", "0.9.33", "0.9.34", "0.9.35", "0.9.36", "0.9.37", "0.9.38", "0.9.39"), f"Expected VERSION in ('0.9.14'..'0.9.39'), got {lab_release.VERSION}"
+    assert tuple(int(p) for p in lab_release.VERSION.split(".")[:3]) >= (0, 9, 14), f"Expected VERSION >= 0.9.14, got {lab_release.VERSION}"
     assert lab_release.VERSION in APP_VERSION, f"Expected {lab_release.VERSION} in APP_VERSION, got {APP_VERSION}"
     assert len(Windows.skills) == 43, f"Windows.skills must remain 43, got {len(Windows.skills)}"
     all_skills = Windows.skills | Windows.reads | Host.workspace.skills | skynet_host.TIMERS | skynet_host.READS
@@ -361,7 +361,7 @@ def check_group1_invariants_and_flight_recorder(
     pname_live = "desk-0914-trace-" + token()[:8]
     h_lv, d_lv = _make_desktop(
         app, assets, pname_live, now, create=True, policy="ergonomic", smoke=False,
-        opts_override={"spoken": True, "spoken_mode": "always", "voice": "edge"},
+        opts_override={"spoken": True, "spoken_mode": "always", "voice": "edge", "llm_mode": "off"},
     )
     trace = get_voice_trace()
     trace.clear()
@@ -895,7 +895,7 @@ def check_group3_queue_reads_vosk_split_and_date_prewarm(
     pname = "desk-0914-q3-" + token()[:8]
     host, desk = _make_desktop(
         app, assets, pname, now, create=True, policy="ergonomic", smoke=False,
-        opts_override={"spoken": True, "spoken_mode": "always", "voice": "edge"},
+        opts_override={"spoken": True, "spoken_mode": "always", "voice": "edge", "llm_mode": "off"},
     )
     spoken_log: list[str] = []
     prewarm_captured: list[tuple[str, ...]] = []

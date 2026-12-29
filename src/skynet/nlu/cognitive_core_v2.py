@@ -29,6 +29,7 @@ import weakref
 
 from .. import profile as skynet_profile
 from .reply_variants_v2 import detect_gaming_foreground, detect_running_game_process_v2
+from .tts_local_v2 import DEFAULT_VOICE_REGISTER, resolve_effective_voice_register_v2
 from .vram_governor_v2 import (
     MIN_FREE_VRAM_FOR_CUDA_8B_MIB,
     VramGovernorV2,
@@ -463,12 +464,51 @@ def build_cognitive_system_prompt(
     now_dt: datetime | None = None,
     memory_context: str = "",
     web_context: str = "",
+    speaker_name: str = "",
+    speaker_role: str = "",
+    voice_register: str = "day",
 ) -> str:
     parts = [
         _BASE_PERSONA_PROMPT,
         format_local_clock_prompt_line_ru(now_dt),
         _VOICE_MODE_RULES if mode == "voice" else _CHAT_MODE_RULES,
     ]
+    if mode == "voice":
+        reg_norm = str(voice_register or "day").strip().lower()
+        if reg_norm == "auto":
+            reg_norm = resolve_effective_voice_register_v2("auto", game_active=False, local_dt=now_dt)
+        if reg_norm == "gaming":
+            parts.append(
+                "РЕГИСТР ПОДАЧИ ГОЛОСА (ИГРОВОЙ · БОЕВОЙ): сейчас запущена игра. "
+                "Отвечай ПРЕДЕЛЬНО КРАТКО И ЧЁТКО — строго 1 короткая информативная фраза "
+                "без лишних вводных, приветствий и рассуждений."
+            )
+        elif reg_norm == "night":
+            parts.append(
+                "РЕГИСТР ПОДАЧИ ГОЛОСА (НОЧНОЙ · КАМЕРНЫЙ 23:00–07:00): сейчас поздняя ночь и тишина. "
+                "Отвечай мягко, спокойно и камерно — 1–2 тихих лаконичных предложения без восклицаний."
+            )
+
+    clean_spk_name = " ".join(str(speaker_name or "").split()).strip()
+    clean_spk_role = str(speaker_role or "").strip().lower()
+    if clean_spk_role == "guest":
+        who = f"по имени «{clean_spk_name}»" if clean_spk_name else "из домашних"
+        addr_hint = (
+            f" Естественно и дружелюбно обращайся к собеседнику по имени «{clean_spk_name}»."
+            if clean_spk_name
+            else ""
+        )
+        parts.append(
+            f"СОБЕСЕДНИК (ДОМАШНИЙ ПРОФИЛЬ · БЕЗОПАСНЫЙ КОНТУР): сейчас с тобой говорит домашний пользователь {who} "
+            f"(роль: Домашний, не владелец ПК).{addr_hint} Свободно помогай с вопросами, таймерами, погодой, "
+            "новостями и музыкой, но помни, что системные действия владельца и изменение памяти владельца ему недоступны."
+        )
+    elif clean_spk_name:
+        parts.append(
+            f"СОБЕСЕДНИК (ДОВЕРЕННЫЙ ВЛАДЕЛЕЦ): сейчас к тебе обращается владелец ПК по имени «{clean_spk_name}». "
+            f"При уместном случае можешь естественно обращаться по имени «{clean_spk_name}»."
+        )
+
     clean_web = str(web_context or "").strip()
     if clean_web:
         parts.append(
@@ -1466,6 +1506,9 @@ class CognitiveCoreClientV2:
         memory_context: str = "",
         web_context: str = "",
         now_dt: datetime | None = None,
+        speaker_name: str = "",
+        speaker_role: str = "",
+        voice_register: str = DEFAULT_VOICE_REGISTER,
         brain_override: str | None = None,
         own_seed_id: str = "",
         gaming_active: bool | None = None,
@@ -1492,8 +1535,18 @@ class CognitiveCoreClientV2:
         if backend is None:
             return CognitiveReply(ok=False, error="llm_disabled_or_unavailable")
 
+        eff_register = resolve_effective_voice_register_v2(
+            voice_register,
+            game_active=is_gaming,
+            local_dt=now_dt,
+        )
         eff_thinking = bool(thinking) if mode != "voice" else False
-        eff_max_tokens = int(max_tokens) if max_tokens is not None else (160 if mode == "voice" else (1200 if eff_thinking else 768))
+        default_voice_tokens = 96 if eff_register == "gaming" else (128 if eff_register == "night" else 160)
+        eff_max_tokens = (
+            int(max_tokens)
+            if max_tokens is not None
+            else (default_voice_tokens if mode == "voice" else (1200 if eff_thinking else 768))
+        )
         eff_temp = float(temperature) if temperature is not None else (0.55 if eff_thinking else 0.45)
         system_prompt = build_cognitive_system_prompt(
             mode=mode,
@@ -1501,6 +1554,9 @@ class CognitiveCoreClientV2:
             now_dt=now_dt,
             memory_context=memory_context,
             web_context=web_context,
+            speaker_name=speaker_name,
+            speaker_role=speaker_role,
+            voice_register=eff_register if mode == "voice" else "day",
         )
 
         worker: CognitiveDaemonProcess | None = None

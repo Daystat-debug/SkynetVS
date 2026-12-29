@@ -1015,8 +1015,8 @@ def check_group4_controls_and_pages(app: QApplication, assets: Assets) -> dict:
 # GROUP 5: Hard 0.9.37 Invariants
 # =============================================================================
 def check_group5_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.37", "0.9.38", "0.9.39", "0.9.40"), f"Expected VERSION in ('0.9.37', '0.9.38', '0.9.39', '0.9.40'), got {lab_release.VERSION!r}"
-    assert any(v in APP_VERSION for v in ("0.9.37", "0.9.38", "0.9.39", "0.9.40"))
+    assert lab_release.VERSION in ("0.9.37", "0.9.38", "0.9.39", "0.9.40", "0.9.41"), f"Expected VERSION in ('0.9.37'..'0.9.41'), got {lab_release.VERSION!r}"
+    assert any(v in APP_VERSION for v in ("0.9.37", "0.9.38", "0.9.39", "0.9.40", "0.9.41"))
 
     # Byte-for-byte sync with D:\SkynetVS-Lab\desktop-b-runtime\voice-engine-v23\espeech_daemon.py when accessible
     daemon_py = ROOT / "ops" / "espeech_daemon.py"

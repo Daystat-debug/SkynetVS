@@ -1,0 +1,278 @@
+{
+  "release": "0.9.41",
+  "channel": "lab",
+  "build": "build97-lab-0941-a1",
+  "previous_build": "build97-lab-0941",
+  "base_commit": "e4c7e4545b60e2b382687501f29ed4b0f823a0b7",
+  "stage": "STAGE_B_LIVE_WIN11_PASS",
+  "title": "Финальный функциональный выпуск перед 1.0.0-RC: Доверенные голоса (Speaker ID, CPU 0.0 MiB VRAM), 3 контекстных регистра голоса и полировка UX «Что я помню»",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229",
+  "artifacts": {
+    "pin": "7fab33f76ca49553dc686ac42cd4e79204ee67a3ed44901b6479536817739b03",
+    "slot": "slot-2839ac2fd406",
+    "previous_slot": "slot-cbd0e6c2bbd1",
+    "zip_bytes": 252463016,
+    "zip_files": 696,
+    "zip_gguf_count": 0,
+    "zip_speaker_id_weights_count": 0,
+    "zip_sha256": "42fb68a2cba009ac29a9a75bcf56317098ed30bae286fa4b94e1b377414cf6bf",
+    "zip_receipt_tree": "f46c37d047f9a544f78e52646609b387f0ec1f73",
+    "exe_bytes": 6902789,
+    "exe_sha256": "abf6bacd0a67d9b50453a5e6a421612673f6242843fd05dd7c2efd1ae93809fd",
+    "setup_exe_built": false,
+    "contents_json": "contents-c658d0841d56.json",
+    "probe_json": "desk-probe-a7af348084.json",
+    "cycle_json": "desk-cycle-599f25e91ca4505e2a6b36a4.json",
+    "pyz_contains_speaker_id_v2": true,
+    "pyz_contains_cognitive_memory_v2": true,
+    "pyz_contains_web_grounding_v2": true,
+    "pyz_excludes_ui_lab_and_verification": true,
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "disk_d_free_bytes": 212565123072
+  },
+  "blocks": {
+    "block1_multiuser_speaker_id_cpu_0vram": {
+      "model_id": "speaker-id-v1",
+      "manifest": "models/registry/speaker-id-v1.json",
+      "onnx_file": "models/vendor/speaker-id-v1/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx",
+      "license": "Apache-2.0",
+      "onnx_bytes": 28281165,
+      "onnx_file_sha256": "53cab20ba8f2eb2f6e2d89ecc18e88ef3222169b61b4419cbc13666744a4574b",
+      "tree_sha256": "2f315b19453c8a2a20d624c259d6db05a9c5923e25863f9e6b036738c00bb71d",
+      "sv_models_verified": "10/10 PASS",
+      "outside_git_and_zip": true,
+      "extractor": "SpeakerEmbedderOnnx (CPUExecutionProvider intra=2 inter=1, 80-dim Kaldi 16kHz log-mel + Povey + 0.97 preemph + CMVN -> 192-dim L2, 0 temp wavs)",
+      "stt_daemon_synced_sha256": "18f29232998e270f20a148e2b32d0971abd3d1ac1b8ad83f35a99eb8625e27fb",
+      "warm_ms": 7.89,
+      "vram_mib": 0.0,
+      "speaker_only_backend_0vram_in_games": true,
+      "store_module": "src/skynet/nlu/speaker_id_v2.py",
+      "storage": "runtime-<profile>/speaker_passport.json (R42 clean, reparse guard, atomic .tmp + os.replace)",
+      "max_profiles": 5,
+      "max_samples_per_profile": 8,
+      "master_toggle_preserves_profiles": true,
+      "roles": [
+        "owner",
+        "guest"
+      ],
+      "rules_1_to_4_verified": true,
+      "hide_event_restores_standby_between_steps": true,
+      "pause_audio_for_lock_join_timeout_s": 1.5,
+      "settings_ui": "QFrame#SpeakerPassportPanel inside SettingsPage Card 1 (strictly 3 visible top-level cards in Zero-Vosk, 0 modals)"
+    },
+    "block2_contextual_voice_registers": {
+      "option": "voice_register",
+      "modes": [
+        "auto",
+        "day",
+        "gaming",
+        "night"
+      ],
+      "night_window": "23:00-07:00",
+      "night_gain_multiplier": 0.78,
+      "user_gain_and_speed_unmutated": true,
+      "strictly_isolated_to_voice_mode_only": true,
+      "persisted_in_voice_prefs_r42": true
+    },
+    "block3_memory_what_i_remember_ux_polish": {
+      "inline_edit_save_button_fix": "QWidget#MemoryEditBox scoped transparent stylesheet preserving emerald #28c4ab QPushButton#PrimaryBtn and dark #041411 text",
+      "btn_save_125dpi_median_green": 196.0,
+      "btn_save_125dpi_delta_lum": 131.63,
+      "open_memory_spoken_replies": [
+        "Готово, открыла.",
+        "Открыла.",
+        "Готово."
+      ],
+      "entrypoints": [
+        "LearningPage top card «ДОЛГОВРЕМЕННАЯ ПАМЯТЬ ЯДРА · ЧТО Я ПОМНЮ (N)» + SectionsPopover tile subtitle «Память и личные фразы»",
+        "SettingsPage Card 1 row «Долговременная память» under llm_cb",
+        "SectionsPopover (⊞) bottom bar «Что я помню · Долговременная память (N)» (len(tiles)==6 preserved)",
+        "CoreChatPage header button «Что я помню · N» + voice/text command «открой память / покажи память / открой что ты помнишь»"
+      ]
+    }
+  },
+  "stage_a_gates": {
+    "ops_context_validate": "PASS (8 domains, 14 frozen paths, 0 issues)",
+    "ops_context_changed_strict_frozen": "PASS (0 violations)",
+    "desktop0941_checks": "PASS (5/5 groups + 4 renders 125% DPI visually verified, warm 7.89 ms, 0.0 MiB VRAM, btn_save G=196.0 delta_lum=131.63)",
+    "desktop0940_checks": "PASS (4/4 groups, Qwen3-8B Q8_0 5298.0 -> 0.0 MiB, Что я помню · N)",
+    "desktop0939_checks": "PASS (3/3 groups, 128.6 tok/s, 5298.0 -> 0.0 MiB, 125% DPI 0-clip, hover delta 40)",
+    "desktop0938_checks": "PASS (4/4 groups, SkynetVS 0.9.41, F05)",
+    "desktop0937_checks": "PASS (5/5 groups, popover_tiles=6, NavBar span 0 px on 100/125% DPI, min_h_552 <= 494)",
+    "desktop0936_checks": "PASS (7/7 groups, 0 B frozen diff)",
+    "desktop0935_checks": "PASS (3/3 groups, src_files=106, 0 banned ML imports, 0 CRLF)",
+    "desktop0934_checks": "PASS (4/4 groups, cold start 3981.7 ms)",
+    "desktop0933_checks": "PASS (3/3 groups, SkynetVSEngine.exe in-process, DPI 100/125/150 0-clip)",
+    "desktop0932_checks": "PASS (4/4 groups, DXGI recorder_v2, VAD dual-threshold)",
+    "desktop0931_checks": "PASS (4/4 groups, 4 logs, 100-150% DPI 0-clip)",
+    "desktop0930_checks": "PASS (5/5 groups, SettingsPage 3 cards in Zero-Vosk)",
+    "desktop0923_checks": "PASS (7/7 groups, park_to_ram 0/0 VRAM)",
+    "modern_release_checks": "PASS (5/5)",
+    "desktop0916_checks": "PASS (6/6 groups)",
+    "desktop0915_checks": "PASS (4/4 groups)",
+    "desktop0914_checks": "PASS (4/4 groups)",
+    "desktop0911_checks": "PASS (5/5 groups)",
+    "desktop099_checks": "PASS (5/5 groups)",
+    "r36_unit_checks": "PASS (0.9.41 + synthetic 0.9.42/0.9.43 delta + Slots)",
+    "context_v2_checks": "PASS",
+    "sv_models": "PASS (10/10 local manifests)",
+    "sv_migration": "PASS (migration-32efcb383f92.json)",
+    "sv_interruptions_and_turns": "PASS (interruptions-1ec13ee81f91.json)",
+    "sv_evidence": "PASS",
+    "sv_test": "PASS (161980 cases)",
+    "sv_build_verify_contents_probe_cycle": "PASS (build97-lab-0941-a1, slot-2839ac2fd406, prev slot-cbd0e6c2bbd1)",
+    "desktop096_checks_exe": "PASS (4/4 groups, launch1 2688 ms, launch2 1813 ms, rc 0/0, 0 leftovers)"
+  },
+  "ui_renders_125dpi": [
+    "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\renders\\render_0941_memory_edit_open_125dpi.png",
+    "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\renders\\render_0941_settings_speaker_id_125dpi.png",
+    "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\renders\\render_0941_learning_memory_card_125dpi.png",
+    "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\renders\\render_0941_sections_popover_125dpi.png"
+  ],
+  "live_win11": {
+    "status": "PASS",
+    "duration_s": 46.64,
+    "dpi_ratio": 1.25,
+    "qpa_platform": "windows",
+    "orb_backend": "gpu",
+    "report_json": "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\live_win11\\live_0941_report.json",
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\slot-2839ac2fd406\\SkynetVS.exe",
+      "pid": 41244,
+      "hwnd": 17827950,
+      "window_title": "SkynetVS 0.9.41",
+      "ready_ms": 2021.1,
+      "has_icon": true,
+      "dwm_title_rgb": [
+        11,
+        19,
+        30
+      ],
+      "phys_size": [
+        1477,
+        864
+      ],
+      "exit_code": 0,
+      "r42_subdirs": 0
+    },
+    "live_ui_screenshots": {
+      "hwnd": 330994,
+      "window_title": "SkynetVS 0.9.41",
+      "visually_verified_via_read_file": true,
+      "dwm_title_rgbs": {
+        "memory_edit_open": [
+          11,
+          19,
+          30
+        ],
+        "settings_speaker_id": [
+          11,
+          19,
+          30
+        ],
+        "learning_memory": [
+          11,
+          19,
+          30
+        ],
+        "sections_popover": [
+          11,
+          19,
+          30
+        ]
+      },
+      "files": {
+        "memory_edit_open": "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\live_win11\\live_0941_memory_edit_open.png",
+        "settings_speaker_id": "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\live_win11\\live_0941_settings_speaker_id.png",
+        "learning_memory": "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\live_win11\\live_0941_learning_memory.png",
+        "sections_popover": "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\live_win11\\live_0941_sections_popover.png"
+      },
+      "sizes_px": {
+        "memory_edit_open": [
+          1477,
+          864
+        ],
+        "settings_speaker_id": [
+          1477,
+          1239
+        ],
+        "learning_memory": [
+          1477,
+          889
+        ],
+        "sections_popover": [
+          1477,
+          889
+        ]
+      },
+      "r42_subdirs": 0
+    },
+    "live_speaker_id_and_cognitive": {
+      "stt_engine_pid": 11332,
+      "stt_engine_image": "SkynetVSEngine.exe",
+      "stt_python_child_count": 0,
+      "speaker_onnx_dxgi_vram_mib": 0.0,
+      "embedding_dim": 192,
+      "owner_embedding_l2_norm": 1.0,
+      "avg_warm_extract_ms": 12.97,
+      "enrolled_profiles": [
+        "Сергей (owner)",
+        "Марина (guest)"
+      ],
+      "master_toggle_off_on_preserved_profiles": true,
+      "owner_admitted_reply": "Сейчас 16:59.",
+      "stranger_silent_rejected": {
+        "spoken_tts_calls": 0,
+        "stage_hint": "Голос не узнан (фильтр тембра активен — при простуде можно выключить тумблером в Настройках)"
+      },
+      "guest_restrictions": {
+        "empty_recycle_bin_blocked": "Марина, это системное действие доступно только владельцу.",
+        "memory_mutation_blocked": "Марина, это системное действие доступно только владельцу.",
+        "facts_count_unchanged": 3
+      },
+      "guest_live_cognitive_core": {
+        "backend": "cuda_8b",
+        "core_engine_pid": 33740,
+        "core_engine_image": "SkynetVSEngine.exe",
+        "latency_ms": 3784.9,
+        "reply_text": "Марина, привет! Готова помочь с чем-нибудь.",
+        "addressed_marina_by_name": true,
+        "vram_before_park_mib": 5298.0,
+        "parked_vram_mib": 0.0
+      }
+    },
+    "live_voice_registers": {
+      "tts_engine_pid": 29368,
+      "tts_engine_image": "SkynetVSEngine.exe",
+      "sapi_fallback_count": 0,
+      "day_phrase": "Марина, привет! Готова помочь с чем-нибудь.",
+      "night_phrase": "Ночной камерный регистр активен, говорю тихо и спокойно.",
+      "saved_options_gain_unchanged": 85,
+      "day_effective_gain": 85,
+      "night_effective_gain_078x": 66,
+      "day_raw_peak_int16": 25515,
+      "day_scaled_peak_int16": 21688,
+      "night_raw_peak_int16": 26393,
+      "night_scaled_peak_int16": 17419,
+      "wav_path": "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\live_win11\\live_0941_voice_registers.wav",
+      "wav_bytes": 378156,
+      "wav_sha256": "606ba01bb3e01ac24a91794d4403de8df58498308fe376fe75a593042abd3984",
+      "wav_sample_rate": 24000,
+      "wav_duration_s": 7.88,
+      "tts_vram_before_park_mib": 2688.0,
+      "tts_parked_vram_mib": 0.0,
+      "tts_park_event": "parked"
+    },
+    "owner_isolation": {
+      "foundation_owner_profile_untouched": true,
+      "owner_recycle_bin_untouched": true,
+      "clipboard_unchanged": true,
+      "system_volume_unchanged": true,
+      "leaked_processes": 0,
+      "zip_unchanged_sha256": "42fb68a2cba009ac29a9a75bcf56317098ed30bae286fa4b94e1b377414cf6bf"
+    }
+  }
+}

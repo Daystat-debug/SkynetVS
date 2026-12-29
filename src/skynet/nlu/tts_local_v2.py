@@ -12,6 +12,7 @@ from __future__ import annotations
 import atexit
 import base64
 from collections import OrderedDict
+from datetime import datetime
 import hashlib
 import io
 import json
@@ -39,6 +40,9 @@ DEFAULT_ENGINE = "skynet_local"
 VALID_ACOUSTICS: tuple[str, ...] = ("mainframe_hall", "dry_cinema")
 DEFAULT_ACOUSTICS = "mainframe_hall"
 DEFAULT_REPLY_PACE = "auto"
+VALID_VOICE_REGISTERS: tuple[str, ...] = ("auto", "day", "gaming", "night")
+DEFAULT_VOICE_REGISTER = "auto"
+NIGHT_REGISTER_GAIN_MULTIPLIER = 0.78
 VALID_STT_ENGINES: tuple[str, ...] = ("auto_hybrid", "whisper_gpu", "parakeet_cpu", "vosk_only")
 DEFAULT_STT_ENGINE = "auto_hybrid"
 VALID_LLM_MODES: tuple[str, ...] = ("auto_hybrid", "gpu_8b", "cpu_eco", "off")
@@ -56,6 +60,7 @@ DEFAULT_VOICE_PREFS: dict[str, object] = {
     "engine": DEFAULT_ENGINE,
     "acoustics": DEFAULT_ACOUSTICS,
     "reply_pace": DEFAULT_REPLY_PACE,
+    "voice_register": DEFAULT_VOICE_REGISTER,
     "stt_engine": DEFAULT_STT_ENGINE,
     "llm_mode": DEFAULT_LLM_MODE,
     "gpu_idle_park_sec": DEFAULT_GPU_IDLE_PARK_SEC,
@@ -66,6 +71,38 @@ DEFAULT_VOICE_PREFS: dict[str, object] = {
     "show_stage_hud": DEFAULT_SHOW_STAGE_HUD,
     "eco_battery_mode": DEFAULT_ECO_BATTERY_MODE,
 }
+
+
+def resolve_effective_voice_register_v2(
+    mode: str = DEFAULT_VOICE_REGISTER,
+    *,
+    game_active: bool = False,
+    local_dt: datetime | None = None,
+) -> str:
+    """Resolve effective contextual voice register (`day` / `gaming` / `night`).
+
+    - Explicit `"day"` / `"gaming"` / `"night"` -> returned as-is.
+    - `"auto"` -> `"gaming"` when a 3D game is active; else `"night"` during 23:00–07:00; else `"day"`.
+    """
+    norm = str(mode or DEFAULT_VOICE_REGISTER).strip().lower()
+    if norm in ("day", "gaming", "night"):
+        return norm
+    if bool(game_active):
+        return "gaming"
+    dt = local_dt if isinstance(local_dt, datetime) else datetime.now()
+    if dt.hour >= 23 or dt.hour < 7:
+        return "night"
+    return "day"
+
+
+def compute_effective_tts_gain_v2(base_gain: int | float, effective_register: str) -> int:
+    """Compute playback gain without mutating user-configured `options['gain']`."""
+    g = max(0, min(100, int(round(float(base_gain)))))
+    if g <= 0:
+        return 0
+    if str(effective_register or "day").strip().lower() == "night":
+        return max(1, min(100, int(round(float(g) * NIGHT_REGISTER_GAIN_MULTIPLIER))))
+    return g
 
 DEFAULT_RUNTIME_MANIFEST = Path(r"D:\SkynetVS-Lab\desktop-b-runtime\voice-engine-v23\engine_manifest.json")
 UNIVERSAL_UPDATE_ANNOUNCE_PHRASE = "Доступно новое обновление Скайнет. Запустить обновление?"
@@ -115,6 +152,7 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
         eng = str(doc.get("engine") or DEFAULT_ENGINE).strip().lower()
         ac = str(doc.get("acoustics") or DEFAULT_ACOUSTICS).strip().lower()
         rp = str(doc.get("reply_pace") or DEFAULT_REPLY_PACE).strip().lower()
+        vr = str(doc.get("voice_register") or DEFAULT_VOICE_REGISTER).strip().lower()
         stt = str(doc.get("stt_engine") or DEFAULT_STT_ENGINE).strip().lower()
         llm = str(doc.get("llm_mode") or DEFAULT_LLM_MODE).strip().lower()
         raw_idle = doc.get("gpu_idle_park_sec", DEFAULT_GPU_IDLE_PARK_SEC)
@@ -138,6 +176,7 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
             "engine": eng if eng in VALID_ENGINES else DEFAULT_ENGINE,
             "acoustics": ac if ac in VALID_ACOUSTICS else DEFAULT_ACOUSTICS,
             "reply_pace": rp if rp in VALID_REPLY_PACES else DEFAULT_REPLY_PACE,
+            "voice_register": vr if vr in VALID_VOICE_REGISTERS else DEFAULT_VOICE_REGISTER,
             "stt_engine": stt if stt in VALID_STT_ENGINES else DEFAULT_STT_ENGINE,
             "llm_mode": llm if llm in VALID_LLM_MODES else DEFAULT_LLM_MODE,
             "gpu_idle_park_sec": gpu_idle,
@@ -158,6 +197,7 @@ def save_voice_prefs(
     engine: str = DEFAULT_ENGINE,
     acoustics: str = DEFAULT_ACOUSTICS,
     reply_pace: str = DEFAULT_REPLY_PACE,
+    voice_register: str | None = None,
     stt_engine: str | None = None,
     llm_mode: str | None = None,
     gpu_idle_park_sec: int | None = None,
@@ -182,6 +222,7 @@ def save_voice_prefs(
     need_existing = any(
         v is None
         for v in (
+            voice_register,
             stt_engine,
             llm_mode,
             gpu_idle_park_sec,
@@ -194,6 +235,12 @@ def save_voice_prefs(
         )
     )
     existing = load_voice_prefs(prof) if need_existing else None
+    if voice_register is None:
+        vr = str(existing.get("voice_register") or DEFAULT_VOICE_REGISTER) if existing is not None else DEFAULT_VOICE_REGISTER
+    else:
+        vr = str(voice_register or DEFAULT_VOICE_REGISTER).strip().lower()
+        if vr not in VALID_VOICE_REGISTERS:
+            vr = DEFAULT_VOICE_REGISTER
     if stt_engine is None:
         stt = str(existing["stt_engine"]) if existing is not None else DEFAULT_STT_ENGINE
     else:
@@ -256,6 +303,7 @@ def save_voice_prefs(
         "engine": eng,
         "acoustics": ac,
         "reply_pace": rp,
+        "voice_register": vr,
         "stt_engine": stt,
         "llm_mode": llm,
         "gpu_idle_park_sec": gpu_idle,
