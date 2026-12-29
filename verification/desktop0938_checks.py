@@ -227,7 +227,7 @@ def _audit_page_clipping(root_widget, label: str) -> list[str]:
 # =============================================================================
 def check_group1_window_title(app: QApplication, assets: Assets) -> dict:
     expected = f"SkynetVS {lab_release.VERSION}"
-    assert lab_release.VERSION in ("0.9.38", "0.9.39", "0.9.40", "0.9.41"), f"Unexpected version title: {expected!r}"
+    assert lab_release.VERSION in ("0.9.38", "0.9.39", "0.9.40", "0.9.41", "0.9.42"), f"Unexpected version title: {expected!r}"
 
     # Raw ExpandedWindow before install_production_pages
     raw_win = ExpandedWindow(animated=False)
@@ -818,8 +818,8 @@ def check_group3_geometry_and_dpi125(app: QApplication, assets: Assets) -> dict:
 # GROUP 4: Hard 0.9.38 Invariants
 # =============================================================================
 def check_group4_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.38", "0.9.39", "0.9.40", "0.9.41"), f"Expected VERSION in ('0.9.38'..'0.9.41'), got {lab_release.VERSION!r}"
-    assert any(v in APP_VERSION for v in ("0.9.38", "0.9.39", "0.9.40", "0.9.41"))
+    assert lab_release.VERSION in ("0.9.38", "0.9.39", "0.9.40", "0.9.41", "0.9.42"), f"Expected VERSION in ('0.9.38'..'0.9.42'), got {lab_release.VERSION!r}"
+    assert any(v in APP_VERSION for v in ("0.9.38", "0.9.39", "0.9.40", "0.9.41", "0.9.42"))
 
     r_git = subprocess.run(
         ["git", "diff", "--name-only", "HEAD", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0938],

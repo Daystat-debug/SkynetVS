@@ -1425,25 +1425,43 @@ def playback(cancel):
 def blocks(seconds,cancel,device=None,*,extend=False,max_seconds=9):
     import sounddevice as sd
     limit = CaptureLimit(seconds,extend,max_seconds=max_seconds)
+    is_continuous_address = bool(
+        getattr(cancel,"relaxed_audio",False) and getattr(cancel,"kind","")=="address"
+    )
     is_relaxed = (
-        getattr(cancel,"kind","")=="monitor"
+        is_continuous_address
+        or getattr(cancel,"kind","")=="monitor"
         or int(max_seconds)>9
         or bool(getattr(cancel,"relaxed_audio",False))
     )
-    chunks = queue.Queue(maxsize=80 if is_relaxed else 20)
-    stale_limit = 2.5 if is_relaxed else 0.7
+    chunks = queue.Queue(maxsize=160 if is_continuous_address else (80 if is_relaxed else 20))
+    stale_limit = 8.0 if is_continuous_address else (2.5 if is_relaxed else 0.7)
     overflow = threading.Event()
     finished = threading.Event()
     def feed(data,frames,timing,status):
         if cancel.is_set():
             raise sd.CallbackStop()
-        if chunks.full() or status or frames!=800 or len(data)!=1600:
+        if is_continuous_address:
+            if frames!=800 or len(data)!=1600:
+                overflow.set()
+                raise sd.CallbackAbort()
+            if chunks.full():
+                try:
+                    chunks.get_nowait()
+                except queue.Empty:
+                    pass
+        elif chunks.full() or status or frames!=800 or len(data)!=1600:
             overflow.set()
             raise sd.CallbackAbort()
         at = time.monotonic()
         piece = limit.take(bytes(data),at-started)
         if piece:
-            chunks.put_nowait((at,piece))
+            try:
+                chunks.put_nowait((at,piece))
+            except queue.Full:
+                if not is_continuous_address:
+                    overflow.set()
+                    raise sd.CallbackAbort()
         if not limit.remaining:
             finished.set()
             raise sd.CallbackStop()
@@ -2232,9 +2250,13 @@ class Speech:
         self, *, gaming_active: bool | None = None, include_tts: bool = True
     ) -> dict[str, bool]:
         """Silently pre-warm active local neural STT/TTS daemons in background threads (0 audio output)."""
-        from .nlu.reply_variants_v2 import detect_gaming_foreground
+        from .nlu.reply_variants_v2 import detect_gaming_foreground, detect_running_game_process_v2
 
-        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        is_gaming = (
+            bool(detect_gaming_foreground() or detect_running_game_process_v2())
+            if gaming_active is None
+            else bool(gaming_active)
+        )
         if is_gaming:
             return {"stt": False, "tts": False}
         stt_started = False
@@ -3031,10 +3053,6 @@ class Speech:
     def wait_address(self,options,cancel):
         self.close_dictation_session()
         self.load(options["model"])
-        binding = input_binding(options["device"])
-        device = binding[0]
-        def valid():
-            return input_binding(options["device"])==binding
         ergo = bool(options.get("ergonomic_chain"))
         max_dur = 18.0 if ergo else 9.0
         if ergo and cancel is not None:
@@ -3042,11 +3060,83 @@ class Speech:
                 setattr(cancel,"relaxed_audio",True)
             except (AttributeError,TypeError):
                 pass
-        with closing(blocks(None,cancel,device)) as stream:
-            endpoint = self.addressed(stream,cancel,valid,choices=True,max_duration=max_dur,ergonomic=ergo)
-        check(not cancel.is_set(),"cancelled")
-        check(endpoint is not None and valid(),"changed")
-        return endpoint
+        auto_heal = bool(
+            ergo
+            and self._zero_vosk_enabled()
+            and not bool(options.get("disable_standby_auto_heal"))
+        )
+        if not auto_heal:
+            binding = input_binding(options["device"])
+            device = binding[0]
+            def valid():
+                return input_binding(options["device"])==binding
+            with closing(blocks(None,cancel,device)) as stream:
+                endpoint = self.addressed(stream,cancel,valid,choices=True,max_duration=max_dur,ergonomic=ergo)
+            check(not cancel.is_set(),"cancelled")
+            check(endpoint is not None and valid(),"changed")
+            return endpoint
+
+        consecutive_faults = 0
+        binding = input_binding(options["device"])
+        device = binding[0]
+        while True:
+            attempt_t0 = time.monotonic()
+            try:
+                def valid(b=binding):
+                    return input_binding(options["device"])==b
+                with closing(blocks(None,cancel,device)) as stream:
+                    endpoint = self.addressed(stream,cancel,valid,choices=True,max_duration=max_dur,ergonomic=ergo)
+                check(not (cancel is not None and cancel.is_set()),"cancelled")
+                check(endpoint is not None and valid(),"changed")
+                return endpoint
+            except Exception as exc:
+                if cancel is not None and cancel.is_set():
+                    raise
+                reason = str(exc)
+                is_transient = (
+                    (isinstance(exc,ValueError) and reason in ("input_overrun","stale_audio","input_stalled","changed","no_input"))
+                    or isinstance(exc,OSError)
+                    or type(exc).__name__=="PortAudioError"
+                )
+                if not is_transient:
+                    raise
+                if (time.monotonic()-attempt_t0)>=3.0:
+                    consecutive_faults = 0
+                consecutive_faults += 1
+                if consecutive_faults>4:
+                    raise
+                act = getattr(cancel,"activity",None)
+                if act is not None and act.mic==Mic.ERROR:
+                    act.mic = Mic.OPENING
+                trace_log(
+                    "[МИКРОФОН · АВТОВОССТАНОВЛЕНИЕ]",
+                    f"транзиентная заминка аудиопотока ({reason or type(exc).__name__}, попытка {consecutive_faults}/4) — переоткрываю дежурство",
+                )
+                wait_fn = getattr(cancel,"wait",None)
+                if callable(wait_fn):
+                    if wait_fn(0.20):
+                        check(False,"cancelled")
+                else:
+                    for _ in range(5):
+                        if cancel is not None and cancel.is_set():
+                            check(False,"cancelled")
+                        time.sleep(0.04)
+                check(not (cancel is not None and cancel.is_set()),"cancelled")
+                try:
+                    binding = input_binding(options["device"])
+                    device = binding[0]
+                except Exception as bind_exc:
+                    if cancel is not None and cancel.is_set():
+                        raise
+                    bind_reason = str(bind_exc)
+                    bind_transient = (
+                        (isinstance(bind_exc,ValueError) and bind_reason in ("input_overrun","stale_audio","input_stalled","changed","no_input"))
+                        or isinstance(bind_exc,OSError)
+                        or type(bind_exc).__name__=="PortAudioError"
+                    )
+                    if not bind_transient or consecutive_faults>=4:
+                        raise
+                continue
 
     def hear(self,options,cancel,*,choices=False):
         self.load(options["model"])
@@ -4204,17 +4294,24 @@ class Speech:
     def _effective_tts_gain(options: dict) -> int:
         """Compute playback gain honoring `voice_register` (`× 0.78` in `night`) without mutating `options['gain']`."""
         base_gain = int(options.get("gain", 85))
+        from .nlu.tts_local_v2 import (
+            EXPERIMENTAL_VOICE_REGISTER_LOCKED,
+            compute_effective_tts_gain_v2,
+            resolve_effective_voice_register_v2,
+        )
+
+        if EXPERIMENTAL_VOICE_REGISTER_LOCKED:
+            return base_gain
         if "voice_register" not in options:
             return base_gain
-        from .nlu.tts_local_v2 import compute_effective_tts_gain_v2, resolve_effective_voice_register_v2
 
         reg_mode = str(options.get("voice_register") or "auto").strip().lower()
         game_hint = options.get("_game_active_hint")
         if game_hint is None:
             if reg_mode == "auto":
-                from .nlu.reply_variants_v2 import detect_gaming_foreground
+                from .nlu.reply_variants_v2 import detect_gaming_foreground, detect_running_game_process_v2
 
-                game_active = bool(detect_gaming_foreground())
+                game_active = bool(detect_gaming_foreground() or detect_running_game_process_v2())
             else:
                 game_active = False
         else:

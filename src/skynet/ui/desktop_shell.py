@@ -2272,6 +2272,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         desktop.options["eco_battery_mode"] = bool(vp.get("eco_battery_mode", True))
         desktop.options["voice_register"] = str(vp.get("voice_register") or "auto")
         desktop.options["llm_mode"] = str(vp.get("llm_mode") or "auto_hybrid")
+        desktop.options["llm_ctx_size"] = int(vp.get("llm_ctx_size", 4096) or 4096)
         self._cw_verified_speaker: tuple[object, float] | None = None
         self._active_voice_speaker_name: str = ""
         self._active_voice_speaker_role: str = "owner"
@@ -2282,6 +2283,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             mode=desktop.options["llm_mode"],
             assets_root=getattr(desktop.port.assets, "root", None),
             idle_exit_sec=float(vp.get("gpu_idle_park_sec", 1200) or 1200),
+            n_ctx=int(desktop.options["llm_ctx_size"]),
             before_gpu_wake_cb=self._evict_peers_before_llm_wake,
         )
         desktop.cognitive_core = self.cognitive_core
@@ -3327,6 +3329,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         d.options["stt_engine"] = vp["stt_engine"]
         llm_mode = str(vp.get("llm_mode") or "auto_hybrid")
         d.options["llm_mode"] = llm_mode
+        llm_ctx_size = int(vp.get("llm_ctx_size", 4096) or 4096)
+        d.options["llm_ctx_size"] = llm_ctx_size
         gpu_idle_sec = vp.get("gpu_idle_park_sec", 1200)
         d.options["gpu_idle_park_sec"] = gpu_idle_sec
         live_stream = bool(vp.get("live_streaming_dictation", True))
@@ -3367,11 +3371,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             cog = getattr(self, "cognitive_core", None)
             if cog is not None:
                 cog.set_mode(llm_mode)
+                cog.set_context_size(llm_ctx_size)
                 cog.set_idle_park_sec(eff_idle)
         else:
             cog = getattr(self, "cognitive_core", None)
             if cog is not None:
                 cog.set_mode(llm_mode)
+                cog.set_context_size(llm_ctx_size)
         if hasattr(d.speech, "set_live_streaming_dictation"):
             d.speech.set_live_streaming_dictation(live_stream)
         if hasattr(d.speech, "set_dictation_active_provider"):
@@ -3550,8 +3556,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         )
 
     def effective_voice_register(self, *, local_dt=None) -> str:
-        from skynet.nlu.tts_local_v2 import resolve_effective_voice_register_v2
+        from skynet.nlu.tts_local_v2 import (
+            EXPERIMENTAL_VOICE_REGISTER_LOCKED,
+            resolve_effective_voice_register_v2,
+        )
 
+        if EXPERIMENTAL_VOICE_REGISTER_LOCKED:
+            return "day"
         mode = str(self.desktop.options.get("voice_register") or "auto").strip().lower()
         game_active = bool(getattr(self, "_last_gaming_guard_parked", False))
         dt = local_dt if local_dt is not None else getattr(self, "_voice_register_local_dt_override", None)
@@ -6754,7 +6765,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self._live_dictation_stream_ticks = 0
                 self._live_dictation_stream_ticket = ""
             self.desktop.stop_audio()
-            self.state.last_result_text = "Ошибка устройства или модели распознавания речи."
+            err_msg = "Ошибка устройства или модели распознавания речи."
+            self.state.last_result_text = err_msg
+            self.state.add_journal("Дежурство", "Ошибка микрофона", "err", err_msg, source="voice")
+            self._apply_all()
             self.poll_voice(force=True)
             return
         if not self.desktop.host.closed and self.desktop.host.dictating():
@@ -7289,6 +7303,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         from skynet import voice as skynet_voice
         from skynet.language import parse as _parse_s1
         from skynet.nlu.speaker_id_v2 import (
+            EXPERIMENTAL_SPEAKER_ID_LOCKED,
             STAGE_STRANGER_HINT_RU,
             SpeakerPassportStoreV2,
             is_unconditional_stop_or_cancel_v2,
@@ -7327,6 +7342,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 spoken_candidate, has_active_ask=False
             ):
                 self.cancel_cognitive_voice_turn()
+            return (True, "owner", "")
+
+        # 0.9.42 Hard lock: unconditionally pass 100% of voice commands as ("owner", "") without touching speaker_passport.json
+        if EXPERIMENTAL_SPEAKER_ID_LOCKED:
+            self._cw_verified_speaker = None
             return (True, "owner", "")
 
         store = SpeakerPassportStoreV2(self.desktop.host.profile.path)
@@ -7412,6 +7432,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return False
         from skynet import voice as skynet_voice
         from skynet.nlu.speaker_id_v2 import (
+            EXPERIMENTAL_SPEAKER_ID_LOCKED,
+            SPEAKER_ID_LOCKED_REPLY_RU,
             STAGE_STRANGER_HINT_RU,
             SpeakerPassportStoreV2,
             parse_speaker_filter_toggle_command_v2,
@@ -7421,6 +7443,25 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         target_en = parse_speaker_filter_toggle_command_v2(text)
         if target_en is None:
             return False
+
+        if EXPERIMENTAL_SPEAKER_ID_LOCKED:
+            reply_txt = SPEAKER_ID_LOCKED_REPLY_RU
+            self.state.quick_actions = []
+            self.state.voice_suggestion = None
+            self.state.teachable_phrase = None
+            self.state.last_user_text = text
+            self.state.last_result_text = reply_txt
+            self.state.add_journal(text, "Speaker ID", "info", reply_txt, source=source)
+            skynet_voice.trace_log("[ГОЛОС · SPEAKER ID]", f"ЗАБЛОКИРОВАНО ({source}): «{reply_txt}»")
+            sp_mode = self.desktop.get_spoken_mode()
+            will_speak = (sp_mode == "always") or (sp_mode == "voice_only" and source == "voice")
+            if will_speak:
+                if self.desktop.is_command_window_open():
+                    self.desktop.pause_command_window()
+                self._sync_voice_register_runtime_hints()
+                self.desktop.speak_reply(reply_txt)
+            return True
+
         store = SpeakerPassportStoreV2(self.desktop.host.profile.path)
 
         if source == "voice":

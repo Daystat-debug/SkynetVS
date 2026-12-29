@@ -13,6 +13,7 @@ Design invariants:
 """
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
@@ -66,6 +67,35 @@ STAGE_STRANGER_HINT_RU = (
     "Голос не узнан (фильтр тембра активен — при простуде можно выключить тумблером в Настройках)"
 )
 NO_OWNER_PASSTHROUGH_HINT_RU = "Запишите хотя бы один голос владельца"
+
+EXPERIMENTAL_SPEAKER_ID_LOCKED: bool = True
+SPEAKER_ID_LOCKED_REPLY_RU = (
+    "Проверка тембра (Speaker ID) временно отключена и находится на доработке."
+)
+SPEAKER_ID_LOCKED_HEADER_RU = (
+    "ДОВЕРЕННЫЕ ГОЛОСА · SPEAKER ID (ВРЕМЕННО ОТКЛЮЧЕНО · В ДОРАБОТКЕ)"
+)
+SPEAKER_ID_LOCKED_EXPLAIN_RU = (
+    "Функция временно отключена и заблокирована до переработки ручной записи голоса "
+    "(Старт / Стоп без таймера). Микрофон работает без ограничений."
+)
+EXPERIMENTAL_LOCKED_TOOLTIP_RU = "Временно отключено · находится в доработке"
+
+
+def is_speaker_id_locked_v2() -> bool:
+    return bool(EXPERIMENTAL_SPEAKER_ID_LOCKED)
+
+
+@contextmanager
+def unlock_experimental_speaker_id_for_tests():
+    """Temporarily unlock runtime Speaker ID gate in unit tests while keeping default locked."""
+    global EXPERIMENTAL_SPEAKER_ID_LOCKED
+    prev = EXPERIMENTAL_SPEAKER_ID_LOCKED
+    EXPERIMENTAL_SPEAKER_ID_LOCKED = False
+    try:
+        yield
+    finally:
+        EXPERIMENTAL_SPEAKER_ID_LOCKED = prev
 
 GUEST_RESTRICTED_SKILLS: frozenset[str] = frozenset(
     {

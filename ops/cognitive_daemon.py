@@ -1,4 +1,4 @@
-"""Headless local neural Cognitive Core v2 sidecar daemon (Qwen3-8B CUDA / Qwen3-1.7B CPU / Skynet-Seed).
+"""Headless local neural Cognitive Core v2 sidecar daemon (Qwen3-8B / Qwen3.6-35B-A3B MoE / Qwen3-1.7B CPU / Seed).
 
 Protocol: stdin/stdout JSON-lines (UTF-8), zero TCP ports, zero console windows, 100% offline.
 Launched in-process under native `SkynetVSEngine.exe --role core` (zero child python.exe / llama-server.exe).
@@ -6,6 +6,9 @@ Launched in-process under native `SkynetVSEngine.exe --role core` (zero child py
   FlashAttention + Q8_0 quantized KV cache). Honest per-process DXGI VRAM self-reporting and 0.0 MiB VRAM
   parking: upon `park` command or `--idle-exit-sec` idle timeout, frees the model,
   emits `{"event":"parked","vram_mib":0.0}` and cleanly exits so WDDM releases 100% of GPU VRAM.
+- `--backend moe_35b`: Qwen3.6-35B-A3B Sparse MoE (`35B` total / `3B` active, `Apache-2.0`) with dynamic
+  hybrid GPU CUDA + Ryzen Zen4 DDR5 expert split (`n_cpu_moe` / `cpu_moe`) leaving >= 3.2 GiB free VRAM
+  for speech engines & Windows, and parking cleanly to `0.0 MiB VRAM`.
 - `--backend cpu_1_7b`: strictly disables CUDA (`CUDA_VISIBLE_DEVICES=""`) BEFORE importing llama_cpp,
   loads Qwen3-1.7B-Q4_K_M on CPU only (0.0 MiB VRAM always — fullscreen games & Tier 0..1 laptops).
 - `--backend own_seed`: modular provider slot for owner-trained Skynet-Seed checkpoints (`seed_manifest.json`).
@@ -21,6 +24,7 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import sys
 import threading
 import time
@@ -298,6 +302,107 @@ def _query_dxgi_own_vram_mib() -> float | None:
 
 
 _MAX_DELTA_VRAM_MIB_8B = 5600.0
+_MAX_DELTA_VRAM_MIB_MOE = 11500.0
+_RESIDUAL_THINK_RE = re.compile(r"(?is)<think>.*?(?:</think>|$)|</?think>")
+
+
+def _read_gguf_block_count(model_path: Path, default_layers: int = 40) -> int:
+    """Read `*.block_count` from GGUF v2/v3 header metadata in pure stdlib (< 1 ms, safe fallback)."""
+    try:
+        with model_path.open("rb") as fh:
+            if fh.read(4) != b"GGUF":
+                return default_layers
+            ver_b = fh.read(4)
+            if len(ver_b) < 4:
+                return default_layers
+            (version,) = struct.unpack("<I", ver_b)
+            if version not in (2, 3):
+                return default_layers
+            hdr = fh.read(16)
+            if len(hdr) < 16:
+                return default_layers
+            _n_tensors, n_kv = struct.unpack("<QQ", hdr)
+
+            def _read_str() -> str:
+                (slen,) = struct.unpack("<Q", fh.read(8))
+                if slen > 65536:
+                    raise ValueError("gguf_str_too_long")
+                return fh.read(slen).decode("utf-8", errors="replace")
+
+            scalar_sizes = {0: 1, 1: 1, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 1, 10: 8, 11: 8, 12: 8}
+
+            def _skip_val(vtype: int) -> None:
+                if vtype in scalar_sizes:
+                    fh.seek(scalar_sizes[vtype], os.SEEK_CUR)
+                elif vtype == 8:
+                    (slen,) = struct.unpack("<Q", fh.read(8))
+                    fh.seek(slen, os.SEEK_CUR)
+                elif vtype == 9:
+                    elem_t, count = struct.unpack("<IQ", fh.read(12))
+                    if elem_t in scalar_sizes:
+                        fh.seek(scalar_sizes[elem_t] * count, os.SEEK_CUR)
+                    else:
+                        for _ in range(count):
+                            _skip_val(elem_t)
+                else:
+                    raise ValueError(f"unknown_gguf_vtype:{vtype}")
+
+            for _ in range(min(int(n_kv), 4096)):
+                key = _read_str()
+                (vtype,) = struct.unpack("<I", fh.read(4))
+                if key.endswith(".block_count") and vtype in (4, 5, 10, 11):
+                    fmt = "<I" if vtype == 4 else ("<i" if vtype == 5 else ("<Q" if vtype == 10 else "<q"))
+                    (val,) = struct.unpack(fmt, fh.read(scalar_sizes[vtype]))
+                    if 4 <= int(val) <= 256:
+                        return int(val)
+                else:
+                    _skip_val(vtype)
+    except Exception:
+        pass
+    return default_layers
+
+
+def _plan_moe_35b_offload(
+    model_path: Path,
+    free_vram_bytes: int | None,
+    n_ctx: int,
+    *,
+    default_layers: int = 40,
+) -> tuple[bool, int, int]:
+    """Compute `(cpu_moe, n_cpu_moe, total_layers)` for `Qwen3.6-35B-A3B` hybrid GPU CUDA + Zen4 DDR5 split.
+
+    - If free VRAM at startup < 5.0 GiB -> `cpu_moe=True` (all MoE experts in DDR5, attention + Q8_0 KV on GPU ~2.2 GiB).
+    - Otherwise target ~6.4..7.4 GiB VRAM on GPU (reserving >= 4.8 GiB free VRAM for simultaneous Whisper + ESpeech + WDDM)
+      and place the remaining >= 5.4 GiB of inactive MoE experts in DDR5 RAM (`n_cpu_moe > 0` always).
+    """
+    total_layers = _read_gguf_block_count(model_path, default_layers=default_layers)
+    free_gib = (
+        float(free_vram_bytes) / float(1024 ** 3)
+        if (free_vram_bytes is not None and free_vram_bytes > 0)
+        else 11.5
+    )
+    if free_gib < 5.0:
+        return (True, total_layers, total_layers)
+
+    try:
+        model_gib = float(model_path.stat().st_size) / float(1024 ** 3)
+    except OSError:
+        model_gib = 12.74
+
+    usable_gib = min(7.2, max(2.4, free_gib - 4.8))
+    kv_extra_gib = max(0.0, float(max(4096, int(n_ctx)) - 4096) / 16384.0) * 0.35
+    base_gpu_gib = 2.35 + kv_extra_gib
+    experts_total_gib = max(8.0, model_gib - 1.95)
+    per_layer_gib = experts_total_gib / float(max(1, total_layers))
+
+    min_cpu_moe_layers = max(1, int(round(5.4 / max(0.1, per_layer_gib))))
+    max_gpu_moe_layers = max(0, total_layers - min_cpu_moe_layers)
+    gpu_experts_budget_gib = max(0.0, usable_gib - base_gpu_gib)
+    gpu_moe_layers = max(0, min(int(gpu_experts_budget_gib // max(0.05, per_layer_gib)), max_gpu_moe_layers))
+    n_cpu_moe = total_layers - gpu_moe_layers
+    if n_cpu_moe >= total_layers:
+        return (True, total_layers, total_layers)
+    return (False, int(n_cpu_moe), total_layers)
 
 
 def _measure_own_vram_mib(
@@ -382,9 +487,64 @@ def _query_nvml_own_vram_mib() -> float | None:
                 pass
 
 
+def _query_nvml_free_total_bytes() -> tuple[int, int] | None:
+    """Query free & total GPU VRAM bytes via `nvml.dll` without creating a CUDA context on the calling thread."""
+    if os.name != "nt":
+        return None
+    nvml = None
+    for cand in (
+        "nvml.dll",
+        r"C:\Windows\System32\nvml.dll",
+        r"C:\Program Files\NVIDIA Corporation\NVSMI\nvml.dll",
+    ):
+        try:
+            nvml = ctypes.WinDLL(cand)
+            break
+        except OSError:
+            continue
+    if nvml is None:
+        return None
+
+    class _NvmlMemory(ctypes.Structure):
+        _fields_ = [
+            ("total", ctypes.c_ulonglong),
+            ("free", ctypes.c_ulonglong),
+            ("used", ctypes.c_ulonglong),
+        ]
+
+    inited = False
+    try:
+        if int(nvml.nvmlInit_v2()) != 0:
+            return None
+        inited = True
+        handle = ctypes.c_void_p()
+        if int(nvml.nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(handle))) != 0:
+            return None
+        mem = _NvmlMemory()
+        if int(nvml.nvmlDeviceGetMemoryInfo(handle, ctypes.byref(mem))) != 0:
+            return None
+        total_b = int(mem.total)
+        free_b = int(mem.free)
+        max_plausible = 256 * 1024 * 1024 * 1024
+        if 0 < total_b < max_plausible and 0 <= free_b <= total_b:
+            return (free_b, total_b)
+        return None
+    except Exception:
+        return None
+    finally:
+        if inited:
+            try:
+                nvml.nvmlShutdown()
+            except Exception:
+                pass
+
+
 def _query_cuda_free_total_bytes() -> tuple[int, int] | None:
     if os.name != "nt":
         return None
+    nvml_mem = _query_nvml_free_total_bytes()
+    if nvml_mem is not None:
+        return nvml_mem
     for dll_name, fn_name in (("nvcuda.dll", "cuMemGetInfo_v2"), ("cudart64_12.dll", "cudaMemGetInfo")):
         try:
             lib = ctypes.WinDLL(dll_name)
@@ -545,9 +705,15 @@ class _LlamaCppEngine:
         self.model_path = model_path
         self.model_label = model_label
         self.n_ctx = int(n_ctx)
-        self.use_gpu = backend == "cuda_8b"
+        self.use_gpu = backend in ("cuda_8b", "moe_35b")
         if backend == "own_seed":
             self.use_gpu = bool(manifest.get("own_seed_use_gpu", False))
+        self.cpu_moe: bool = False
+        self.n_cpu_moe: int = 0
+        self.total_layers: int = 0
+        self.max_delta_vram_mib: float = (
+            _MAX_DELTA_VRAM_MIB_MOE if backend == "moe_35b" else _MAX_DELTA_VRAM_MIB_8B
+        )
 
         if self.use_gpu:
             _register_cuda_dll_dirs(manifest)
@@ -605,6 +771,22 @@ class _LlamaCppEngine:
             kwargs["flash_attn_type"] = 1
             kwargs["type_k"] = 8  # GGML_TYPE_Q8_0 quantized KV cache (-~1.3 GB VRAM)
             kwargs["type_v"] = 8  # GGML_TYPE_Q8_0
+            if backend == "moe_35b":
+                ovr_n_cpu = int(manifest.get("moe_35b_n_cpu_moe") or 0)
+                if ovr_n_cpu > 0:
+                    self.total_layers = _read_gguf_block_count(model_path, default_layers=40)
+                    self.cpu_moe = ovr_n_cpu >= self.total_layers
+                    self.n_cpu_moe = min(ovr_n_cpu, self.total_layers)
+                else:
+                    self.cpu_moe, self.n_cpu_moe, self.total_layers = _plan_moe_35b_offload(
+                        model_path,
+                        mem_before[0] if mem_before is not None else None,
+                        self.n_ctx,
+                    )
+                if self.cpu_moe:
+                    kwargs["cpu_moe"] = True
+                elif self.n_cpu_moe > 0:
+                    kwargs["n_cpu_moe"] = int(self.n_cpu_moe)
 
         try:
             self.llm = llama_cpp.Llama(**kwargs)
@@ -626,10 +808,11 @@ class _LlamaCppEngine:
 
         # Measure real per-process GPU VRAM footprint (DXGI -> NVML per-PID -> clamped cudaMemGetInfo delta)
         if self.use_gpu:
+            fallback_vram = (2300.0 if self.cpu_moe else 7100.0) if backend == "moe_35b" else 4700.0
             self.vram_mib = _measure_own_vram_mib(
                 mem_before=mem_before,
-                max_delta_mib=_MAX_DELTA_VRAM_MIB_8B,
-                fallback_mib=4700.0,
+                max_delta_mib=self.max_delta_vram_mib,
+                fallback_mib=fallback_vram,
             )
         else:
             self.vram_mib = 0.0
@@ -662,7 +845,7 @@ class _LlamaCppEngine:
         if nvml_mib is not None and nvml_mib > 16.0:
             self.vram_mib = round(float(nvml_mib), 1)
             return self.vram_mib
-        self.vram_mib = round(min(max(0.0, float(self.vram_mib)), _MAX_DELTA_VRAM_MIB_8B), 1)
+        self.vram_mib = round(min(max(0.0, float(self.vram_mib)), self.max_delta_vram_mib), 1)
         return self.vram_mib
 
     def generate_stream(
@@ -684,15 +867,22 @@ class _LlamaCppEngine:
         gen_tokens = 0
         vis_parts: list[str] = []
         think_parts: list[str] = []
+        raw_pieces: list[str] = []
         filt = _ThinkTagStreamFilter(thinking_mode=thinking)
+
+        eff_max = max(32 if thinking else 16, min(int(max_tokens), 8192))
+        think_budget = max(64, min(int(eff_max * 0.60), 1400)) if thinking else eff_max
+        temp_clamped = max(0.0, min(float(temperature), 1.5))
+        top_p_clamped = max(0.1, min(float(top_p), 1.0))
+        rep_clamped = max(1.0, min(float(repeat_penalty), 1.4))
 
         stop_seqs = ["<|im_end|>", "<|endoftext|>", "<|im_start|>"]
         stream = self.llm.create_completion(
             prompt=prompt_text,
-            max_tokens=max(16, min(int(max_tokens), 4096)),
-            temperature=max(0.0, min(float(temperature), 1.5)),
-            top_p=max(0.1, min(float(top_p), 1.0)),
-            repeat_penalty=max(1.0, min(float(repeat_penalty), 1.4)),
+            max_tokens=eff_max,
+            temperature=temp_clamped,
+            top_p=top_p_clamped,
+            repeat_penalty=rep_clamped,
             stop=stop_seqs,
             stream=True,
         )
@@ -709,6 +899,7 @@ class _LlamaCppEngine:
                 piece = str(choices[0].get("text") or "")
                 if not piece:
                     continue
+                raw_pieces.append(piece)
                 gen_tokens += 1
                 now_t = time.perf_counter()
                 if first_any_t is None:
@@ -722,6 +913,8 @@ class _LlamaCppEngine:
                         first_vis_t = now_t
                     vis_parts.append(v_delta)
                     on_delta(v_delta)
+                if thinking and filt.in_think and gen_tokens >= think_budget:
+                    break
         except Exception:
             if self._cancel_event.is_set():
                 cancelled = True
@@ -733,6 +926,7 @@ class _LlamaCppEngine:
             except Exception:
                 pass
 
+        still_in_think = bool(thinking and filt.in_think)
         if not cancelled:
             t_tail, v_tail = filt.flush()
             if t_tail:
@@ -744,14 +938,69 @@ class _LlamaCppEngine:
                 vis_parts.append(v_tail)
                 on_delta(v_tail)
 
+        # Two-phase thinking budget guard: if phase 1 exhausted `think_budget` (or `eff_max`) inside `<think>`
+        # without producing visible answer text, force `</think>` closure on the warm prefix KV cache and stream answer.
+        if (not cancelled) and thinking and (still_in_think or not "".join(vis_parts).strip()) and not "".join(vis_parts).strip():
+            cont_prompt = prompt_text + "".join(raw_pieces).rstrip() + "\n</think>\n\n"
+            vis_budget = max(160, eff_max - gen_tokens)
+            filt2 = _ThinkTagStreamFilter(thinking_mode=False)
+            stream2 = self.llm.create_completion(
+                prompt=cont_prompt,
+                max_tokens=vis_budget,
+                temperature=temp_clamped,
+                top_p=top_p_clamped,
+                repeat_penalty=rep_clamped,
+                stop=stop_seqs,
+                stream=True,
+            )
+            try:
+                for chunk in stream2:
+                    if self._cancel_event.is_set():
+                        cancelled = True
+                        break
+                    choices = chunk.get("choices") if isinstance(chunk, dict) else None
+                    if not choices:
+                        continue
+                    piece = str(choices[0].get("text") or "")
+                    if not piece:
+                        continue
+                    gen_tokens += 1
+                    now_t = time.perf_counter()
+                    if first_any_t is None:
+                        first_any_t = now_t
+                    _t2, v_delta2 = filt2.feed(piece)
+                    if v_delta2:
+                        if first_vis_t is None:
+                            first_vis_t = now_t
+                        vis_parts.append(v_delta2)
+                        on_delta(v_delta2)
+            except Exception:
+                if self._cancel_event.is_set():
+                    cancelled = True
+                else:
+                    raise
+            finally:
+                try:
+                    stream2.close()
+                except Exception:
+                    pass
+            if not cancelled:
+                _t2_tail, v_tail2 = filt2.flush()
+                if v_tail2:
+                    if first_vis_t is None:
+                        first_vis_t = time.perf_counter()
+                    vis_parts.append(v_tail2)
+                    on_delta(v_tail2)
+
         elapsed_s = max(1e-4, time.perf_counter() - t0)
         ttft_ms = round(((first_vis_t or first_any_t or time.perf_counter()) - t0) * 1000.0, 1)
         gen_s = max(1e-4, time.perf_counter() - (first_any_t or t0))
         tok_per_sec = round(float(gen_tokens) / gen_s, 1) if gen_tokens >= 2 else round(float(gen_tokens) / elapsed_s, 1)
 
+        clean_vis = _RESIDUAL_THINK_RE.sub("", "".join(vis_parts)).strip()
         return {
             "cancelled": cancelled,
-            "text": "".join(vis_parts).strip(),
+            "text": clean_vis,
             "thinking": "".join(think_parts).strip(),
             "tokens": gen_tokens,
             "ttft_ms": ttft_ms,
@@ -781,6 +1030,12 @@ def _resolve_model_spec(backend: str, manifest: dict, model_override: str) -> tu
             raise FileNotFoundError("qwen3_8b_model_path_missing")
         n_ctx = int(manifest.get("cuda_8b_n_ctx") or 4096)
         return (Path(raw), "Qwen3-8B", n_ctx)
+    if backend == "moe_35b":
+        raw = str(manifest.get("qwen36_35b_moe_model_path") or "").strip()
+        if not raw:
+            raise FileNotFoundError("qwen36_35b_moe_model_path_missing")
+        n_ctx = int(manifest.get("moe_35b_n_ctx") or 4096)
+        return (Path(raw), "Qwen3.6-35B-A3B", n_ctx)
     if backend == "cpu_1_7b":
         raw = str(manifest.get("qwen3_1_7b_model_path") or "").strip()
         if not raw:
@@ -792,7 +1047,7 @@ def _resolve_model_spec(backend: str, manifest: dict, model_override: str) -> tu
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="SkynetVS Cognitive Core v2 offline sidecar daemon")
-    parser.add_argument("--backend", choices=("cuda_8b", "cpu_1_7b", "own_seed"), default="cuda_8b")
+    parser.add_argument("--backend", choices=("cuda_8b", "moe_35b", "cpu_1_7b", "own_seed"), default="cuda_8b")
     parser.add_argument("--manifest", type=Path, default=None)
     parser.add_argument("--model-path", type=str, default="")
     parser.add_argument("--model-label", type=str, default="")
@@ -823,7 +1078,12 @@ def main() -> int:
     busy_flag = [False]
 
     cpu_count = max(1, int(os.cpu_count() or 4))
-    default_threads = max(2, min(8, cpu_count // 2)) if backend_name == "cpu_1_7b" else min(6, cpu_count)
+    if backend_name == "moe_35b":
+        default_threads = min(8, cpu_count)
+    elif backend_name == "cpu_1_7b":
+        default_threads = max(2, min(8, cpu_count // 2))
+    else:
+        default_threads = min(6, cpu_count)
     n_threads = int(args.n_threads) if int(args.n_threads) > 0 else default_threads
 
     t_load0 = time.perf_counter()
@@ -859,7 +1119,7 @@ def main() -> int:
     load_ms = round((time.perf_counter() - t_load0) * 1000.0, 1)
 
     def _idle_watcher() -> None:
-        if backend_name != "cuda_8b":
+        if backend_name not in ("cuda_8b", "moe_35b"):
             return
         while not stop_all.is_set():
             time.sleep(1.0)
@@ -899,6 +1159,8 @@ def main() -> int:
             "device": device_label,
             "model_name": engine.model_label,
             "n_ctx": engine.n_ctx,
+            "n_cpu_moe": engine.n_cpu_moe,
+            "cpu_moe": engine.cpu_moe,
             "kv_cache_quant": engine.kv_cache_quant,
             "pid": os.getpid(),
             "load_ms": load_ms,
@@ -914,7 +1176,7 @@ def main() -> int:
                 user_prompt = str(req.get("prompt") or "")
                 history = req.get("history") if isinstance(req.get("history"), list) else []
                 thinking = bool(req.get("thinking", False))
-                max_tokens = int(req.get("max_tokens") or (160 if str(req.get("mode") or "") == "voice" else 1024))
+                max_tokens = int(req.get("max_tokens") or (160 if str(req.get("mode") or "") == "voice" else (2048 if thinking else 1024)))
                 temperature = float(req.get("temperature", 0.55 if thinking else 0.45))
                 top_p = float(req.get("top_p", 0.9))
                 repeat_penalty = float(req.get("repeat_penalty", 1.08))
@@ -1037,6 +1299,9 @@ def main() -> int:
                         "backend": backend_name,
                         "device": device_label,
                         "model_name": engine.model_label,
+                        "n_ctx": engine.n_ctx,
+                        "n_cpu_moe": engine.n_cpu_moe,
+                        "cpu_moe": engine.cpu_moe,
                         "pid": os.getpid(),
                         "busy": is_busy,
                         "idle_sec": idle_now,

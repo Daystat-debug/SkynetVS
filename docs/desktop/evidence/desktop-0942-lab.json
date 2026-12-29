@@ -1,0 +1,330 @@
+{
+  "release": "0.9.42",
+  "channel": "lab",
+  "build": "build98-lab-0942-a2",
+  "previous_build": "build98-lab-0942-a1",
+  "base_commit": "e466a6e530cf3662f1d7b465e099ef3363f10ef1",
+  "accepted_checkpoint": null,
+  "stage": "STAGE_B_LIVE_WIN11_PASS",
+  "title": "Консервация экспериментальных голосовых функций 0.9.41, сжатый экспертный мозг 2026 Qwen3.6-35B-A3B (Sparse MoE, Apache-2.0) с до-CUDA NVML планировщиком и двухфазным Глубоким разбором, контекстное окно 4K / 16K / 32K, официальные курсы валют ЦБ РФ / НБ РБ и защита непрерывного Дежурства при свёрнутых 3D-играх",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229",
+  "artifacts": {
+    "pin": "4d92630e9ec5cee6870afc8dfd4079b632b22b1310d576d43f1cfa0cb476b6f8",
+    "slot": "slot-1dc0b0b63817",
+    "previous_slot": "slot-9de09e17e4b6",
+    "zip_bytes": 252487202,
+    "zip_files": 696,
+    "zip_gguf_count": 0,
+    "zip_speaker_id_weights_count": 0,
+    "zip_qwen36_weights_count": 0,
+    "zip_sha256": "c2ca29f0af2f307460bb143bc3b91a461a78283a8a80eca3539ab830fd38321e",
+    "zip_receipt_tree": "4cd0f60622fbe23ea92353da34af486952193171",
+    "exe_bytes": 6926415,
+    "exe_sha256": "365832cc74062c64f99558b541f0fb2b39f8d2b5724874f58183acc4cfe63236",
+    "setup_exe_built": false,
+    "contents_json": "contents-d25e73df9faa.json",
+    "probe_json": "desk-probe-81356d3483.json",
+    "cycle_json": "desk-cycle-a59d5499d38199ffbc6f2ff0.json",
+    "pyz_contains_speaker_id_v2": true,
+    "pyz_contains_cognitive_memory_v2": true,
+    "pyz_contains_web_grounding_v2": true,
+    "pyz_excludes_ui_lab_and_verification": true,
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "disk_d_free_bytes": 211792994304
+  },
+  "blocks": {
+    "block1_conservation_0941_voice_features": {
+      "experimental_speaker_id_locked": true,
+      "experimental_voice_register_locked": true,
+      "voice_gate_passthrough_100pct": "(True, 'owner', '') even when speaker_passport.json has enabled=true",
+      "speaker_passport_disk_file_preserved_unmodified": true,
+      "toggle_command_reply_ru": "Проверка тембра (Speaker ID) временно отключена и находится на доработке.",
+      "effective_voice_register": "day",
+      "effective_tts_gain_multiplier": 1.0,
+      "settings_ui_voice_register_visible_and_disabled": true,
+      "settings_ui_speaker_id_panel_visible_and_disabled": true,
+      "settings_ui_top_level_cards_zero_vosk": 3,
+      "unit_test_unlock_context_preserved": "unlock_experimental_speaker_id_for_tests()"
+    },
+    "block2_qwen36_35b_a3b_moe_hybrid": {
+      "model_id": "qwen36-35b-a3b-gguf",
+      "manifest": "models/registry/qwen36-35b-a3b-gguf.json",
+      "gguf_file": "models/vendor/qwen36-35b-a3b-gguf/Qwen3.6-35B-A3B-UD-IQ3_S.gguf",
+      "source_repo": "unsloth/Qwen3.6-35B-A3B-GGUF",
+      "license": "Apache-2.0",
+      "architecture": "Qwen3_5MoeForConditionalGeneration (35B total / 3B active, 40 blocks, 256 experts / 8 active)",
+      "gguf_bytes": 13676723168,
+      "gguf_file_sha256": "66a3ca888ce13482b40c333db2432c0ebde3a7b13754fc29f0c6f5e89703ec66",
+      "tree_sha256": "194f0a1dbd4cf72b1ceae4bf47c5167fc53226013a89df19abf7a56faf3ef34d",
+      "sv_models_verified": "11/11 PASS",
+      "outside_git_and_zip": true,
+      "cognitive_daemon_synced_sha256": "4360261a869d4efffafe7d7c7ec006501edb7d858abf84db528e990f06cccffa",
+      "hosted_by_engine_exe": true,
+      "nvml_pre_cuda_free_mib": 12225.5,
+      "nvml_pre_cuda_total_mib": 16303.0,
+      "hybrid_n_cpu_moe": 23,
+      "n_ctx_default": 4096,
+      "dxgi_vram_mib": 7224.0,
+      "ttft_ms": 6715.7,
+      "tok_per_sec": 46.8,
+      "two_phase_thinking_budget_guard": true,
+      "default_chat_thinking_max_tokens": 2048,
+      "max_tokens_ceiling": 8192,
+      "thinking_256_stress_think_len": 626,
+      "thinking_256_stress_visible_text_len": 600,
+      "zero_think_tag_leakage": true,
+      "mutual_vram_eviction_cuda_8b_and_moe_35b": true,
+      "gaming_guard_parks_both_gpu_workers_to_0_mib": true,
+      "parked_vram_mib": 0.0
+    },
+    "block3_moe_switcher_and_ctx_window_4k_16k_32k": {
+      "chat_capsule_option": "Эксперты · Qwen3.6-35B-A3B (MoE) (moe_35b)",
+      "bubble_badge": "Qwen3.6-35B MoE",
+      "settings_llm_mode_option": "Эксперты · Qwen3.6-35B-A3B MoE + 1.7B в играх (офлайн) (moe_35b)",
+      "default_llm_mode_preserved": "auto_hybrid",
+      "global_cpu_eco_enforces_0vram_regardless_of_chat_override": true,
+      "initial_chat_brain_syncs_moe_35b_when_no_chat_prefs": true,
+      "llm_ctx_size_values": [
+        4096,
+        16384,
+        32768
+      ],
+      "llm_ctx_size_default": 4096,
+      "cpu_1_7b_ctx_clamped_max": 8192,
+      "warm_daemon_restarted_only_on_real_ctx_change": true,
+      "proportional_chat_history_messages": [
+        20,
+        80,
+        100
+      ],
+      "persisted_in_voice_prefs_r42_f06": true
+    },
+    "block4_auto_search_trigger_and_cbr_nbrb_currency": {
+      "freshness_patterns_russian_stems_and_adjectives_fixed": true,
+      "currency_detector": "is_currency_rate_query_v2",
+      "official_https_providers": [
+        "https://www.cbr-xml-daily.ru/daily_json.js",
+        "https://api.nbrb.by/exrates/rates?periodicity=0"
+      ],
+      "nominal_and_scale_honored": true,
+      "bidirectional_python_precalculation": true,
+      "clean_nominative_russian_unit_phrasing": true,
+      "live_cbr_https_ms": 1187.6,
+      "live_100_rub_to_byn": 3.67,
+      "live_moe_35b_answer": "Вот точный расчет на основе официальных данных ЦБ РФ: 1 российский рубль (RUB) = 0.0367 белорусского рубля (BYN). За 100 рублей России выйдет 3.67 белорусских рублей."
+    },
+    "block5_standby_resilience_and_bg_game_audio_shield": {
+      "unified_game_detector": "bool(detect_gaming_foreground() or detect_running_game_process_v2()) across sound.py, stt_local_v2.py, tts_local_v2.py, and desktop_shell.py",
+      "minimized_game_routes_stt_to_parakeet_cpu_0vram": true,
+      "continuous_address_queue_blocks": 160,
+      "continuous_address_stale_limit_s": 8.0,
+      "continuous_address_ignores_transient_pa_input_overflow": true,
+      "strict_hear_and_turns_contracts_100pct_preserved": true,
+      "wait_address_auto_heal_max_consecutive_faults": 4,
+      "wait_address_rebinds_switched_windows_headset": true,
+      "fatal_disconnect_posts_stage_journal_card": "Дежурство / Ошибка микрофона (tone='err', source='voice')"
+    }
+  },
+  "stage_a_gates": {
+    "ops_context_validate": "PASS (8 domains, 14 frozen paths, 0 issues)",
+    "ops_context_changed_strict_frozen": "PASS (0 violations)",
+    "desktop0942_checks": "PASS (5/5 groups + 2 renders 125% DPI visually verified, NVML pre-CUDA 12225.5/16303.0 MiB, n_cpu_moe=23, 7224.0 -> 0.0 MiB DXGI VRAM, thinking=True max_tokens=256 think=626/vis=600, cpu_eco 0-VRAM lock, live CBR 100 RUB = 3.67 BYN, standby auto-heal & bg game shield PASS)",
+    "turns_trials": "PASS (16 rows, expired=IGNORED)",
+    "sv_interruptions_and_turns": "PASS (interruptions-7ce7b6d4e539.json)",
+    "desktop0927_checks": "PASS (4/4 groups)",
+    "desktop0941_checks": "PASS (conservation verified + unlocked unit tests SpeakerEmbedderOnnx/SpeakerPassportStoreV2 + btn_save contrast)",
+    "desktop0940_checks": "PASS (4/4 groups, Qwen3-8B Q8_0 5298.0 -> 0.0 MiB, 92.9 tok/s)",
+    "desktop0939_checks": "PASS (3/3 groups, 112.8 tok/s, 5298.0 -> 0.0 MiB, 100/125% DPI 0-clip, hover delta 40)",
+    "desktop0938_checks": "PASS (4/4 groups, SkynetVS 0.9.42, 0-clip 1180..680 on 100/125% DPI, min_h_552 <= 391 <= 494)",
+    "desktop0937_checks": "PASS (5/5 groups, popover_tiles=6, NavBar span 0 px on 100/125% DPI)",
+    "desktop0936_checks": "PASS (7/7 groups, 0 B frozen diff)",
+    "desktop0935_checks": "PASS (3/3 groups, src_files=106, 0 CRLF)",
+    "desktop0934_checks": "PASS (4/4 groups, cold start 4007.8 ms <= 6500 ms)",
+    "desktop0933_checks": "PASS (3/3 groups, SkynetVSEngine.exe in-process, DPI 100/125/150 0-clip)",
+    "desktop0932_checks": "PASS (4/4 groups, DXGI recorder_v2, VAD dual-threshold)",
+    "desktop0931_checks": "PASS (4/4 groups, 4 logs, 100-150% DPI 0-clip)",
+    "desktop0930_checks": "PASS (5/5 groups, SettingsPage 3 cards in Zero-Vosk)",
+    "desktop0923_checks": "PASS (7/7 groups, park_to_ram 0.0 MiB VRAM)",
+    "modern_release_checks": "PASS (5/5)",
+    "desktop321_checks": "PASS (4/4)",
+    "desktop0916_checks": "PASS (6/6 groups)",
+    "desktop0915_checks": "PASS (4/4 groups)",
+    "desktop0914_checks": "PASS (4/4 groups, blocks_relaxed_80_vs_strict_20_ok)",
+    "desktop0911_checks": "PASS (5/5 groups)",
+    "desktop099_checks": "PASS (5/5 groups)",
+    "r36_unit_checks": "PASS (0.9.42 + synthetic 0.9.43/0.9.44 delta + Slots)",
+    "context_v2_checks": "PASS",
+    "sv_models": "PASS (11/11 local manifests)",
+    "sv_migration": "PASS (migration-653c6d892b32.json)",
+    "sv_evidence": "PASS",
+    "sv_test": "PASS (161980 cases)",
+    "sv_build_verify_contents_probe_cycle": "PASS (build98-lab-0942-a2, slot-1dc0b0b63817, prev slot-9de09e17e4b6)",
+    "desktop096_checks_exe": "PASS (4/4 groups, launch1 3516 ms, launch2 2516 ms, rc 0/0, 0 leftovers)"
+  },
+  "ui_renders_125dpi": [
+    "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229\\renders\\render_0942_settings_locked_and_moe_125dpi.png",
+    "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229\\renders\\render_0942_chat_moe_selector_open_125dpi.png"
+  ],
+  "live_win11": {
+    "status": "PASS",
+    "duration_s": 57.23,
+    "qpa_platform": "windows",
+    "dpi_ratio": 1.25,
+    "orb_backend": "gpu",
+    "report_json": "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229\\live_win11\\live_0942_report.json",
+    "owner_environment_untouched": {
+      "owner_foreground_game": false,
+      "owner_background_game": "leagueclientux.exe",
+      "baseline_tracked_pids_count": 5,
+      "clipboard_before": {
+        "len": 5548,
+        "sha16": "cbd22c844bf2cdfb"
+      },
+      "clipboard_after": {
+        "len": 5548,
+        "sha16": "cbd22c844bf2cdfb"
+      },
+      "volume_before": [
+        "{0.0.0.00000000}.{d7dd7dc8-176b-4a2d-835e-38e5b2750f97}",
+        1.0,
+        false
+      ],
+      "volume_after": [
+        "{0.0.0.00000000}.{d7dd7dc8-176b-4a2d-835e-38e5b2750f97}",
+        1.0,
+        false
+      ],
+      "leaked_test_processes": 0
+    },
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229\\slot-1dc0b0b63817\\SkynetVS.exe",
+      "exe_sha256": "365832cc74062c64f99558b541f0fb2b39f8d2b5724874f58183acc4cfe63236",
+      "supervisor_pid": 18644,
+      "worker_pid": 42880,
+      "hwnd": 1117982,
+      "window_title": "SkynetVS 0.9.42",
+      "ready_ms": 2422.0,
+      "has_icon": true,
+      "dwm_title_rgb": [
+        11,
+        19,
+        30
+      ],
+      "phys_size": [
+        1477,
+        864
+      ],
+      "opengl_sphere_peak_rgb": 68,
+      "exit_code": 0,
+      "r42_subdirs": 0
+    },
+    "live_ui_screenshots": {
+      "shell_hwnd": 2362788,
+      "window_title": "SkynetVS 0.9.42",
+      "visually_verified_via_read_file": true,
+      "dwm_title_rgbs": {
+        "stage_125dpi": [
+          11,
+          19,
+          30
+        ],
+        "settings_locked_moe_125dpi": [
+          11,
+          19,
+          30
+        ],
+        "chat_moe_cbr_125dpi": [
+          11,
+          19,
+          30
+        ]
+      },
+      "files": {
+        "stage_125dpi": "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229\\live_win11\\live_0942_stage_125dpi.png",
+        "settings_locked_moe_125dpi": "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229\\live_win11\\live_0942_settings_locked_moe_125dpi.png",
+        "chat_moe_cbr_125dpi": "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229\\live_win11\\live_0942_chat_moe_cbr_125dpi.png"
+      },
+      "sha256": {
+        "stage_125dpi": "36aac49a82aaaa0f9e9a72def819257756f4fafa188fbedaa72666ab6b1f66f1",
+        "settings_locked_moe_125dpi": "acc919a9854e0b368c9714df2d1dee1e2e0a8e1a8dfd58d8edb7dad722e773d2",
+        "chat_moe_cbr_125dpi": "ee76fcdf4f47c74dfde8b35ea252f21bbc89a93649778ba12a13292ccfe5d82e"
+      },
+      "sizes_px": {
+        "stage_125dpi": [
+          1477,
+          864
+        ],
+        "settings_locked_moe_125dpi": [
+          1477,
+          1239
+        ],
+        "chat_moe_cbr_125dpi": [
+          1477,
+          1164
+        ]
+      },
+      "r42_subdirs": 0
+    },
+    "live_moe_35b_and_cbr": {
+      "nvml_pre_cuda_free_mib": 13818.0,
+      "nvml_pre_cuda_total_mib": 16303.0,
+      "gaming_active_true_routed_backend": "cpu_1_7b",
+      "gaming_active_true_reply": "Нет.",
+      "gaming_active_true_vram_mib": 0.0,
+      "core_engine_pid": 10112,
+      "core_engine_image": "SkynetVSEngine.exe",
+      "core_python_child_count": 0,
+      "n_cpu_moe": 23,
+      "n_ctx": 16384,
+      "dxgi_vram_before_park_mib": 7346.0,
+      "parked_vram_mib": 0.0,
+      "cbr_domain": "cbr-xml-daily.ru",
+      "cbr_pub_date": "2026-12-30",
+      "cbr_100_rub_to_byn": 3.67,
+      "cbr_ttft_ms": 2816.1,
+      "cbr_tok_per_sec": 61.1,
+      "cbr_reply_text": "Система подготовила данные по курсу валют на основе свежих официальных котировок.\n\nНа 29 декабря 2026 года официальный курс ЦБ РФ составляет:\n**1 российский рубль (RUB) = 0,0367 белорусского рубля (BYN).**\n\nЧто касается вашего вопроса о сотне рублей: за **100 российских рублей** вы получите ровно **3,67 белорусских рубля** (точное значение — 3,6734 BYN).\n\nДля обратной конвертации (из белорусских в российские) курс составляет:\n1 BYN = 27,22 RUB.",
+      "thinking_mode_think_len": 839,
+      "thinking_mode_visible_len": 271,
+      "thinking_mode_visible_text": "Кэш процессора нужен, чтобы сократить задержку при чтении данных из медленной оперативной памяти, храня самые востребованные данные на скоростных чипах прямо рядом с ядрами. Это позволяет центральному процессору не простаивать в ожидании и обрабатывать задачи непрерывно.",
+      "zero_think_tag_leakage": true
+    },
+    "live_espeech_and_conservation": {
+      "experimental_speaker_id_locked": true,
+      "experimental_voice_register_locked": true,
+      "speaker_gate_with_enabled_passport": [
+        true,
+        "owner",
+        ""
+      ],
+      "speaker_passport_unmutated_sha256": "bc2aee9821a094e21e4910bc7611cc232d72e671cc102ae00d853adf161b8068",
+      "speaker_toggle_locked_reply": "Проверка тембра (Speaker ID) временно отключена и находится на доработке.",
+      "saved_voice_register_pref": "night",
+      "effective_voice_register": "day",
+      "saved_options_gain": 85,
+      "effective_day_gain_1_0x": 85,
+      "standby_auto_heal_attempts": 3,
+      "standby_auto_heal_recovered_endpoint": "скайнет привет",
+      "tts_engine_pid": 8660,
+      "tts_engine_image": "SkynetVSEngine.exe",
+      "tts_python_child_count": 0,
+      "tts_phrase": "По официальному курсу Центробанка России, сто российских рублей равны 3,67 белорусского рубля.",
+      "tts_normalized": "По официальному курсу Центробанка России, сто российских рублей равны три и шестьдесят семь белорусского рубля.",
+      "tts_played_live": true,
+      "raw_peak_int16": 23442,
+      "scaled_peak_int16": 23442,
+      "wav_path": "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229\\live_win11\\live_0942_espeech_day_reply.wav",
+      "wav_bytes": 399564,
+      "wav_sha256": "76983a416eeab7c8040835c1b7034e91ad086ed350fe807396d36d5241b451f5",
+      "wav_sample_rate": 24000,
+      "wav_duration_s": 8.32,
+      "tts_vram_before_park_mib": 2244.0,
+      "tts_parked_vram_mib": 0.0,
+      "tts_park_event": "parked"
+    },
+    "zip_unchanged_sha256": "c2ca29f0af2f307460bb143bc3b91a461a78283a8a80eca3539ab830fd38321e"
+  }
+}

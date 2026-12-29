@@ -786,6 +786,11 @@ QPushButton#StepperBtn:pressed:!disabled {
 QComboBox {
     padding: 5px 26px 5px 10px;
 }
+QComboBox:disabled {
+    background-color: #091018;
+    color: #5d706e;
+    border-color: rgba(132, 188, 180, 24);
+}
 QListWidget::item {
     padding: 6px 8px;
     border-radius: 6px;
@@ -1272,6 +1277,11 @@ QPushButton#PopoverMemoryBarBtn:hover:!disabled {
 QFrame#SpeakerPassportPanel {
     background-color: rgba(8, 16, 26, 175);
     border: 1px solid rgba(94, 218, 200, 58);
+    border-radius: 12px;
+}
+QFrame#SpeakerPassportPanel[locked="true"] {
+    background-color: rgba(9, 15, 23, 155);
+    border: 1px solid rgba(124, 154, 150, 32);
     border-radius: 12px;
 }
 QFrame#SpeakerProfileRow {

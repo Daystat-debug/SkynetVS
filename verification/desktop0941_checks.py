@@ -80,7 +80,11 @@ from skynet.native import Windows
 from skynet.nlu.cognitive_core_v2 import CognitiveReply, build_cognitive_system_prompt
 from skynet.nlu.cognitive_memory_v2 import CognitiveMemoryStoreV2, is_open_memory_screen_command_v2
 from skynet.nlu.speaker_id_v2 import (
+    EXPERIMENTAL_SPEAKER_ID_LOCKED,
     MAX_SPEAKER_PROFILES,
+    SPEAKER_ID_LOCKED_EXPLAIN_RU,
+    SPEAKER_ID_LOCKED_HEADER_RU,
+    SPEAKER_ID_LOCKED_REPLY_RU,
     STAGE_STRANGER_HINT_RU,
     SpeakerPassportStoreV2,
     cosine_similarity_v2,
@@ -89,14 +93,19 @@ from skynet.nlu.speaker_id_v2 import (
     is_unconditional_stop_or_cancel_v2,
     parse_speaker_filter_toggle_command_v2,
     speaker_passport_path,
+    unlock_experimental_speaker_id_for_tests,
     verify_speaker_embedding,
 )
 from skynet.nlu.stt_local_v2 import LocalNeuralSttEngineV2
 from skynet.nlu.tts_local_v2 import (
+    EXPERIMENTAL_VOICE_REGISTER_LOCKED,
     NIGHT_REGISTER_GAIN_MULTIPLIER,
+    VOICE_REGISTER_LOCKED_TOOLTIP_RU,
     compute_effective_tts_gain_v2,
     load_voice_prefs,
     resolve_effective_voice_register_v2,
+    save_voice_prefs,
+    unlock_experimental_voice_register_for_tests,
 )
 from skynet.profile import runtime_dir, token
 from skynet.ui.desktop_shell import ProductionDesktopShell
@@ -268,7 +277,7 @@ def check_group1_model_and_onnx_embedder() -> dict:
     import numpy as np
     import stt_daemon
 
-    assert lab_release.VERSION == "0.9.41", f"Expected VERSION 0.9.41, got {lab_release.VERSION}"
+    assert lab_release.VERSION >= "0.9.41", f"Expected VERSION >= 0.9.41, got {lab_release.VERSION}"
 
     for rel in FROZEN_PATHS_14 + EXTRA_FROZEN_0941:
         p = ROOT / rel
@@ -483,15 +492,42 @@ def check_group2_speaker_passport_and_roles(app: QApplication, assets: Assets) -
                 for extra_p in (p3, p4, p5):
                     store.delete_profile(extra_p.profile_id)
 
-                # --- ProductionDesktopShell Integration: Rules 1, 2, 3, 4 ---
+                # --- 0.9.42 Production Conservation Check (EXPERIMENTAL_SPEAKER_ID_LOCKED == True by default) ---
+                assert EXPERIMENTAL_SPEAKER_ID_LOCKED is True
+                assert store.enabled is True and len(store.profiles) == 2
+
+                shell.expanded.resize(1180, 760)
+                shell.expanded.show()
+                shell.expanded.select_page("settings")
+                sp = shell.settings_page
+                sp.sync_from_options()
+                _pump(app, 4)
+
+                assert sp.speaker_passport_panel.isVisible() is True
+                assert sp.speaker_passport_header_label.text() == SPEAKER_ID_LOCKED_HEADER_RU
+                assert sp.speaker_explain_label.text() == SPEAKER_ID_LOCKED_EXPLAIN_RU
+                assert sp.chk_speaker_id.isChecked() is False
+                assert sp.chk_speaker_id.isEnabled() is False
+                assert sp.cb_speaker_strictness.isEnabled() is False
+                assert sp.btn_add_speaker_voice.isEnabled() is False
+                assert not sp.speaker_wizard_frame.isVisible()
+                assert len(sp.speaker_profile_cards) == 2
+                for row_card in sp.speaker_profile_cards:
+                    assert row_card.chk_enabled.isEnabled() is False
+                    assert row_card.cb_role.isEnabled() is False
+                    assert row_card.btn_add_sample.isEnabled() is False
+                    assert row_card.btn_delete.isEnabled() is False
+                # Disk file speaker_passport.json MUST remain untouched (enabled == True, 2 profiles preserved!)
+                disk_check = SpeakerPassportStoreV2(prof_path)
+                assert disk_check.enabled is True and len(disk_check.profiles) == 2
+
+                # Production shell MUST unconditionally pass 100% of voice commands as ("owner", "")
+                # even when `enabled: true` is saved in `speaker_passport.json` and timbre is alien!
                 desk.options["spoken_mode"] = "always"
                 desk.options["spoken"] = True
-                spoken_out: list[str] = []
-
-                with patch.object(desk, "speak_reply", side_effect=lambda txt, **_kw: spoken_out.append(str(txt))), \
-                     patch.object(desk, "say", side_effect=lambda txt, **_kw: spoken_out.append(str(txt))):
-                    # Rule 2: Alien timbre from movie/Discord -> 0 speech aloud + Stage stranger hint!
-                    spoken_out.clear()
+                locked_spoken: list[str] = []
+                with patch.object(desk, "speak_reply", side_effect=lambda txt, **_kw: locked_spoken.append(str(txt))), \
+                     patch.object(desk, "say", side_effect=lambda txt, **_kw: locked_spoken.append(str(txt))):
                     shell.handle_voice_result(
                         {
                             "status": "VOICE_SHELL_COMMAND",
@@ -503,329 +539,335 @@ def check_group2_speaker_passport_and_roles(app: QApplication, assets: Assets) -
                             "speaker_duration_s": 1.6,
                         }
                     )
-                    assert spoken_out == [], f"Stranger voice MUST NOT trigger aloud speech: {spoken_out}"
-                    assert shell.state.last_result_text == STAGE_STRANGER_HINT_RU
+                    assert ":" in shell.state.last_result_text
+                    assert shell.state.last_result_text != STAGE_STRANGER_HINT_RU
+                    assert len(locked_spoken) >= 1
 
-                    # Rule 1: Unconditional priority for "Стоп" & ASK "Отмена" even from unknown timbre!
-                    shell._cognitive_active = True
-                    cancelled_cog: list[bool] = []
-                    with patch.object(shell, "cancel_cognitive_voice_turn", side_effect=lambda: cancelled_cog.append(True)):
-                        assert is_unconditional_stop_or_cancel_v2("Скайнет, стоп") is True
-                        shell.handle_voice_result(
-                            {
-                                "status": "IGNORED",
-                                "text": "Скайнет, замолчи",
-                                "had_wake_prefix": True,
-                                "speaker_emb": stranger_emb,
-                            }
-                        )
-                        assert len(cancelled_cog) >= 1
-                    shell._cognitive_active = False
+                    # Filter toggle command returns conservation notice without mutating speaker_passport.json
+                    shell.submit_command("отключи проверку голоса")
+                    _pump(app, 3)
+                    assert shell.state.last_result_text == SPEAKER_ID_LOCKED_REPLY_RU
+                    assert SpeakerPassportStoreV2(prof_path).enabled is True
 
-                    # Active ASK card: Stranger CANNOT approve, Guest CANNOT approve, ANY voice CAN reject ("отмена")!
-                    shell.state.pending_decision = PendingDecision(
-                        nonce="ask-nonce-1",
-                        code="action",
-                        until=float(now[0] + 45),
-                        skill="LOCK_SCREEN",
-                        command="заблокируй экран",
-                        action_label="Блокировка экрана",
-                        target_full="Заблокировать рабочую станцию Windows",
-                        preview_text="Заблокировать рабочую станцию Windows",
-                    )
-                    approved_calls: list[str] = []
-                    rejected_calls: list[str] = []
-                    with patch.object(shell, "approve_decision", side_effect=lambda cid, **_k: approved_calls.append(cid)), \
-                         patch.object(shell, "reject_decision", side_effect=lambda cid, **_k: rejected_calls.append(cid)):
-                        # Stranger tries "подтверждаю" -> silently ignored
+                # --- Unlocked Unit-Test Context: Verify underlying Rules 1..4 & Wizard remain clean ---
+                with unlock_experimental_speaker_id_for_tests():
+                    sp.sync_speaker_passport_ui()
+                    _pump(app, 2)
+                    spoken_out: list[str] = []
+
+                    with patch.object(desk, "speak_reply", side_effect=lambda txt, **_kw: spoken_out.append(str(txt))), \
+                         patch.object(desk, "say", side_effect=lambda txt, **_kw: spoken_out.append(str(txt))):
+                        # Rule 2: Alien timbre from movie/Discord -> 0 speech aloud + Stage stranger hint!
                         spoken_out.clear()
                         shell.handle_voice_result(
-                            {"text": "подтверждаю", "decision_voice": "approve", "speaker_emb": stranger_emb}
+                            {
+                                "status": "VOICE_SHELL_COMMAND",
+                                "kind": "clock",
+                                "target": "time",
+                                "text": "который час",
+                                "had_wake_prefix": True,
+                                "speaker_emb": stranger_emb,
+                                "speaker_duration_s": 1.6,
+                            }
                         )
-                        assert approved_calls == [] and spoken_out == []
+                        assert spoken_out == [], f"Stranger voice MUST NOT trigger aloud speech: {spoken_out}"
+                        assert shell.state.last_result_text == STAGE_STRANGER_HINT_RU
 
-                        # Guest ("Марина") tries "подтверждаю" -> politely refused by name, not approved!
+                        # Rule 1: Unconditional priority for "Стоп" & ASK "Отмена" even from unknown timbre!
+                        shell._cognitive_active = True
+                        cancelled_cog: list[bool] = []
+                        with patch.object(shell, "cancel_cognitive_voice_turn", side_effect=lambda: cancelled_cog.append(True)):
+                            assert is_unconditional_stop_or_cancel_v2("Скайнет, стоп") is True
+                            shell.handle_voice_result(
+                                {
+                                    "status": "IGNORED",
+                                    "text": "Скайнет, замолчи",
+                                    "had_wake_prefix": True,
+                                    "speaker_emb": stranger_emb,
+                                }
+                            )
+                            assert len(cancelled_cog) >= 1
+                        shell._cognitive_active = False
+
+                        # Active ASK card: Stranger CANNOT approve, Guest CANNOT approve, ANY voice CAN reject ("отмена")!
+                        shell.state.pending_decision = PendingDecision(
+                            nonce="ask-nonce-1",
+                            code="action",
+                            until=float(now[0] + 45),
+                            skill="LOCK_SCREEN",
+                            command="заблокируй экран",
+                            action_label="Блокировка экрана",
+                            target_full="Заблокировать рабочую станцию Windows",
+                            preview_text="Заблокировать рабочую станцию Windows",
+                        )
+                        approved_calls: list[str] = []
+                        rejected_calls: list[str] = []
+                        with patch.object(shell, "approve_decision", side_effect=lambda cid, **_k: approved_calls.append(cid)), \
+                             patch.object(shell, "reject_decision", side_effect=lambda cid, **_k: rejected_calls.append(cid)):
+                            spoken_out.clear()
+                            shell.handle_voice_result(
+                                {"text": "подтверждаю", "decision_voice": "approve", "speaker_emb": stranger_emb}
+                            )
+                            assert approved_calls == [] and spoken_out == []
+
+                            shell.handle_voice_result(
+                                {"text": "подтверждаю", "decision_voice": "approve", "speaker_emb": guest_e1}
+                            )
+                            assert approved_calls == []
+                            assert "Марина, это системное действие доступно только владельцу." in shell.state.last_result_text
+
+                            shell.handle_voice_result(
+                                {"text": "отмена", "decision_voice": "reject", "speaker_emb": stranger_emb}
+                            )
+                            assert len(rejected_calls) == 1
+                        shell.state.pending_decision = None
+
+                        desk._command_window_open = True
+                        desk.standby = True
                         shell.handle_voice_result(
-                            {"text": "подтверждаю", "decision_voice": "approve", "speaker_emb": guest_e1}
+                            {"status": "WAKE", "speaker_emb": owner_e1, "speaker_duration_s": 0.60}
                         )
-                        assert approved_calls == []
-                        assert "Марина, это системное действие доступно только владельцу." in shell.state.last_result_text
-
-                        # Unverified voice says "отмена" -> Rule 1 immediate reject!
-                        shell.handle_voice_result(
-                            {"text": "отмена", "decision_voice": "reject", "speaker_emb": stranger_emb}
-                        )
-                        assert len(rejected_calls) == 1
-                    shell.state.pending_decision = None
-
-                    # Rule 2 Command Window cache: verified Owner WAKE caches speaker for ~10 s so < 0.75 s child
-                    # word without embedding passes, while a >= 0.75 s stranger phrase is still rejected!
-                    desk._command_window_open = True
-                    desk.standby = True
-                    shell.handle_voice_result(
-                        {"status": "WAKE", "speaker_emb": owner_e1, "speaker_duration_s": 0.60}
-                    )
-                    assert shell._cw_verified_speaker is not None
-                    # Short < 0.75 s follow-up from same speaker (emb=None) -> allowed!
-                    spoken_out.clear()
-                    shell.handle_voice_result(
-                        {
-                            "status": "VOICE_SHELL_COMMAND",
-                            "kind": "clock",
-                            "target": "time",
-                            "text": "время",
-                            "speaker_emb": None,
-                            "speaker_duration_s": 0.52,
-                        },
-                        from_command_window=True,
-                    )
-                    assert ":" in shell.state.last_result_text
-                    # Long >= 0.75 s phrase from Stranger inside open CW -> rejected silently!
-                    spoken_out.clear()
-                    shell.handle_voice_result(
-                        {
-                            "status": "VOICE_SHELL_COMMAND",
-                            "kind": "clock",
-                            "target": "date",
-                            "text": "какая сегодня дата",
-                            "speaker_emb": stranger_emb,
-                            "speaker_duration_s": 1.45,
-                        },
-                        from_command_window=True,
-                    )
-                    assert spoken_out == []
-                    assert shell.state.last_result_text == STAGE_STRANGER_HINT_RU
-                    desk._command_window_open = False
-                    desk.standby = False
-
-                    # Rule 3: Guest ("Марина") allowed harmless skills & Cognitive Core (with speaker_name in prompt!),
-                    # but blocked from sensitive skills, updates, devtunnel, and memory mutations!
-                    for bad_sk in (
-                        "EMPTY_RECYCLE_BIN",
-                        "LOCK_SCREEN",
-                        "CLOSE_APP",
-                        "CLOSE_ACTIVE_WINDOW",
-                        "EXIT_SKYNETVS",
-                        "RESTART_SKYNETVS",
-                        "VOICE_UPDATE_CHECK",
-                        "DEVTUNNEL",
-                    ):
-                        assert is_guest_restricted_skill_v2(bad_sk) is True
-
-                    # Guest asks time -> allowed!
-                    shell.handle_voice_result(
-                        {
-                            "status": "VOICE_SHELL_COMMAND",
-                            "kind": "clock",
-                            "target": "time",
-                            "text": "который час",
-                            "had_wake_prefix": True,
-                            "speaker_emb": guest_e1,
-                        }
-                    )
-                    assert ":" in shell.state.last_result_text
-
-                    # Guest tries VOICE_UPDATE_CHECK -> blocked!
-                    shell.handle_voice_result(
-                        {
-                            "status": "VOICE_UPDATE_CHECK",
-                            "text": "проверь обновления",
-                            "had_wake_prefix": True,
-                            "speaker_emb": guest_e1,
-                        }
-                    )
-                    assert shell.state.last_result_text == format_guest_restriction_reply_ru("Марина")
-
-                    # Guest tries DEVTUNNEL -> blocked!
-                    shell.handle_voice_result(
-                        {
-                            "status": "VOICE_SHELL_COMMAND",
-                            "kind": "devtunnel",
-                            "target": "start:default",
-                            "text": "включи туннель",
-                            "had_wake_prefix": True,
-                            "speaker_emb": guest_e1,
-                        }
-                    )
-                    assert shell.state.last_result_text == format_guest_restriction_reply_ru("Марина")
-
-                    # Guest tries sensitive chain ("поставь таймер на 5 минут и очисти корзину") -> blocked!
-                    shell.handle_voice_result(
-                        {
-                            "status": "VOICE_COMMAND_CHAIN",
-                            "steps": ["таймер на 5 минут", "очисти корзину"],
-                            "text": "поставь таймер на 5 минут и очисти корзину",
-                            "had_wake_prefix": True,
-                            "speaker_emb": guest_e1,
-                        }
-                    )
-                    assert shell.state.last_result_text == format_guest_restriction_reply_ru("Марина")
-
-                    # Guest tries memory mutation («Скайнет, запомни…» & «Скайнет, забудь…») -> blocked!
-                    mem_store = CognitiveMemoryStoreV2(prof_path)
-                    mem_store.add_fact("Владельца зовут Сергей", source="manual")
-                    shell.handle_voice_result(
-                        {
-                            "status": "IGNORED",
-                            "text": "Скайнет, запомни что я люблю чай",
-                            "had_wake_prefix": True,
-                            "speaker_emb": guest_e1,
-                        }
-                    )
-                    assert shell.state.last_result_text == format_guest_restriction_reply_ru("Марина")
-                    assert mem_store.count_facts() == 1
-
-                    shell.handle_voice_result(
-                        {
-                            "status": "IGNORED",
-                            "text": "Скайнет, забудь факт про Сергея",
-                            "had_wake_prefix": True,
-                            "speaker_emb": guest_e1,
-                        }
-                    )
-                    assert shell.state.last_result_text == format_guest_restriction_reply_ru("Марина")
-                    assert mem_store.count_facts() == 1
-
-                    # Guest talks freely to Cognitive Core v2 -> speaker_name="Марина" & speaker_role="guest" passed!
-                    captured_cog: dict = {}
-                    shell._allow_cognitive_in_smoke = True
-
-                    def _fake_cog_stream(prompt, **kwargs):
-                        captured_cog.clear()
-                        captured_cog.update(kwargs)
-                        return CognitiveReply(
-                            ok=True,
-                            text="Привет, Марина! С удовольствием подскажу рецепт.",
-                            backend="cpu_1_7b",
-                            model_name="Qwen3-1.7B",
-                            badge_label="Qwen3-1.7B",
-                        )
-
-                    with patch.object(shell.cognitive_core, "is_available", return_value=True), \
-                         patch.object(shell.cognitive_core, "generate_stream", side_effect=_fake_cog_stream):
+                        assert shell._cw_verified_speaker is not None
+                        spoken_out.clear()
                         shell.handle_voice_result(
                             {
-                                "status": "IGNORED",
-                                "text": "Скайнет, подскажи быстрый рецепт блинов",
+                                "status": "VOICE_SHELL_COMMAND",
+                                "kind": "clock",
+                                "target": "time",
+                                "text": "время",
+                                "speaker_emb": None,
+                                "speaker_duration_s": 0.52,
+                            },
+                            from_command_window=True,
+                        )
+                        assert ":" in shell.state.last_result_text
+                        spoken_out.clear()
+                        shell.handle_voice_result(
+                            {
+                                "status": "VOICE_SHELL_COMMAND",
+                                "kind": "clock",
+                                "target": "date",
+                                "text": "какая сегодня дата",
+                                "speaker_emb": stranger_emb,
+                                "speaker_duration_s": 1.45,
+                            },
+                            from_command_window=True,
+                        )
+                        assert spoken_out == []
+                        assert shell.state.last_result_text == STAGE_STRANGER_HINT_RU
+                        desk._command_window_open = False
+                        desk.standby = False
+
+                        for bad_sk in (
+                            "EMPTY_RECYCLE_BIN",
+                            "LOCK_SCREEN",
+                            "CLOSE_APP",
+                            "CLOSE_ACTIVE_WINDOW",
+                            "EXIT_SKYNETVS",
+                            "RESTART_SKYNETVS",
+                            "VOICE_UPDATE_CHECK",
+                            "DEVTUNNEL",
+                        ):
+                            assert is_guest_restricted_skill_v2(bad_sk) is True
+
+                        shell.handle_voice_result(
+                            {
+                                "status": "VOICE_SHELL_COMMAND",
+                                "kind": "clock",
+                                "target": "time",
+                                "text": "который час",
                                 "had_wake_prefix": True,
                                 "speaker_emb": guest_e1,
                             }
                         )
-                        t0 = time.monotonic()
-                        while shell._cognitive_active and (time.monotonic() - t0) < 4.0:
-                            _pump(app, 3)
-                            time.sleep(0.02)
+                        assert ":" in shell.state.last_result_text
+
+                        shell.handle_voice_result(
+                            {
+                                "status": "VOICE_UPDATE_CHECK",
+                                "text": "проверь обновления",
+                                "had_wake_prefix": True,
+                                "speaker_emb": guest_e1,
+                            }
+                        )
+                        assert shell.state.last_result_text == format_guest_restriction_reply_ru("Марина")
+
+                        shell.handle_voice_result(
+                            {
+                                "status": "VOICE_SHELL_COMMAND",
+                                "kind": "devtunnel",
+                                "target": "start:default",
+                                "text": "включи туннель",
+                                "had_wake_prefix": True,
+                                "speaker_emb": guest_e1,
+                            }
+                        )
+                        assert shell.state.last_result_text == format_guest_restriction_reply_ru("Марина")
+
+                        shell.handle_voice_result(
+                            {
+                                "status": "VOICE_COMMAND_CHAIN",
+                                "steps": ["таймер на 5 минут", "очисти корзину"],
+                                "text": "поставь таймер на 5 минут и очисти корзину",
+                                "had_wake_prefix": True,
+                                "speaker_emb": guest_e1,
+                            }
+                        )
+                        assert shell.state.last_result_text == format_guest_restriction_reply_ru("Марина")
+
+                        mem_store = CognitiveMemoryStoreV2(prof_path)
+                        mem_store.add_fact("Владельца зовут Сергей", source="manual")
+                        shell.handle_voice_result(
+                            {
+                                "status": "IGNORED",
+                                "text": "Скайнет, запомни что я люблю чай",
+                                "had_wake_prefix": True,
+                                "speaker_emb": guest_e1,
+                            }
+                        )
+                        assert shell.state.last_result_text == format_guest_restriction_reply_ru("Марина")
+                        assert mem_store.count_facts() == 1
+
+                        shell.handle_voice_result(
+                            {
+                                "status": "IGNORED",
+                                "text": "Скайнет, забудь факт про Сергея",
+                                "had_wake_prefix": True,
+                                "speaker_emb": guest_e1,
+                            }
+                        )
+                        assert shell.state.last_result_text == format_guest_restriction_reply_ru("Марина")
+                        assert mem_store.count_facts() == 1
+
+                        captured_cog: dict = {}
+                        shell._allow_cognitive_in_smoke = True
+
+                        def _fake_cog_stream(prompt, **kwargs):
+                            captured_cog.clear()
+                            captured_cog.update(kwargs)
+                            return CognitiveReply(
+                                ok=True,
+                                text="Привет, Марина! С удовольствием подскажу рецепт.",
+                                backend="cpu_1_7b",
+                                model_name="Qwen3-1.7B",
+                                badge_label="Qwen3-1.7B",
+                            )
+
+                        with patch.object(shell.cognitive_core, "is_available", return_value=True), \
+                             patch.object(shell.cognitive_core, "generate_stream", side_effect=_fake_cog_stream):
+                            shell.handle_voice_result(
+                                {
+                                    "status": "IGNORED",
+                                    "text": "Скайнет, подскажи быстрый рецепт блинов",
+                                    "had_wake_prefix": True,
+                                    "speaker_emb": guest_e1,
+                                }
+                            )
+                            t0 = time.monotonic()
+                            while shell._cognitive_active and (time.monotonic() - t0) < 4.0:
+                                _pump(app, 3)
+                                time.sleep(0.02)
+                            _pump(app, 4)
+                        assert captured_cog.get("speaker_name") == "Марина"
+                        assert captured_cog.get("speaker_role") == "guest"
+                        sys_p = build_cognitive_system_prompt(mode="voice", speaker_name="Марина", speaker_role="guest")
+                        assert "Марина" in sys_p and "Домашний" in sys_p
+
+                        assert parse_speaker_filter_toggle_command_v2("Скайнет, отключи проверку голоса") is False
+                        assert parse_speaker_filter_toggle_command_v2("включи фильтр голоса") is True
+                        shell.handle_voice_result(
+                            {
+                                "status": "IGNORED",
+                                "text": "Скайнет, отключи проверку голоса",
+                                "had_wake_prefix": True,
+                                "speaker_emb": guest_e1,
+                            }
+                        )
+                        assert SpeakerPassportStoreV2(prof_path).enabled is True
+                        shell.handle_voice_result(
+                            {
+                                "status": "IGNORED",
+                                "text": "Скайнет, отключи проверку голоса",
+                                "had_wake_prefix": True,
+                                "speaker_emb": stranger_emb,
+                            }
+                        )
+                        assert SpeakerPassportStoreV2(prof_path).enabled is True
+
+                        shell.submit_command("отключи проверку голоса")
+                        _pump(app, 3)
+                        st_after_off = SpeakerPassportStoreV2(prof_path)
+                        assert st_after_off.enabled is False and len(st_after_off.profiles) == 2
+                        assert shell.settings_page.chk_speaker_id.isChecked() is False
+
+                        shell.handle_voice_result(
+                            {
+                                "status": "IGNORED",
+                                "text": "Скайнет, включи проверку голоса",
+                                "had_wake_prefix": True,
+                                "speaker_emb": stranger_emb,
+                            }
+                        )
+                        assert SpeakerPassportStoreV2(prof_path).enabled is False
+
+                        shell.handle_voice_result(
+                            {
+                                "status": "IGNORED",
+                                "text": "Скайнет, включи проверку голоса",
+                                "had_wake_prefix": True,
+                                "speaker_emb": owner_e1,
+                            }
+                        )
+                        assert SpeakerPassportStoreV2(prof_path).enabled is True
+                        assert shell.settings_page.chk_speaker_id.isChecked() is True
+
+                    def _forbid_modal(*_a, **_kw):
+                        raise AssertionError("Modal dialog forbidden in UI 3.0!")
+
+                    with patch.object(QDialog, "exec", _forbid_modal), \
+                         patch.object(QMessageBox, "exec", _forbid_modal), \
+                         patch.object(QInputDialog, "getText", _forbid_modal), \
+                         patch.object(QFileDialog, "getOpenFileName", _forbid_modal):
+                        shell.expanded.select_page("settings")
                         _pump(app, 4)
-                    assert captured_cog.get("speaker_name") == "Марина"
-                    assert captured_cog.get("speaker_role") == "guest"
-                    sys_p = build_cognitive_system_prompt(mode="voice", speaker_name="Марина", speaker_role="guest")
-                    assert "Марина" in sys_p and "Домашний" in sys_p
+                        sp.set_speaker_pcm_injector([pcm_owner1, pcm_owner2, pcm_owner1, pcm_owner2])
+                        QTest.mouseClick(sp.btn_add_speaker_voice, Qt.LeftButton)
+                        _pump(app, 3)
+                        assert sp.speaker_wizard_frame.isVisible()
+                        sp.speaker_name_edit.setText("Игорь")
+                        for step_n in range(3):
+                            assert sp.speaker_wizard_frame.isVisible()
+                            QTest.mouseClick(sp.btn_speaker_record, Qt.LeftButton)
+                            _pump(app, 4)
+                        assert not sp.speaker_wizard_frame.isVisible()
+                        st_wiz = SpeakerPassportStoreV2(prof_path)
+                        igor = next((p for p in st_wiz.profiles if p.name == "Игорь"), None)
+                        assert igor is not None and igor.sample_count == 3
 
-                    # Rule 4: Guest voice & Stranger voice STRICTLY FORBIDDEN from disabling Speaker ID!
-                    assert parse_speaker_filter_toggle_command_v2("Скайнет, отключи проверку голоса") is False
-                    assert parse_speaker_filter_toggle_command_v2("включи фильтр голоса") is True
-                    shell.handle_voice_result(
-                        {
-                            "status": "IGNORED",
-                            "text": "Скайнет, отключи проверку голоса",
-                            "had_wake_prefix": True,
-                            "speaker_emb": guest_e1,
-                        }
-                    )
-                    assert SpeakerPassportStoreV2(prof_path).enabled is True
-                    shell.handle_voice_result(
-                        {
-                            "status": "IGNORED",
-                            "text": "Скайнет, отключи проверку голоса",
-                            "had_wake_prefix": True,
-                            "speaker_emb": stranger_emb,
-                        }
-                    )
-                    assert SpeakerPassportStoreV2(prof_path).enabled is True
-
-                    # Keyboard (`source == "text"`) toggles Speaker ID off & back on WITHOUT losing profiles,
-                    # and syncs SettingsPage `chk_speaker_id`!
-                    shell.submit_command("отключи проверку голоса")
-                    _pump(app, 3)
-                    st_after_off = SpeakerPassportStoreV2(prof_path)
-                    assert st_after_off.enabled is False and len(st_after_off.profiles) == 2
-                    assert shell.settings_page.chk_speaker_id.isChecked() is False
-
-                    # Stranger voice STILL cannot turn Speaker ID on when unverified against saved owner!
-                    shell.handle_voice_result(
-                        {
-                            "status": "IGNORED",
-                            "text": "Скайнет, включи проверку голоса",
-                            "had_wake_prefix": True,
-                            "speaker_emb": stranger_emb,
-                        }
-                    )
-                    assert SpeakerPassportStoreV2(prof_path).enabled is False
-
-                    # Verified Owner voice CAN turn Speaker ID back on!
-                    shell.handle_voice_result(
-                        {
-                            "status": "IGNORED",
-                            "text": "Скайнет, включи проверку голоса",
-                            "had_wake_prefix": True,
-                            "speaker_emb": owner_e1,
-                        }
-                    )
-                    assert SpeakerPassportStoreV2(prof_path).enabled is True
-                    assert shell.settings_page.chk_speaker_id.isChecked() is True
-
-                # Deterministic UI 3-step enrollment wizard + `+ Образец` test in SettingsPage (0 modals!)
-                def _forbid_modal(*_a, **_kw):
-                    raise AssertionError("Modal dialog forbidden in UI 3.0!")
-
-                with patch.object(QDialog, "exec", _forbid_modal), \
-                     patch.object(QMessageBox, "exec", _forbid_modal), \
-                     patch.object(QInputDialog, "getText", _forbid_modal), \
-                     patch.object(QFileDialog, "getOpenFileName", _forbid_modal):
-                    sp = shell.settings_page
-                    shell.expanded.select_page("settings")
-                    _pump(app, 4)
-                    sp.set_speaker_pcm_injector([pcm_owner1, pcm_owner2, pcm_owner1, pcm_owner2])
-                    QTest.mouseClick(sp.btn_add_speaker_voice, Qt.LeftButton)
-                    _pump(app, 3)
-                    assert sp.speaker_wizard_frame.isVisible()
-                    sp.speaker_name_edit.setText("Игорь")
-                    for step_n in range(3):
+                        igor_card = next(c for c in sp.speaker_profile_cards if c.profile_id == igor.profile_id)
+                        QTest.mouseClick(igor_card.btn_add_sample, Qt.LeftButton)
+                        _pump(app, 3)
                         assert sp.speaker_wizard_frame.isVisible()
                         QTest.mouseClick(sp.btn_speaker_record, Qt.LeftButton)
                         _pump(app, 4)
-                    assert not sp.speaker_wizard_frame.isVisible()
-                    st_wiz = SpeakerPassportStoreV2(prof_path)
-                    igor = next((p for p in st_wiz.profiles if p.name == "Игорь"), None)
-                    assert igor is not None and igor.sample_count == 3
+                        igor_upd = next(p for p in SpeakerPassportStoreV2(prof_path).profiles if p.profile_id == igor.profile_id)
+                        assert igor_upd.sample_count == 4
+                        sp.set_speaker_pcm_injector(None)
 
-                    # `+ Образец` button on Igor's profile row adds 4th sample
-                    igor_card = next(c for c in sp.speaker_profile_cards if c.profile_id == igor.profile_id)
-                    QTest.mouseClick(igor_card.btn_add_sample, Qt.LeftButton)
-                    _pump(app, 3)
-                    assert sp.speaker_wizard_frame.isVisible()
-                    QTest.mouseClick(sp.btn_speaker_record, Qt.LeftButton)
-                    _pump(app, 4)
-                    igor_upd = next(p for p in SpeakerPassportStoreV2(prof_path).profiles if p.profile_id == igor.profile_id)
-                    assert igor_upd.sample_count == 4
-                    sp.set_speaker_pcm_injector(None)
-
-                    # Stage A.1 regression: leaving SettingsPage between enrollment steps MUST cancel wizard
-                    # AND restore `desk.standby is True` when `_speaker_was_standby` was True!
-                    with patch.object(desk, "resume_audio", return_value=None):
-                        QTest.mouseClick(sp.btn_add_speaker_voice, Qt.LeftButton)
-                        _pump(app, 3)
-                        assert sp.speaker_wizard_frame.isVisible() and sp._speaker_wizard_mode == "enroll"
-                        desk.standby = False
-                        sp._speaker_was_standby = True
-                        sp._speaker_recording_busy = False
-                        shell.expanded.select_page("commands")
-                        _pump(app, 4)
-                        assert not sp.speaker_wizard_frame.isVisible()
-                        assert sp._speaker_wizard_mode == ""
-                        assert sp._speaker_was_standby is False
-                        assert desk.standby is True, "Leaving SettingsPage between steps failed to restore standby!"
-                        desk.standby = False
+                        with patch.object(desk, "resume_audio", return_value=None):
+                            QTest.mouseClick(sp.btn_add_speaker_voice, Qt.LeftButton)
+                            _pump(app, 3)
+                            assert sp.speaker_wizard_frame.isVisible() and sp._speaker_wizard_mode == "enroll"
+                            desk.standby = False
+                            sp._speaker_was_standby = True
+                            sp._speaker_recording_busy = False
+                            shell.expanded.select_page("commands")
+                            _pump(app, 4)
+                            assert not sp.speaker_wizard_frame.isVisible()
+                            assert sp._speaker_wizard_mode == ""
+                            assert sp._speaker_was_standby is False
+                            assert desk.standby is True, "Leaving SettingsPage between steps failed to restore standby!"
+                            desk.standby = False
             finally:
                 shell.shutdown()
                 desk.exit()
@@ -906,36 +948,59 @@ def check_group3_voice_registers(app: QApplication, assets: Assets) -> dict:
         with closing(host):
             try:
                 sp = shell.settings_page
+                shell.expanded.resize(1180, 720)
+                shell.expanded.show()
+                shell.expanded.select_page("settings")
+                _pump(app, 3)
                 reg_cb = sp._controls["voice_register"]
                 assert reg_cb.currentData() == "auto"
                 assert desk.options["gain"] == 85
 
-                # Auto at 02:15 AM -> effective night register -> playback gain 66, options['gain'] STILL 85!
+                # 0.9.42 Production Conservation: `voice_register` is visible, disabled, and locked to "day" (1.0x gain)!
+                assert EXPERIMENTAL_VOICE_REGISTER_LOCKED is True
+                assert reg_cb.isVisible() is True
+                assert reg_cb.isEnabled() is False
+                assert reg_cb.toolTip() == VOICE_REGISTER_LOCKED_TOOLTIP_RU
+
+                save_voice_prefs(host.profile.path, voice_register="night")
+                sp.sync_from_options()
+                _pump(app, 2)
+                assert reg_cb.isEnabled() is False
                 shell._voice_register_local_dt_override = datetime(2026, 12, 30, 2, 15)
                 shell._last_gaming_guard_parked = False
-                tts_opts = shell._build_voice_tts_options()
-                assert shell.effective_voice_register() == "night"
-                assert desk.speech._effective_tts_gain(tts_opts) == 66
-                assert desk.options["gain"] == 85
-                assert sp._controls["gain"].value() == 85
-
-                # Auto during 3D game at 02:15 AM -> gaming register -> concise pace & 1.0x gain (85)
+                tts_opts_locked = shell._build_voice_tts_options()
+                assert shell.effective_voice_register() == "day"
+                assert desk.speech._effective_tts_gain(tts_opts_locked) == 85
                 shell._last_gaming_guard_parked = True
-                tts_opts_game = shell._build_voice_tts_options()
-                assert shell.effective_voice_register() == "gaming"
-                assert shell._effective_reply_pace() == "gaming"
-                assert desk.speech._effective_tts_gain(tts_opts_game) == 85
-                assert desk.options["gain"] == 85
+                assert shell.effective_voice_register() == "day"
 
-                # Save explicit `night` in SettingsPage -> persists in runtime-<profile>/voice_prefs.json (R42)
-                shell.expanded.select_page("settings")
-                _pump(app, 3)
-                reg_cb.setCurrentIndex(reg_cb.findData("night"))
-                sp.save_settings()
-                _pump(app, 3)
-                saved_vp = load_voice_prefs(host.profile.path)
-                assert saved_vp.get("voice_register") == "night"
-                assert desk.options["gain"] == 85 and sp._controls["gain"].value() == 85
+                # Unlocked unit-test context verifies underlying register math remains clean for future rework
+                with unlock_experimental_voice_register_for_tests():
+                    save_voice_prefs(host.profile.path, voice_register="auto")
+                    sp.sync_from_options()
+                    _pump(app, 2)
+                    assert reg_cb.isEnabled() is True
+                    shell._voice_register_local_dt_override = datetime(2026, 12, 30, 2, 15)
+                    shell._last_gaming_guard_parked = False
+                    tts_opts = shell._build_voice_tts_options()
+                    assert shell.effective_voice_register() == "night"
+                    assert desk.speech._effective_tts_gain(tts_opts) == 66
+                    assert desk.options["gain"] == 85
+                    assert sp._controls["gain"].value() == 85
+
+                    shell._last_gaming_guard_parked = True
+                    tts_opts_game = shell._build_voice_tts_options()
+                    assert shell.effective_voice_register() == "gaming"
+                    assert shell._effective_reply_pace() == "gaming"
+                    assert desk.speech._effective_tts_gain(tts_opts_game) == 85
+                    assert desk.options["gain"] == 85
+
+                    reg_cb.setCurrentIndex(reg_cb.findData("night"))
+                    sp.save_settings()
+                    _pump(app, 3)
+                    saved_vp = load_voice_prefs(host.profile.path)
+                    assert saved_vp.get("voice_register") == "night"
+                    assert desk.options["gain"] == 85 and sp._controls["gain"].value() == 85
             finally:
                 shell.shutdown()
                 desk.exit()

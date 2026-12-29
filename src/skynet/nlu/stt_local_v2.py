@@ -30,7 +30,7 @@ import time
 import weakref
 
 from .. import profile as skynet_profile
-from .reply_variants_v2 import detect_gaming_foreground
+from .reply_variants_v2 import detect_gaming_foreground, detect_running_game_process_v2
 from .tts_local_v2 import DEFAULT_STT_ENGINE, VALID_STT_ENGINES
 
 STT_ENGINE_SCHEMA = "sv-stt-engine-v1"
@@ -2359,7 +2359,11 @@ class LocalNeuralSttEngine:
                 return False
             if self._prewarming or self._whisper.is_ready():
                 return False
-        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        is_gaming = (
+            bool(detect_gaming_foreground() or detect_running_game_process_v2())
+            if gaming_active is None
+            else bool(gaming_active)
+        )
         if is_gaming or not self._whisper.available():
             return False
         with self._lock:
@@ -2554,7 +2558,11 @@ class LocalNeuralSttEngine:
 
         # Default: auto_hybrid -> Parakeet CPU during fullscreen games (0.0 MiB VRAM),
         # Whisper GPU FP16 outside games (with automatic Parakeet fallback on GPU-less PCs).
-        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        is_gaming = (
+            bool(detect_gaming_foreground() or detect_running_game_process_v2())
+            if gaming_active is None
+            else bool(gaming_active)
+        )
         if is_gaming:
             if self._whisper.is_running():
                 self._whisper.park()

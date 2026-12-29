@@ -1228,7 +1228,7 @@ def check_group7_voice_tts_and_invariants(app: QApplication, assets: Assets) -> 
         assert stt_calls[0] == 2
 
     # 7E. Hard 0.9.36+ invariants
-    assert lab_release.VERSION in ("0.9.36", "0.9.37", "0.9.38", "0.9.39", "0.9.40", "0.9.41"), f"Expected VERSION in ('0.9.36'..'0.9.41'), got {lab_release.VERSION!r}"
+    assert lab_release.VERSION in ("0.9.36", "0.9.37", "0.9.38", "0.9.39", "0.9.40", "0.9.41", "0.9.42"), f"Expected VERSION in ('0.9.36'..'0.9.42'), got {lab_release.VERSION!r}"
     diff_res = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0936],
         cwd=str(ROOT),

@@ -301,6 +301,11 @@ class _WheelSafeComboBox(QComboBox):
         self._style_popup_container()
         super().showPopup()
 
+    def minimumSizeHint(self) -> QSize:
+        msh = super().minimumSizeHint()
+        sh = super().sizeHint()
+        return QSize(msh.width(), max(msh.height(), sh.height()))
+
     def wheelEvent(self, event) -> None:
         event.ignore()
 
@@ -405,9 +410,9 @@ class _ThemedCheckBox(QCheckBox):
         enabled = self.isEnabled()
 
         if not enabled:
-            track_fill = QColor("#123632" if self.isChecked() else "#0a1119")
-            track_border = QColor("#244c47" if self.isChecked() else "#223438")
-            knob_fill = QColor("#678580")
+            track_fill = QColor("#151f28" if self.isChecked() else "#0a1119")
+            track_border = QColor("#293840" if self.isChecked() else "#223438")
+            knob_fill = QColor("#57686c")
             text_col = QColor("#5d706e")
         else:
             if pos >= 0.5:
@@ -2342,6 +2347,8 @@ class CoreChatPage(QWidget):
             txt = "Доказательный контур"
         elif m == "cpu_1_7b" or llm_mode == "cpu_eco":
             txt = "Эко-контур · Qwen3-1.7B"
+        elif m == "moe_35b":
+            txt = "Экспертный контур · Qwen3.6-35B MoE"
         elif m == "own_seed":
             txt = "Своя сеть · Skynet-Seed"
         else:
@@ -2349,10 +2356,19 @@ class CoreChatPage(QWidget):
         self.contour_badge.setText(txt)
 
     def _load_chat_prefs(self) -> None:
-        from skynet.nlu.cognitive_core_v2 import load_chat_ui_prefs
+        from skynet import profile as skynet_profile
+        from skynet.nlu.cognitive_core_v2 import CHAT_UI_PREFS_FILENAME, load_chat_ui_prefs
 
+        prefs_exists = False
+        try:
+            if self.profile_path is not None:
+                prefs_exists = (skynet_profile.runtime_dir(Path(self.profile_path)) / CHAT_UI_PREFS_FILENAME).is_file()
+        except Exception:
+            prefs_exists = False
         prefs = load_chat_ui_prefs(self.profile_path)
         self._chat_brain_mode = str(prefs.get("brain_mode") or "auto_8b")
+        if (not prefs_exists) and str(self.desktop.options.get("llm_mode") or "").strip().lower() == "moe_35b":
+            self._chat_brain_mode = "moe_35b"
         self._chat_own_seed_id = str(prefs.get("own_seed_id") or "")
         deep = bool(prefs.get("deep_think", False))
         web_s = bool(prefs.get("web_search", True))
@@ -2393,7 +2409,9 @@ class CoreChatPage(QWidget):
         if compact is None:
             compact = self.width() > 0 and self.width() < 780
         m = self._chat_brain_mode
-        if m == "cpu_1_7b":
+        if m == "moe_35b":
+            lbl = "35B MoE" if compact else "Эксперты · Qwen3.6-35B MoE"
+        elif m == "cpu_1_7b":
             lbl = "1.7B CPU" if compact else "Эко · Qwen3-1.7B"
         elif m == "own_seed":
             lbl = "Seed" if compact else f"Своя · {self._chat_own_seed_id or 'Skynet-Seed'}"
@@ -2407,7 +2425,7 @@ class CoreChatPage(QWidget):
 
     def set_chat_brain_mode(self, mode: str, *, own_seed_id: str = "") -> None:
         norm = str(mode or "auto_8b").strip().lower()
-        if norm not in ("auto_8b", "cpu_1_7b", "own_seed", "proof_core"):
+        if norm not in ("auto_8b", "moe_35b", "cpu_1_7b", "own_seed", "proof_core"):
             norm = "auto_8b"
         self._chat_brain_mode = norm
         if norm == "own_seed":
@@ -2430,6 +2448,13 @@ class CoreChatPage(QWidget):
         act_auto.setData(("auto_8b", ""))
         grp.addAction(act_auto)
         act_auto.triggered.connect(lambda _c=False: self.set_chat_brain_mode("auto_8b"))
+
+        act_moe = menu.addAction("Эксперты · Qwen3.6-35B-A3B (MoE)")
+        act_moe.setCheckable(True)
+        act_moe.setChecked(self._chat_brain_mode == "moe_35b")
+        act_moe.setData(("moe_35b", ""))
+        grp.addAction(act_moe)
+        act_moe.triggered.connect(lambda _c=False: self.set_chat_brain_mode("moe_35b"))
 
         act_eco = menu.addAction("Эко · Qwen3-1.7B CPU (0 МБ VRAM)")
         act_eco.setCheckable(True)
@@ -3224,6 +3249,8 @@ class CoreChatPage(QWidget):
                 pass
         if str(version or "") == "cognitive-v2":
             impl_s = str(implementation or "")
+            if impl_s == "moe_35b":
+                return "Qwen3.6-35B MoE"
             if impl_s == "cuda_8b":
                 return "Qwen3-8B"
             if impl_s == "cpu_1_7b":
@@ -3555,13 +3582,54 @@ class CoreChatPage(QWidget):
             return True
         return False
 
-    def _collect_dialog_history(self, dialog_id: int, *, limit_turns: int = 10) -> list[dict[str, str]]:
+    def _configured_ctx_size(self) -> int:
+        raw_opt = self.desktop.options.get("llm_ctx_size")
+        if type(raw_opt) is int and raw_opt in (4096, 16384, 32768):
+            return raw_opt
+        cog = self._cognitive_client()
+        if cog is not None and hasattr(cog, "context_size"):
+            try:
+                c_val = int(cog.context_size)
+                if c_val > 0:
+                    return c_val
+            except Exception:
+                pass
+        from skynet.nlu.tts_local_v2 import load_voice_prefs
+
+        vp = load_voice_prefs(None if self.desktop.host.closed else self.profile_path)
+        raw_vp = vp.get("llm_ctx_size", 4096)
+        return raw_vp if type(raw_vp) is int else 4096
+
+    def effective_history_limits(self) -> tuple[int, int]:
+        """Return `(max_turns, max_chars)` scaled proportionally to `llm_ctx_size` (`4096 / 16384 / 32768`)."""
+        ctx = self._configured_ctx_size()
+        llm_mode = str(self.desktop.options.get("llm_mode") or "auto_hybrid").strip().lower()
+        if self._chat_brain_mode == "cpu_1_7b" or llm_mode == "cpu_eco":
+            ctx = min(ctx, 8192)
+        if ctx >= 32768:
+            return (80, 60000)
+        if ctx >= 16384:
+            return (40, 28000)
+        if ctx >= 8192:
+            return (20, 12000)
+        return (10, 6000)
+
+    def _collect_dialog_history(
+        self,
+        dialog_id: int,
+        *,
+        limit_turns: int | None = None,
+        max_chars: int | None = None,
+    ) -> list[dict[str, str]]:
         if self.db is None:
             return []
+        def_turns, def_chars = self.effective_history_limits()
+        turns_cap = max(1, int(limit_turns if limit_turns is not None else def_turns))
+        chars_cap = max(1200, int(max_chars if max_chars is not None else def_chars))
         rows = list(
             self.db.execute(
                 "SELECT question, reply, answer FROM turns WHERE dialog=? ORDER BY id DESC LIMIT ?",
-                (dialog_id, max(1, int(limit_turns))),
+                (dialog_id, turns_cap),
             ).fetchall()
         )
         rows.reverse()
@@ -3573,7 +3641,19 @@ class CoreChatPage(QWidget):
                 hist.append({"role": "user", "content": u})
             if a:
                 hist.append({"role": "assistant", "content": a})
-        return hist[-10:]
+        max_msgs = turns_cap * 2
+        if len(hist) > max_msgs:
+            hist = hist[-max_msgs:]
+        kept_rev: list[dict[str, str]] = []
+        used_chars = 0
+        for msg in reversed(hist):
+            c_len = len(msg["content"])
+            if kept_rev and len(kept_rev) >= 2 and (used_chars + c_len) > chars_cap:
+                break
+            kept_rev.append(msg)
+            used_chars += c_len
+        kept_rev.reverse()
+        return kept_rev
 
     def _collect_self_diag_ctx(self) -> dict:
         from skynet.nlu.self_diag_v2 import collect_flight_recorder_context_v2
@@ -3743,7 +3823,8 @@ class CoreChatPage(QWidget):
         if not isinstance(dialog_id, int) or dialog_id in self.archive:
             return
         revision = self.input.document().revision()
-        history = self._collect_dialog_history(dialog_id, limit_turns=10)
+        lim_turns, lim_chars = self.effective_history_limits()
+        history = self._collect_dialog_history(dialog_id, limit_turns=lim_turns, max_chars=lim_chars)
         deep_think = bool(self.btn_deep_think.isChecked())
         web_enabled = bool(self.chk_web_search.isChecked()) and (not forced_diag)
 
@@ -3765,10 +3846,14 @@ class CoreChatPage(QWidget):
 
         brain_mode = self._chat_brain_mode
         own_seed_id = self._chat_own_seed_id
-        expected_badge = {
-            "cpu_1_7b": "Qwen3-1.7B Эко",
-            "own_seed": own_seed_id or "Skynet-Seed",
-        }.get(brain_mode, "Qwen3-8B")
+        if str(self.desktop.options.get("llm_mode") or "").strip().lower() == "cpu_eco":
+            expected_badge = "Qwen3-1.7B Эко"
+        else:
+            expected_badge = {
+                "moe_35b": "Qwen3.6-35B MoE",
+                "cpu_1_7b": "Qwen3-1.7B Эко",
+                "own_seed": own_seed_id or "Skynet-Seed",
+            }.get(brain_mode, "Qwen3-8B")
 
         self._cog_run_seq += 1
         run_id = self._cog_run_seq
@@ -4056,7 +4141,12 @@ class CoreChatPage(QWidget):
             return
 
         from skynet.nlu.cognitive_memory_v2 import is_open_memory_screen_command_v2
-        from skynet.nlu.speaker_id_v2 import SpeakerPassportStoreV2, parse_speaker_filter_toggle_command_v2
+        from skynet.nlu.speaker_id_v2 import (
+            EXPERIMENTAL_SPEAKER_ID_LOCKED,
+            SPEAKER_ID_LOCKED_REPLY_RU,
+            SpeakerPassportStoreV2,
+            parse_speaker_filter_toggle_command_v2,
+        )
 
         if is_open_memory_screen_command_v2(text):
             self.input.clear()
@@ -4067,6 +4157,9 @@ class CoreChatPage(QWidget):
         spk_toggle = parse_speaker_filter_toggle_command_v2(text)
         if spk_toggle is not None and not self.desktop.host.closed:
             self.input.clear()
+            if EXPERIMENTAL_SPEAKER_ID_LOCKED:
+                self.status_label.setText(SPEAKER_ID_LOCKED_REPLY_RU)
+                return
             store = SpeakerPassportStoreV2(self.profile_path)
             store.set_enabled(spk_toggle)
             shell = getattr(self.desktop, "modern_shell", None)
@@ -6845,7 +6938,7 @@ class SettingsPage(QWidget):
             ],
             "Темп ответов",
         )
-        add_combo(
+        voice_reg_cb = add_combo(
             c1_card,
             form_voice,
             "voice_register",
@@ -6857,6 +6950,7 @@ class SettingsPage(QWidget):
             ],
             "Регистр подачи голоса",
         )
+        self._apply_voice_register_lock_ui(voice_reg_cb)
         spoken_cb = add_combo(
             c1_card,
             form_voice,
@@ -6924,6 +7018,7 @@ class SettingsPage(QWidget):
             "llm_mode",
             [
                 ("Авто · Qwen3-8B GPU + Qwen3-1.7B CPU в играх (офлайн)", "auto_hybrid"),
+                ("Эксперты · Qwen3.6-35B-A3B MoE + 1.7B в играх (офлайн)", "moe_35b"),
                 ("Qwen3-8B · Полный контур GPU (парковка 0 МБ VRAM)", "gpu_8b"),
                 ("Qwen3-1.7B · Лёгкий эко-контур CPU (0 МБ VRAM всегда)", "cpu_eco"),
                 ("Выключено · Только быстрые команды и Core 0.53", "off"),
@@ -6933,6 +7028,21 @@ class SettingsPage(QWidget):
         llm_cb.setToolTip(
             "Локальный движок Cognitive Core v2 для живого диалога и самодиагностики. "
             "Все быстрые команды Windows работают в контуре Системы 1 (< 5 мс) даже при выключенной LLM."
+        )
+        llm_ctx_cb = add_combo(
+            c1_card,
+            form_voice,
+            "llm_ctx_size",
+            [
+                ("4 096 токенов · Быстрый отклик и минимум памяти (по умолчанию)", 4096),
+                ("16 384 токена · Расширенный диалог и код (~+1 ГБ памяти)", 16384),
+                ("32 768 токенов · Максимальный контекст (до 80 стр. текста)", 32768),
+            ],
+            "Контекстное окно диалога",
+        )
+        llm_ctx_cb.setToolTip(
+            "Размер контекстного окна диалога для Qwen3-8B и Qwen3.6-35B-A3B MoE "
+            "(для лёгкого эко-контура 1.7B CPU безопасно ограничивается до 8 192 токенов)."
         )
 
         # Direct 1-click entry point to «Что я помню» inside Card 1 (0 extra top-level cards!)
@@ -7363,6 +7473,22 @@ class SettingsPage(QWidget):
             return "svetlana_edge" if saved_vp.get("engine") == "svetlana_cloud" else "edge"
         return raw_v
 
+    def _apply_voice_register_lock_ui(self, reg_cb: QComboBox | None = None) -> None:
+        from skynet.nlu.tts_local_v2 import (
+            EXPERIMENTAL_VOICE_REGISTER_LOCKED,
+            VOICE_REGISTER_LOCKED_TOOLTIP_RU,
+        )
+
+        cb = reg_cb if isinstance(reg_cb, QComboBox) else self._controls.get("voice_register")
+        if not isinstance(cb, QComboBox):
+            return
+        if EXPERIMENTAL_VOICE_REGISTER_LOCKED:
+            cb.setEnabled(False)
+            cb.setToolTip(VOICE_REGISTER_LOCKED_TOOLTIP_RU)
+        else:
+            cb.setEnabled(True)
+            cb.setToolTip("Контекстный регистр подачи голоса (Дневной / Игровой / Ночной 23:00–07:00).")
+
     def _sync_voice_acoustics_enabled(self) -> None:
         voice_cb = self._controls.get("voice")
         ac_cb = self._controls.get("voice_acoustics")
@@ -7395,6 +7521,8 @@ class SettingsPage(QWidget):
                 saved = saved_vp["stt_engine"]
             elif key == "llm_mode":
                 saved = str(saved_vp.get("llm_mode") or "auto_hybrid")
+            elif key == "llm_ctx_size":
+                saved = int(saved_vp.get("llm_ctx_size", 4096) or 4096)
             elif key == "gpu_idle_park_sec":
                 saved = saved_vp.get("gpu_idle_park_sec", 1200)
             elif key == "live_streaming_dictation":
@@ -7473,6 +7601,7 @@ class SettingsPage(QWidget):
             opts["voice_register"] = str(saved_vp.get("voice_register") or "auto")
             opts["stt_engine"] = saved_vp["stt_engine"]
             opts["llm_mode"] = str(saved_vp.get("llm_mode") or "auto_hybrid")
+            opts["llm_ctx_size"] = int(saved_vp.get("llm_ctx_size", 4096) or 4096)
             opts["gpu_idle_park_sec"] = saved_vp.get("gpu_idle_park_sec", 1200)
             opts["live_streaming_dictation"] = bool(saved_vp.get("live_streaming_dictation", True))
             from skynet.nlu.tts_local_v2 import voice_prefs_path
@@ -7514,6 +7643,8 @@ class SettingsPage(QWidget):
                     val = saved_vp["stt_engine"]
                 elif key == "llm_mode":
                     val = str(saved_vp.get("llm_mode") or "auto_hybrid")
+                elif key == "llm_ctx_size":
+                    val = int(saved_vp.get("llm_ctx_size", 4096) or 4096)
                 elif key == "gpu_idle_park_sec":
                     val = saved_vp.get("gpu_idle_park_sec", 1200)
                 elif key == "live_streaming_dictation":
@@ -7559,6 +7690,7 @@ class SettingsPage(QWidget):
                     w.setText(str(val or ""))
             self.sites_edit.setText(" ".join(sorted(self.desktop.port.sites)))
             self._sync_voice_acoustics_enabled()
+            self._apply_voice_register_lock_ui()
             self._recycle_toggled_off = False
             self._clear_dirty_ui()
             self.pack_view.refresh()
@@ -7785,6 +7917,8 @@ class SettingsPage(QWidget):
             vr_val = str(self._controls["voice_register"].currentData() or "auto")
             stt_val = str(self._controls["stt_engine"].currentData() or "auto_hybrid")
             llm_val = str(self._controls["llm_mode"].currentData() or "auto_hybrid")
+            raw_ctx_data = self._controls["llm_ctx_size"].currentData()
+            llm_ctx_val = raw_ctx_data if type(raw_ctx_data) is int else 4096
             raw_idle_data = self._controls["gpu_idle_park_sec"].currentData()
             gpu_idle_val = raw_idle_data if type(raw_idle_data) is int else 1200
             live_dict_val = bool(self._controls["live_streaming_dictation"].isChecked())
@@ -7793,6 +7927,7 @@ class SettingsPage(QWidget):
             d.options["voice_register"] = vr_val
             d.options["stt_engine"] = stt_val
             d.options["llm_mode"] = llm_val
+            d.options["llm_ctx_size"] = llm_ctx_val
             d.options["gpu_idle_park_sec"] = gpu_idle_val
             d.options["live_streaming_dictation"] = live_dict_val
             d.options["orb_style"] = orb_style_val
@@ -7812,6 +7947,7 @@ class SettingsPage(QWidget):
                         voice_register=vr_val,
                         stt_engine=stt_val,
                         llm_mode=llm_val,
+                        llm_ctx_size=llm_ctx_val,
                         gpu_idle_park_sec=gpu_idle_val,
                         live_streaming_dictation=live_dict_val,
                         orb_style=orb_style_val,
@@ -7824,6 +7960,14 @@ class SettingsPage(QWidget):
                     pass
             if getattr(d, "modern_shell", None) is not None and hasattr(d.modern_shell, "_configure_local_neural_speech"):
                 d.modern_shell._configure_local_neural_speech()
+                cp = getattr(d.modern_shell, "chat_page", None)
+                if cp is not None and hasattr(cp, "set_chat_brain_mode"):
+                    if llm_val == "moe_35b" and cp._chat_brain_mode == "auto_8b":
+                        cp.set_chat_brain_mode("moe_35b")
+                    elif llm_val in ("auto_hybrid", "gpu_8b") and cp._chat_brain_mode == "moe_35b":
+                        cp.set_chat_brain_mode("auto_8b")
+                    elif hasattr(cp, "_sync_contour_badge"):
+                        cp._sync_contour_badge()
             else:
                 if hasattr(d.speech, "set_local_neural_mode"):
                     d.speech.set_local_neural_mode(is_local)
@@ -7955,12 +8099,15 @@ class SettingsPage(QWidget):
         lay.setContentsMargins(12, 10, 12, 10)
         lay.setSpacing(7)
 
-        hdr_lbl = QLabel("ДОВЕРЕННЫЕ ГОЛОСА · SPEAKER ID (CPU · 0 МБ VRAM)", panel)
+        hdr_lbl = QLabel("ДОВЕРЕННЫЕ ГОЛОСА · SPEAKER ID (ВРЕМЕННО ОТКЛЮЧЕНО · В ДОРАБОТКЕ)", panel)
         hdr_lbl.setObjectName("SpeakerPassportCap")
         hdr_lbl.setTextFormat(Qt.PlainText)
+        hdr_lbl.setWordWrap(True)
+        hdr_lbl.setMinimumWidth(0)
         hdr_lbl.setStyleSheet(
             "color:#86efe0;font-size:11px;font-weight:700;letter-spacing:0.6px;border:none;background:transparent;"
         )
+        self.speaker_passport_header_label = hdr_lbl
         lay.addWidget(hdr_lbl)
 
         top = _CompactFlowLayout(h_spacing=10, v_spacing=6)
@@ -8158,17 +8305,63 @@ class SettingsPage(QWidget):
         return row
 
     def sync_speaker_passport_ui(self, *, keep_status: bool = False) -> None:
-        from skynet.nlu.speaker_id_v2 import MAX_SPEAKER_PROFILES, NO_OWNER_PASSTHROUGH_HINT_RU
+        from skynet.nlu.speaker_id_v2 import (
+            EXPERIMENTAL_LOCKED_TOOLTIP_RU,
+            EXPERIMENTAL_SPEAKER_ID_LOCKED,
+            MAX_SPEAKER_PROFILES,
+            NO_OWNER_PASSTHROUGH_HINT_RU,
+            SPEAKER_ID_LOCKED_EXPLAIN_RU,
+            SPEAKER_ID_LOCKED_HEADER_RU,
+        )
 
         store = self._speaker_store()
         if store is None or not hasattr(self, "chk_speaker_id"):
             return
+        locked = bool(EXPERIMENTAL_SPEAKER_ID_LOCKED)
         self._speaker_syncing = True
         try:
-            self.chk_speaker_id.setChecked(store.enabled)
+            if hasattr(self, "speaker_passport_panel"):
+                self.speaker_passport_panel.setProperty("locked", locked)
+                self.speaker_passport_panel.style().unpolish(self.speaker_passport_panel)
+                self.speaker_passport_panel.style().polish(self.speaker_passport_panel)
+            if hasattr(self, "speaker_passport_header_label"):
+                if locked:
+                    self.speaker_passport_header_label.setText(SPEAKER_ID_LOCKED_HEADER_RU)
+                    self.speaker_passport_header_label.setStyleSheet(
+                        "color:#7b9994;font-size:11px;font-weight:700;letter-spacing:0.6px;border:none;background:transparent;"
+                    )
+                else:
+                    self.speaker_passport_header_label.setText("ДОВЕРЕННЫЕ ГОЛОСА · SPEAKER ID (CPU · 0 МБ VRAM)")
+                    self.speaker_passport_header_label.setStyleSheet(
+                        "color:#86efe0;font-size:11px;font-weight:700;letter-spacing:0.6px;border:none;background:transparent;"
+                    )
+            if hasattr(self, "speaker_explain_label"):
+                self.speaker_explain_label.setText(
+                    SPEAKER_ID_LOCKED_EXPLAIN_RU
+                    if locked
+                    else (
+                        "Защищает команды от чужих голосов, фильмов и Discord. Если вы или близкие приболели и голос осип — "
+                        "временно выключите тумблер одним кликом, все записанные голоса сохранятся."
+                    )
+                )
+
+            self.chk_speaker_id.setChecked(False if locked else store.enabled)
+            if locked and hasattr(self.chk_speaker_id, "_anim"):
+                self.chk_speaker_id._anim.stop()
+                self.chk_speaker_id._knob_pos = 0.0
+            self.chk_speaker_id.setEnabled(not locked)
+            self.chk_speaker_id.setToolTip(
+                EXPERIMENTAL_LOCKED_TOOLTIP_RU
+                if locked
+                else "Мгновенное включение/отключение фильтра тембра в 1 клик без удаления сохранённых профилей"
+            )
             s_idx = self.cb_speaker_strictness.findData(store.strictness)
             if s_idx >= 0:
                 self.cb_speaker_strictness.setCurrentIndex(s_idx)
+            self.cb_speaker_strictness.setEnabled(not locked)
+            self.cb_speaker_strictness.setToolTip(
+                EXPERIMENTAL_LOCKED_TOOLTIP_RU if locked else "Строгость акустической проверки тембра"
+            )
 
             while self.speaker_profiles_layout.count() > 0:
                 item = self.speaker_profiles_layout.takeAt(0)
@@ -8181,14 +8374,27 @@ class SettingsPage(QWidget):
             profiles = store.profiles
             for pr in profiles:
                 card = self._build_speaker_profile_row(pr)
+                if locked:
+                    card.chk_enabled.setEnabled(False)
+                    card.cb_role.setEnabled(False)
+                    card.btn_add_sample.setEnabled(False)
+                    card.btn_delete.setEnabled(False)
+                    card.lbl_name.setStyleSheet(
+                        "color:#6f8683;font-size:12.5px;font-weight:700;border:none;background:transparent;"
+                    )
                 self.speaker_profiles_layout.addWidget(card)
                 self.speaker_profile_cards.append(card)
             self.speaker_profiles_host.setVisible(bool(profiles))
             self.btn_add_speaker_voice.setEnabled(
-                len(profiles) < MAX_SPEAKER_PROFILES and not self._speaker_recording_busy
+                (not locked) and len(profiles) < MAX_SPEAKER_PROFILES and not self._speaker_recording_busy
             )
-
-            if not keep_status:
+            self.btn_add_speaker_voice.setToolTip(
+                EXPERIMENTAL_LOCKED_TOOLTIP_RU if locked else "Добавить доверенный профиль голоса"
+            )
+            if locked:
+                self.speaker_wizard_frame.hide()
+                self._set_speaker_status("")
+            elif not keep_status:
                 if store.enabled and not store.has_active_owner():
                     self._set_speaker_status(
                         f"{NO_OWNER_PASSTHROUGH_HINT_RU} — пока фильтр пропускает команды в прозрачном режиме.",
@@ -8200,7 +8406,9 @@ class SettingsPage(QWidget):
             self._speaker_syncing = False
 
     def _on_speaker_master_toggled(self, checked: bool) -> None:
-        if self._speaker_syncing:
+        from skynet.nlu.speaker_id_v2 import EXPERIMENTAL_SPEAKER_ID_LOCKED
+
+        if self._speaker_syncing or EXPERIMENTAL_SPEAKER_ID_LOCKED:
             return
         store = self._speaker_store()
         if store is None:
@@ -8224,7 +8432,9 @@ class SettingsPage(QWidget):
                 self._set_speaker_status("")
 
     def _on_speaker_strictness_changed(self) -> None:
-        if self._speaker_syncing:
+        from skynet.nlu.speaker_id_v2 import EXPERIMENTAL_SPEAKER_ID_LOCKED
+
+        if self._speaker_syncing or EXPERIMENTAL_SPEAKER_ID_LOCKED:
             return
         store = self._speaker_store()
         if store is None:
@@ -8233,7 +8443,9 @@ class SettingsPage(QWidget):
         store.set_strictness(val)
 
     def _on_speaker_profile_toggled(self, profile_id: str, checked: bool) -> None:
-        if self._speaker_syncing:
+        from skynet.nlu.speaker_id_v2 import EXPERIMENTAL_SPEAKER_ID_LOCKED
+
+        if self._speaker_syncing or EXPERIMENTAL_SPEAKER_ID_LOCKED:
             return
         store = self._speaker_store()
         if store is None:
@@ -8246,7 +8458,9 @@ class SettingsPage(QWidget):
         self.sync_speaker_passport_ui()
 
     def _on_speaker_profile_role_changed(self, profile_id: str, role: str) -> None:
-        if self._speaker_syncing:
+        from skynet.nlu.speaker_id_v2 import EXPERIMENTAL_SPEAKER_ID_LOCKED
+
+        if self._speaker_syncing or EXPERIMENTAL_SPEAKER_ID_LOCKED:
             return
         store = self._speaker_store()
         if store is None:
@@ -8259,7 +8473,9 @@ class SettingsPage(QWidget):
         self.sync_speaker_passport_ui()
 
     def _on_speaker_profile_delete(self, profile_id: str) -> None:
-        if self._speaker_recording_busy:
+        from skynet.nlu.speaker_id_v2 import EXPERIMENTAL_SPEAKER_ID_LOCKED
+
+        if self._speaker_recording_busy or EXPERIMENTAL_SPEAKER_ID_LOCKED:
             return
         store = self._speaker_store()
         if store is None:
@@ -8279,9 +8495,9 @@ class SettingsPage(QWidget):
         self._speaker_injector_calls = 0
 
     def open_speaker_enroll_wizard(self) -> None:
-        from skynet.nlu.speaker_id_v2 import MAX_SPEAKER_PROFILES
+        from skynet.nlu.speaker_id_v2 import EXPERIMENTAL_SPEAKER_ID_LOCKED, MAX_SPEAKER_PROFILES
 
-        if self._speaker_recording_busy:
+        if self._speaker_recording_busy or EXPERIMENTAL_SPEAKER_ID_LOCKED:
             return
         store = self._speaker_store()
         if store is None:
@@ -8306,9 +8522,9 @@ class SettingsPage(QWidget):
         install_ru_context_menu_tree(self.speaker_wizard_frame)
 
     def open_speaker_append_sample(self, profile_id: str) -> None:
-        from skynet.nlu.speaker_id_v2 import MAX_SAMPLES_PER_PROFILE
+        from skynet.nlu.speaker_id_v2 import EXPERIMENTAL_SPEAKER_ID_LOCKED, MAX_SAMPLES_PER_PROFILE
 
-        if self._speaker_recording_busy:
+        if self._speaker_recording_busy or EXPERIMENTAL_SPEAKER_ID_LOCKED:
             return
         store = self._speaker_store()
         if store is None:

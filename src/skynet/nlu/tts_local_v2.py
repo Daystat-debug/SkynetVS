@@ -12,6 +12,7 @@ from __future__ import annotations
 import atexit
 import base64
 from collections import OrderedDict
+from contextlib import contextmanager
 from datetime import datetime
 import hashlib
 import io
@@ -30,7 +31,11 @@ import wave
 import weakref
 
 from .. import profile as skynet_profile
-from .reply_variants_v2 import VALID_REPLY_PACES, detect_gaming_foreground
+from .reply_variants_v2 import (
+    VALID_REPLY_PACES,
+    detect_gaming_foreground,
+    detect_running_game_process_v2,
+)
 from .tts_norm_ru import has_ip_address, normalize_for_tts_ru
 
 VOICE_PREFS_SCHEMA = "sv-voice-prefs-v1"
@@ -43,10 +48,14 @@ DEFAULT_REPLY_PACE = "auto"
 VALID_VOICE_REGISTERS: tuple[str, ...] = ("auto", "day", "gaming", "night")
 DEFAULT_VOICE_REGISTER = "auto"
 NIGHT_REGISTER_GAIN_MULTIPLIER = 0.78
+EXPERIMENTAL_VOICE_REGISTER_LOCKED: bool = True
+VOICE_REGISTER_LOCKED_TOOLTIP_RU = "Временно отключено · находится в доработке"
 VALID_STT_ENGINES: tuple[str, ...] = ("auto_hybrid", "whisper_gpu", "parakeet_cpu", "vosk_only")
 DEFAULT_STT_ENGINE = "auto_hybrid"
-VALID_LLM_MODES: tuple[str, ...] = ("auto_hybrid", "gpu_8b", "cpu_eco", "off")
+VALID_LLM_MODES: tuple[str, ...] = ("auto_hybrid", "moe_35b", "gpu_8b", "cpu_eco", "off")
 DEFAULT_LLM_MODE = "auto_hybrid"
+VALID_LLM_CTX_SIZES: tuple[int, ...] = (4096, 16384, 32768)
+DEFAULT_LLM_CTX_SIZE = 4096
 VALID_GPU_IDLE_PARK_SECS: tuple[int, ...] = (30, 60, 300, 600, 1200, 0)
 DEFAULT_GPU_IDLE_PARK_SEC = 1200
 DEFAULT_LIVE_STREAMING_DICTATION = True
@@ -63,6 +72,7 @@ DEFAULT_VOICE_PREFS: dict[str, object] = {
     "voice_register": DEFAULT_VOICE_REGISTER,
     "stt_engine": DEFAULT_STT_ENGINE,
     "llm_mode": DEFAULT_LLM_MODE,
+    "llm_ctx_size": DEFAULT_LLM_CTX_SIZE,
     "gpu_idle_park_sec": DEFAULT_GPU_IDLE_PARK_SEC,
     "live_streaming_dictation": DEFAULT_LIVE_STREAMING_DICTATION,
     "orb_style": DEFAULT_ORB_STYLE,
@@ -71,6 +81,22 @@ DEFAULT_VOICE_PREFS: dict[str, object] = {
     "show_stage_hud": DEFAULT_SHOW_STAGE_HUD,
     "eco_battery_mode": DEFAULT_ECO_BATTERY_MODE,
 }
+
+
+def is_voice_register_locked_v2() -> bool:
+    return bool(EXPERIMENTAL_VOICE_REGISTER_LOCKED)
+
+
+@contextmanager
+def unlock_experimental_voice_register_for_tests():
+    """Temporarily unlock voice_register runtime behavior in unit tests while keeping default locked."""
+    global EXPERIMENTAL_VOICE_REGISTER_LOCKED
+    prev = EXPERIMENTAL_VOICE_REGISTER_LOCKED
+    EXPERIMENTAL_VOICE_REGISTER_LOCKED = False
+    try:
+        yield
+    finally:
+        EXPERIMENTAL_VOICE_REGISTER_LOCKED = prev
 
 
 def resolve_effective_voice_register_v2(
@@ -155,6 +181,12 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
         vr = str(doc.get("voice_register") or DEFAULT_VOICE_REGISTER).strip().lower()
         stt = str(doc.get("stt_engine") or DEFAULT_STT_ENGINE).strip().lower()
         llm = str(doc.get("llm_mode") or DEFAULT_LLM_MODE).strip().lower()
+        raw_ctx = doc.get("llm_ctx_size", DEFAULT_LLM_CTX_SIZE)
+        llm_ctx = (
+            raw_ctx
+            if (type(raw_ctx) is int and raw_ctx in VALID_LLM_CTX_SIZES)
+            else DEFAULT_LLM_CTX_SIZE
+        )
         raw_idle = doc.get("gpu_idle_park_sec", DEFAULT_GPU_IDLE_PARK_SEC)
         gpu_idle = (
             raw_idle
@@ -179,6 +211,7 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
             "voice_register": vr if vr in VALID_VOICE_REGISTERS else DEFAULT_VOICE_REGISTER,
             "stt_engine": stt if stt in VALID_STT_ENGINES else DEFAULT_STT_ENGINE,
             "llm_mode": llm if llm in VALID_LLM_MODES else DEFAULT_LLM_MODE,
+            "llm_ctx_size": llm_ctx,
             "gpu_idle_park_sec": gpu_idle,
             "live_streaming_dictation": live_dict,
             "orb_style": orb_st if orb_st in VALID_ORB_STYLES else DEFAULT_ORB_STYLE,
@@ -200,6 +233,7 @@ def save_voice_prefs(
     voice_register: str | None = None,
     stt_engine: str | None = None,
     llm_mode: str | None = None,
+    llm_ctx_size: int | None = None,
     gpu_idle_park_sec: int | None = None,
     live_streaming_dictation: bool | None = None,
     orb_style: str | None = None,
@@ -225,6 +259,7 @@ def save_voice_prefs(
             voice_register,
             stt_engine,
             llm_mode,
+            llm_ctx_size,
             gpu_idle_park_sec,
             live_streaming_dictation,
             orb_style,
@@ -253,6 +288,19 @@ def save_voice_prefs(
         llm = str(llm_mode or DEFAULT_LLM_MODE).strip().lower()
         if llm not in VALID_LLM_MODES:
             llm = DEFAULT_LLM_MODE
+    if llm_ctx_size is None:
+        raw_ex_ctx = existing.get("llm_ctx_size") if existing is not None else DEFAULT_LLM_CTX_SIZE
+        llm_ctx = (
+            raw_ex_ctx
+            if (type(raw_ex_ctx) is int and raw_ex_ctx in VALID_LLM_CTX_SIZES)
+            else DEFAULT_LLM_CTX_SIZE
+        )
+    else:
+        llm_ctx = (
+            llm_ctx_size
+            if (type(llm_ctx_size) is int and llm_ctx_size in VALID_LLM_CTX_SIZES)
+            else DEFAULT_LLM_CTX_SIZE
+        )
     if gpu_idle_park_sec is None:
         raw_ex_idle = existing.get("gpu_idle_park_sec") if existing is not None else DEFAULT_GPU_IDLE_PARK_SEC
         gpu_idle = (
@@ -306,6 +354,7 @@ def save_voice_prefs(
         "voice_register": vr,
         "stt_engine": stt,
         "llm_mode": llm,
+        "llm_ctx_size": llm_ctx,
         "gpu_idle_park_sec": gpu_idle,
         "live_streaming_dictation": live_dict,
         "orb_style": orb_st,
@@ -1422,7 +1471,11 @@ class LocalNeuralTtsEngine:
             return False
         if self.lookup_instant(clean, acoustics=acoustics, speed=speed, disk_dir=disk_dir) is not None:
             return False
-        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        is_gaming = (
+            bool(detect_gaming_foreground() or detect_running_game_process_v2())
+            if gaming_active is None
+            else bool(gaming_active)
+        )
         if is_gaming or not self.daemon.is_gpu_active():
             return False
         try:
@@ -1457,7 +1510,11 @@ class LocalNeuralTtsEngine:
         if not self.daemon.available():
             return False
         want_parked = bool(start_parked)
-        is_gaming = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        is_gaming = (
+            bool(detect_gaming_foreground() or detect_running_game_process_v2())
+            if gaming_active is None
+            else bool(gaming_active)
+        )
         if want_parked:
             if self.daemon.is_running():
                 return False
@@ -1500,9 +1557,17 @@ class LocalNeuralTtsEngine:
                         self.daemon.ensure_started()
                 elif self.daemon.is_parked:
                     self.daemon.wake()
-                if phrases_to_cache and self.daemon.is_gpu_active() and not detect_gaming_foreground():
+                if (
+                    phrases_to_cache
+                    and self.daemon.is_gpu_active()
+                    and not (detect_gaming_foreground() or detect_running_game_process_v2())
+                ):
                     for phrase in phrases_to_cache:
-                        if detect_gaming_foreground() or not self.daemon.is_gpu_active():
+                        if (
+                            detect_gaming_foreground()
+                            or detect_running_game_process_v2()
+                            or not self.daemon.is_gpu_active()
+                        ):
                             break
                         self.precache_phrase(
                             phrase,
@@ -1583,7 +1648,11 @@ class LocalNeuralTtsEngine:
         ac = str(acoustics or DEFAULT_ACOUSTICS).strip().lower()
         if ac not in VALID_ACOUSTICS:
             ac = DEFAULT_ACOUSTICS
-        park_after = detect_gaming_foreground() if gaming_active is None else bool(gaming_active)
+        park_after = (
+            bool(detect_gaming_foreground() or detect_running_game_process_v2())
+            if gaming_active is None
+            else bool(gaming_active)
+        )
         cacheable = self._is_cacheable(raw_text, normalized, skill)
         ckey = local_pcm_cache_key(normalized, acoustics=ac, speed=speed) if cacheable else ""
 
