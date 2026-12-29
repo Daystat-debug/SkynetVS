@@ -4,8 +4,8 @@
   "build": "build98-lab-0942-a2",
   "previous_build": "build98-lab-0942-a1",
   "base_commit": "e466a6e530cf3662f1d7b465e099ef3363f10ef1",
-  "accepted_checkpoint": null,
-  "stage": "STAGE_B_LIVE_WIN11_PASS",
+  "accepted_checkpoint": "7ec97dff6f02993251ea436f701716ff80949058",
+  "stage": "PUBLISHED_LAB",
   "title": "Консервация экспериментальных голосовых функций 0.9.41, сжатый экспертный мозг 2026 Qwen3.6-35B-A3B (Sparse MoE, Apache-2.0) с до-CUDA NVML планировщиком и двухфазным Глубоким разбором, контекстное окно 4K / 16K / 32K, официальные курсы валют ЦБ РФ / НБ РБ и защита непрерывного Дежурства при свёрнутых 3D-играх",
   "stand": "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229",
   "artifacts": {
@@ -21,7 +21,7 @@
     "zip_receipt_tree": "4cd0f60622fbe23ea92353da34af486952193171",
     "exe_bytes": 6926415,
     "exe_sha256": "365832cc74062c64f99558b541f0fb2b39f8d2b5724874f58183acc4cfe63236",
-    "setup_exe_built": false,
+    "setup_exe_built": true,
     "contents_json": "contents-d25e73df9faa.json",
     "probe_json": "desk-probe-81356d3483.json",
     "cycle_json": "desk-cycle-a59d5499d38199ffbc6f2ff0.json",
@@ -326,5 +326,63 @@
       "tts_park_event": "parked"
     },
     "zip_unchanged_sha256": "c2ca29f0af2f307460bb143bc3b91a461a78283a8a80eca3539ab830fd38321e"
+  },
+  "lab_publication": {
+    "status": "PUBLISHED",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "accepted_checkpoint": "7ec97dff6f02993251ea436f701716ff80949058",
+    "accepted_commit_tree": "f0a5d5c2f2fc5e2c24622412c2d98e6ea5071f16",
+    "active_catalog": "catalog-0.9.42-c2ca29f0af2f",
+    "active_compose": "deploy\\updates-0.9.42-c2ca29f0af2f\\updates.yaml",
+    "recovery_catalog": "catalog-0.9.41-42fb68a2cba0",
+    "recovery_compose": "deploy\\updates-0.9.41-42fb68a2cba0\\updates.yaml",
+    "recovery_zip_sha256": "42fb68a2cba009ac29a9a75bcf56317098ed30bae286fa4b94e1b377414cf6bf",
+    "release_tree": "4cd0f60622fbe23ea92353da34af486952193171",
+    "manifest_sha256": "73455e201a4269a5d4593e2fc5def0f25d2af96c8367178eb6d08332047d9f95",
+    "pinned_signature_verified": true,
+    "zip_bytes": 252487202,
+    "zip_sha256": "c2ca29f0af2f307460bb143bc3b91a461a78283a8a80eca3539ab830fd38321e",
+    "delta_0941_to_0942": {
+      "bytes": 7260641,
+      "sha256": "b4dbe078b24f67ddecd497d89abe50ec9571540e1814a56530a45d2a93c6684b",
+      "records": 1339,
+      "reused_compressed_bytes": 245238620,
+      "reconstructed_verified": true
+    },
+    "setup_exe": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0942-Lab-20261229\\build98-lab-0942-a2\\SkynetVS-Setup-0.9.42.exe",
+      "installers_copy": "C:\\Project\\SkynetVS-Installers\\SkynetVS-Setup-0.9.42.exe",
+      "bytes": 242252428,
+      "sha256": "7f4379cf4188f27b4b7918162a9b463c7ca85d4656de9504ad72ca97a69813a4",
+      "stub_bytes": 449024,
+      "stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+      "verify_payload_rc": 0,
+      "project_root_clean_no_setup_exe": true,
+      "preserved_previous_installers": [
+        "SkynetVS-Setup-0.9.36.exe",
+        "SkynetVS-Setup-0.9.37.exe",
+        "SkynetVS-Setup-0.9.38.exe",
+        "SkynetVS-Setup-0.9.39.exe",
+        "SkynetVS-Setup-0.9.40.exe",
+        "SkynetVS-Setup-0.9.41.exe",
+        "SkynetVS-Setup-0.9.42.exe"
+      ]
+    },
+    "container_id": "c9251f9ccf0cd6d1e39843c9f14ff42452f8923b1c3fd69ed9d297dbbc0f2f86",
+    "health": "healthy",
+    "diagnostics_unchanged": true,
+    "inspect_archive_extract_verified": true,
+    "inspect_archive_postcheck_verified": true,
+    "small_vosk_http": 200,
+    "preview_http": 404,
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0942-c2ca29f0af2f\\published.json",
+    "cleanup_lab": {
+      "removed": 505,
+      "total": 505,
+      "errors": 0,
+      "freed_gib": 2.51,
+      "free_after_gib": 199.51,
+      "free_after_bytes": 214226976768
+    }
   }
 }
