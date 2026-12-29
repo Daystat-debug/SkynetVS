@@ -4,7 +4,8 @@
   "build": "build97-lab-0941-a1",
   "previous_build": "build97-lab-0941",
   "base_commit": "e4c7e4545b60e2b382687501f29ed4b0f823a0b7",
-  "stage": "STAGE_B_LIVE_WIN11_PASS",
+  "accepted_checkpoint": "df3396b552ac7c57ae8d79ac767443ef11fe0c1a",
+  "stage": "PUBLISHED_LAB",
   "title": "Финальный функциональный выпуск перед 1.0.0-RC: Доверенные голоса (Speaker ID, CPU 0.0 MiB VRAM), 3 контекстных регистра голоса и полировка UX «Что я помню»",
   "stand": "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229",
   "artifacts": {
@@ -19,7 +20,7 @@
     "zip_receipt_tree": "f46c37d047f9a544f78e52646609b387f0ec1f73",
     "exe_bytes": 6902789,
     "exe_sha256": "abf6bacd0a67d9b50453a5e6a421612673f6242843fd05dd7c2efd1ae93809fd",
-    "setup_exe_built": false,
+    "setup_exe_built": true,
     "contents_json": "contents-c658d0841d56.json",
     "probe_json": "desk-probe-a7af348084.json",
     "cycle_json": "desk-cycle-599f25e91ca4505e2a6b36a4.json",
@@ -273,6 +274,52 @@
       "system_volume_unchanged": true,
       "leaked_processes": 0,
       "zip_unchanged_sha256": "42fb68a2cba009ac29a9a75bcf56317098ed30bae286fa4b94e1b377414cf6bf"
+    }
+  },
+  "lab_publication": {
+    "status": "PUBLISHED",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "accepted_checkpoint": "df3396b552ac7c57ae8d79ac767443ef11fe0c1a",
+    "active_catalog": "catalog-0.9.41-42fb68a2cba0",
+    "active_compose": "deploy\\updates-0.9.41-42fb68a2cba0\\updates.yaml",
+    "recovery_catalog": "catalog-0.9.40-fe1b04352c44",
+    "recovery_compose": "deploy\\updates-0.9.40-fe1b04352c44\\updates.yaml",
+    "recovery_zip_sha256": "fe1b04352c4400a1ca6004244aebea1be2f88b73a4ab1dc48e890f9ace9acb3a",
+    "release_tree": "f46c37d047f9a544f78e52646609b387f0ec1f73",
+    "manifest_sha256": "820366f5e293cd9e7bb158dbe6eed1939d17c864571e4390f58564532bbfc91b",
+    "pinned_signature_verified": true,
+    "zip_bytes": 252463016,
+    "zip_sha256": "42fb68a2cba009ac29a9a75bcf56317098ed30bae286fa4b94e1b377414cf6bf",
+    "delta_0940_to_0941": {
+      "bytes": 7236455,
+      "sha256": "ae052dbe86ae7721593c4e9920188fe6625f578f53b3f7a00fe97fa9207a69b9",
+      "records": 1339,
+      "reused_compressed_bytes": 245238620,
+      "reconstructed_verified": true
+    },
+    "setup_exe": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0941-Lab-20261229\\build97-lab-0941-a1\\SkynetVS-Setup-0.9.41.exe",
+      "project_copy": "C:\\Project\\SkynetVS-Setup-0.9.41.exe",
+      "bytes": 242250792,
+      "sha256": "8c3e4ff12e730bbebbcd7815fcee3cf673ff41859e0061761b22f6b473df02f3",
+      "stub_bytes": 449024,
+      "stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+      "verify_payload_rc": 0
+    },
+    "container_id": "25934e8d9ffdcffaaae695c7381e5796ba5a94e5d8f3b636e3f70bc7a97c4905",
+    "health": "healthy",
+    "diagnostics_unchanged": true,
+    "inspect_archive_extract_verified": true,
+    "small_vosk_http": 200,
+    "preview_http": 404,
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0941-42fb68a2cba0\\published.json",
+    "cleanup_lab": {
+      "removed": 338,
+      "total": 338,
+      "errors": 0,
+      "freed_gib": 2.49,
+      "free_after_gib": 199.51,
+      "free_after_bytes": 214223286272
     }
   }
 }
