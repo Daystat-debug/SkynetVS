@@ -4,7 +4,8 @@
   "build": "build99-lab-0943-a1",
   "previous_build": "build99-lab-0943",
   "base_commit": "b7ba940928b849b9e04f03f000f8a2524711a09f",
-  "stage": "STAGE_B_LIVE_WIN11_PASS",
+  "accepted_checkpoint": "04eb6f9e996fb6d496adbbb50222ff7a244ce93e",
+  "stage": "PUBLISHED_LAB",
   "title": "Диета системного ОЗУ -6..7 ГБ, 3-ступенчатый Интеллектуальный Страж Игр по запасу VRAM, полная история голосового диалога 4K/16K/32K, приоритет Нацбанка РБ + контекстный веб-поиск, безопасное 8-сек. Окно живой беседы с Тройным Щитом и единый дом Что я помню в Обучении",
   "stand": "D:\\SkynetVS-Lab\\Desktop0943-Lab-20261230",
   "artifacts": {
@@ -20,7 +21,7 @@
     "zip_receipt_tree": "b3c008d6cc35e115f412747095dad794aaac1da7",
     "exe_bytes": 6952773,
     "exe_sha256": "fecc429f1e2b1268be2bf20c5a05ae6d0cab8d6145e67dba24d94c70f6333387",
-    "setup_exe_built": false,
+    "setup_exe_built": true,
     "contents_json": "contents-59ca83f58d39.json",
     "probe_json": "desk-probe-faaea5b159.json",
     "cycle_json": "desk-cycle-e47685528dd3bceeca291ff1.json",
@@ -29,7 +30,7 @@
       "active": "slot-313507a12468",
       "previous": "slot-cb651611a285"
     },
-    "disk_d_free_bytes": 211611824128
+    "disk_d_free_bytes": 213052596224
   },
   "blocks": {
     "block1_ram_diet": {
@@ -362,6 +363,69 @@
       "tts_vram_before_park_mib": 2412.0,
       "tts_parked_vram_mib": 0.0,
       "tts_park_event": "parked"
+    }
+  },
+  "lab_publication": {
+    "status": "PUBLISHED",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "accepted_checkpoint": "04eb6f9e996fb6d496adbbb50222ff7a244ce93e",
+    "accepted_commit_tree": "9849b1f2537948d16f0ed3274ab5b58b15e0407b",
+    "active_catalog": "catalog-0.9.43-cd8d4ef3efd6",
+    "active_compose": "deploy\\updates-0.9.43-cd8d4ef3efd6\\updates.yaml",
+    "recovery_catalog": "catalog-0.9.42-c2ca29f0af2f",
+    "recovery_compose": "deploy\\updates-0.9.42-c2ca29f0af2f\\updates.yaml",
+    "recovery_zip_sha256": "c2ca29f0af2f307460bb143bc3b91a461a78283a8a80eca3539ab830fd38321e",
+    "release_tree": "b3c008d6cc35e115f412747095dad794aaac1da7",
+    "manifest_sha256": "ead761a6157c76325653c4e74ab64db5f0216dbca269ef4ea1c617584d1bcc7c",
+    "pinned_signature_verified": true,
+    "zip_bytes": 252514029,
+    "zip_sha256": "cd8d4ef3efd691ef97a52af289c73fc5bc761e465c094fe216b1f945483cec9e",
+    "delta_0942_to_0943": {
+      "bytes": 7255972,
+      "sha256": "16ca39a687eb8960cab8839b6cc6866ad4b9e6720c32c0337787f8f69836da1a",
+      "records": 759,
+      "reused_compressed_bytes": 245238052,
+      "reconstructed_verified": true
+    },
+    "setup_exe": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0943-Lab-20261230\\build99-lab-0943-a1\\SkynetVS-Setup-0.9.43.exe",
+      "installers_copy": "C:\\Project\\SkynetVS-Installers\\SkynetVS-Setup-0.9.43.exe",
+      "bytes": 242291866,
+      "sha256": "370037b87de3cefe39b865354b0e5bc95c980e365794d76ba2e7d4b487cfe001",
+      "stub_bytes": 449024,
+      "stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+      "verify_payload_rc": 0,
+      "project_root_clean_no_setup_exe": true,
+      "preserved_previous_installers": [
+        "SkynetVS-Setup-0.9.36.exe",
+        "SkynetVS-Setup-0.9.37.exe",
+        "SkynetVS-Setup-0.9.38.exe",
+        "SkynetVS-Setup-0.9.39.exe",
+        "SkynetVS-Setup-0.9.40.exe",
+        "SkynetVS-Setup-0.9.41.exe",
+        "SkynetVS-Setup-0.9.42.exe",
+        "SkynetVS-Setup-0.9.43.exe"
+      ]
+    },
+    "container_id": "bf2177611f9973a01f3c4c22340483c36ebad168033b209b44980f37fdfe6f15",
+    "health": "healthy",
+    "diagnostics_unchanged": true,
+    "inspect_archive_extract_verified": true,
+    "inspect_archive_postcheck_verified": true,
+    "small_vosk_http": 200,
+    "preview_http": 404,
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0943-cd8d4ef3efd6\\published.json",
+    "cleanup_lab": {
+      "removed": 395,
+      "total": 395,
+      "errors": 0,
+      "freed_gib": 1.85,
+      "free_after_gib": 198.42,
+      "free_after_bytes": 213052596224,
+      "appdata_history_cleaned": [
+        "catalog-0.9.41-42fb68a2cba0",
+        "updates-0.9.41-42fb68a2cba0"
+      ]
     }
   }
 }
