@@ -30,7 +30,11 @@ import time
 import weakref
 
 from .. import profile as skynet_profile
-from .reply_variants_v2 import detect_gaming_foreground, detect_running_game_process_v2
+from .reply_variants_v2 import (
+    classify_gaming_load_level_v2,
+    detect_gaming_foreground,
+    detect_running_game_process_v2,
+)
 from .tts_local_v2 import DEFAULT_STT_ENGINE, VALID_STT_ENGINES
 
 STT_ENGINE_SCHEMA = "sv-stt-engine-v1"
@@ -2359,11 +2363,12 @@ class LocalNeuralSttEngine:
                 return False
             if self._prewarming or self._whisper.is_ready():
                 return False
-        is_gaming = (
+        raw_game = (
             bool(detect_gaming_foreground() or detect_running_game_process_v2())
             if gaming_active is None
             else bool(gaming_active)
         )
+        is_gaming = classify_gaming_load_level_v2(game_active=raw_game) != "none"
         if is_gaming or not self._whisper.available():
             return False
         with self._lock:
@@ -2556,13 +2561,14 @@ class LocalNeuralSttEngine:
                     self._cuda_unavailable = True
             return res
 
-        # Default: auto_hybrid -> Parakeet CPU during fullscreen games (0.0 MiB VRAM),
-        # Whisper GPU FP16 outside games (with automatic Parakeet fallback on GPU-less PCs).
-        is_gaming = (
+        # Default: auto_hybrid -> Parakeet CPU during any 3D game (light_3d or heavy_3d, 0.0 MiB VRAM),
+        # Whisper GPU FP16 outside games (incl. 2D launchers like LeagueClientUx.exe, with Parakeet fallback on GPU-less PCs).
+        raw_game = (
             bool(detect_gaming_foreground() or detect_running_game_process_v2())
             if gaming_active is None
             else bool(gaming_active)
         )
+        is_gaming = classify_gaming_load_level_v2(game_active=raw_game) != "none"
         if is_gaming:
             if self._whisper.is_running():
                 self._whisper.park()

@@ -25,7 +25,7 @@ import math
 import os
 import re
 import ssl
-from typing import Callable
+from typing import Callable, Sequence
 from urllib import parse as urllib_parse, request as urllib_request
 import xml.etree.ElementTree as ET
 
@@ -34,7 +34,7 @@ WEB_MAX_RESPONSE_BYTES = 256 * 1024
 WEB_MAX_SUMMARY_CHARS = 2000
 WEB_MAX_SNIPPETS = 6
 
-_USER_AGENT = "SkynetVS-ReadOnly-Grounding/0.9.42 (+local-assistant)"
+_USER_AGENT = "SkynetVS-ReadOnly-Grounding/0.9.43 (+local-assistant)"
 
 CBR_DAILY_JSON_URL = "https://www.cbr-xml-daily.ru/daily_json.js"
 NBRB_DAILY_JSON_URL = "https://api.nbrb.by/exrates/rates?periodicity=0"
@@ -88,12 +88,16 @@ _FRESHNESS_PATTERNS: tuple[re.Pattern[str], ...] = (
 
 _CURRENCY_RATE_WORD_RE = re.compile(
     r"(?i)\b(?:курс\w*|котировк\w*|обмен\w*|конверт\w*|перевед\w*|перевод\w*"
-    r"|цб\s*рф|центробанк\w*|нацбанк\w*|нб\s*рб|exchange\s+rate)\b"
+    r"|цб\s*рф|центробанк\w*|нацбанк\w*|нб\s*рб|нбрб|exchange\s+rate)\b"
 )
 _CURRENCY_CONVERT_HINT_RE = re.compile(
-    r"(?i)(?:\bсколько\b|\bцен(?:а|ы|у)\b|\bстои\w*\b|\bстоимост\w*\b|\bза\s+\d|\bв\s+\d|\d+\s*(?:тыс\w*\s+)?[а-яёa-z]{3,})"
+    r"(?i)(?:\bсколько\b|\bцен(?:а|ы|у)\b|\bстои\w*\b|\bстоимост\w*\b|\bдадут\b|\bвыйдет\b|\bполучится\b"
+    r"|\bза\s+\d|\bв\s+\d|\d+\s*(?:тыс\w*\s+)?[а-яёa-z]{3,})"
 )
 _CRYPTO_ONLY_RE = re.compile(r"(?i)\b(?:биткоин\w*|биткойн\w*|btc|эфириум\w*|ethereum|eth)\b")
+_BELARUS_CURRENCY_PRIORITY_RE = re.compile(
+    r"(?i)(?:беларус\w*|белорусси\w*|белорусск\w*|бел\.?\s*руб\w*|\bbyn\b|нацбанк\w*|\bнб\s*рб\b|\bнбрб\b)"
+)
 
 # Ordered currency matchers: multi-word specific adjectives (`белорусск* рубл*`) MUST precede generic `рубл*`!
 _CURRENCY_DETECT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -102,6 +106,7 @@ _CURRENCY_DETECT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("USD", re.compile(r"(?i)\b(?:доллар\w*|бакс\w*|usd)\b")),
     ("EUR", re.compile(r"(?i)\b(?:евро|eur)\b")),
     ("CNY", re.compile(r"(?i)\b(?:юан\w*|cny|rmb)\b")),
+    ("PLN", re.compile(r"(?i)\b(?:польск\w*\s+злот\w*|злот\w*|pln)\b")),
     ("KZT", re.compile(r"(?i)\b(?:тенге|kzt)\b")),
     ("GBP", re.compile(r"(?i)\b(?:фунт\w*(?:\s+стерлинг\w*)?|gbp)\b")),
     ("AED", re.compile(r"(?i)\b(?:дирхам\w*|aed)\b")),
@@ -113,10 +118,164 @@ _GENERIC_RUBLE_RE = re.compile(r"(?i)\bрубл(?:ь|я|ю|ем|е|и|ей|ям|
 _TRY_CODE_RE = re.compile(r"(?i)\btry\b")
 _GENERIC_CURRENCY_WORD_RE = re.compile(r"(?i)\bвалют\w*\b")
 
+# Country metonymy active strictly in currency/exchange context (never fires on «президент США» or «погода в Беларуси»)
+_COUNTRY_METONYMY_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("BYN", re.compile(r"(?i)\b(?:беларус\w*|белорусси\w*)\b")),
+    ("RUB", re.compile(r"(?i)\bросси\w*\b")),
+    ("USD", re.compile(r"(?i)\b(?:америк\w*|сша)\b")),
+    ("CNY", re.compile(r"(?i)\bкита\w*\b")),
+    ("PLN", re.compile(r"(?i)\bпольш\w*\b")),
+)
+
+_RU_NUM_UNITS: dict[str, int] = {
+    "один": 1, "одна": 1, "одно": 1, "одну": 1, "одного": 1, "одной": 1,
+    "два": 2, "две": 2, "двух": 2,
+    "три": 3, "трех": 3,
+    "четыре": 4, "четырех": 4,
+    "пять": 5, "пяти": 5,
+    "шесть": 6, "шести": 6,
+    "семь": 7, "семи": 7,
+    "восемь": 8, "восьми": 8,
+    "девять": 9, "девяти": 9,
+}
+_RU_NUM_TEENS: dict[str, int] = {
+    "десять": 10, "десяти": 10,
+    "одиннадцать": 11, "одиннадцати": 11,
+    "двенадцать": 12, "двенадцати": 12,
+    "тринадцать": 13, "тринадцати": 13,
+    "четырнадцать": 14, "четырнадцати": 14,
+    "пятнадцать": 15, "пятнадцати": 15,
+    "шестнадцать": 16, "шестнадцати": 16,
+    "семнадцать": 17, "семнадцати": 17,
+    "восемнадцать": 18, "восемнадцати": 18,
+    "девятнадцать": 19, "девятнадцати": 19,
+}
+_RU_NUM_TENS: dict[str, int] = {
+    "двадцать": 20, "двадцати": 20,
+    "тридцать": 30, "тридцати": 30,
+    "сорок": 40, "сорока": 40,
+    "пятьдесят": 50, "пятидесяти": 50,
+    "шестьдесят": 60, "шестидесяти": 60,
+    "семьдесят": 70, "семидесяти": 70,
+    "восемьдесят": 80, "восьмидесяти": 80,
+    "девяносто": 90, "девяноста": 90,
+}
+_RU_NUM_HUNDREDS: dict[str, int] = {
+    "сто": 100, "ста": 100,
+    "двести": 200, "двухсот": 200,
+    "триста": 300, "трехсот": 300,
+    "четыреста": 400, "четырехсот": 400,
+    "пятьсот": 500, "пятисот": 500,
+    "шестьсот": 600, "шестисот": 600,
+    "семьсот": 700, "семисот": 700,
+    "восемьсот": 800, "восьмисот": 800,
+    "девятьсот": 900, "девятисот": 900,
+}
+_RU_NUM_SCALES: dict[str, int] = {
+    "тысяча": 1000, "тысячи": 1000, "тысячу": 1000, "тысяч": 1000, "тыс": 1000,
+    "миллион": 1000000, "миллиона": 1000000, "миллионов": 1000000, "млн": 1000000,
+}
+_RU_ALL_NUM_WORDS: frozenset[str] = frozenset(
+    (*_RU_NUM_UNITS, *_RU_NUM_TEENS, *_RU_NUM_TENS, *_RU_NUM_HUNDREDS, *_RU_NUM_SCALES)
+)
+_RU_CURRENCY_NEXT_RE = re.compile(
+    r"(?i)^(?:рубл\w*|российск\w*|рос\.?|росси\w*|белорусск\w*|бел\.?|беларус\w*|белорусси\w*"
+    r"|доллар\w*|бакс\w*|евро|юан\w*|злот\w*|польск\w*|тенге|фунт\w*|дирхам\w*|иен\w*|йен\w*|турецк\w*|лир\w*"
+    r"|rub|byn|usd|eur|cny|pln|kzt|gbp|aed|jpy|try)$"
+)
+_WORD_SPLIT_RE = re.compile(r"([А-Яа-яЁёA-Za-z0-9]+|[^А-Яа-яЁёA-Za-z0-9]+)")
+
+
+def _parse_ru_number_tokens_v2(words: list[str]) -> int | None:
+    """Deterministically parse a sequence of Russian cardinal number words (e.g. 'сто пятьдесят' -> 150)."""
+    total = 0
+    current = 0
+    consumed = False
+    for raw in words:
+        w = raw.lower().replace("ё", "е")
+        if w.isdigit():
+            val = int(w)
+            current += val
+            consumed = True
+        elif w in _RU_NUM_HUNDREDS:
+            current += _RU_NUM_HUNDREDS[w]
+            consumed = True
+        elif w in _RU_NUM_TENS:
+            current += _RU_NUM_TENS[w]
+            consumed = True
+        elif w in _RU_NUM_TEENS:
+            current += _RU_NUM_TEENS[w]
+            consumed = True
+        elif w in _RU_NUM_UNITS:
+            current += _RU_NUM_UNITS[w]
+            consumed = True
+        elif w in _RU_NUM_SCALES:
+            scale = _RU_NUM_SCALES[w]
+            base = current if current > 0 else 1
+            total += base * scale
+            current = 0
+            consumed = True
+        else:
+            return None
+    val_total = total + current
+    return val_total if (consumed and val_total > 0) else None
+
+
+def _replace_ru_number_words_for_currency_v2(text: str) -> str:
+    """Replace Russian spelled-out currency amounts ('сто пятьдесят рублей' -> '150 рублей') deterministically."""
+    s = str(text or "")
+    if not s:
+        return ""
+    tokens = _WORD_SPLIT_RE.findall(s)
+    word_positions = [i for i, tok in enumerate(tokens) if tok and tok[0].isalnum()]
+    if not word_positions:
+        return s
+
+    out: list[str] = []
+    pos_idx = 0
+    tok_cursor = 0
+    n_wp = len(word_positions)
+    while pos_idx < n_wp:
+        ti = word_positions[pos_idx]
+        w_low = tokens[ti].lower().replace("ё", "е")
+        if w_low not in _RU_ALL_NUM_WORDS:
+            pos_idx += 1
+            continue
+        # Gather consecutive number words separated only by spaces
+        end_p = pos_idx + 1
+        seq_words = [tokens[ti]]
+        while end_p < n_wp:
+            prev_ti = word_positions[end_p - 1]
+            next_ti = word_positions[end_p]
+            between = "".join(tokens[prev_ti + 1 : next_ti])
+            nw_low = tokens[next_ti].lower().replace("ё", "е")
+            if between.strip() == "" and nw_low in _RU_ALL_NUM_WORDS:
+                seq_words.append(tokens[next_ti])
+                end_p += 1
+            else:
+                break
+        next_word = tokens[word_positions[end_p]] if end_p < n_wp else ""
+        prev_word = tokens[word_positions[pos_idx - 1]].lower().replace("ё", "е") if pos_idx > 0 else ""
+        has_currency_anchor = bool(
+            (next_word and _RU_CURRENCY_NEXT_RE.match(next_word.lower().replace("ё", "е")))
+            or prev_word in ("за", "на", "из", "по")
+        )
+        parsed = _parse_ru_number_tokens_v2(seq_words) if has_currency_anchor else None
+        if parsed is not None:
+            out.extend(tokens[tok_cursor:ti])
+            out.append(str(parsed))
+            tok_cursor = word_positions[end_p - 1] + 1
+            pos_idx = end_p
+        else:
+            pos_idx += 1
+
+    out.extend(tokens[tok_cursor:])
+    return "".join(out)
+
 
 def _detect_currency_codes_in_query(clean_text: str) -> list[str]:
-    """Return ordered unique currency codes (`RUB`, `BYN`, `USD`, `EUR`, ..., `BTC`) mentioned in `clean_text`."""
-    s = str(clean_text or "").replace("ё", "е")
+    """Return ordered unique currency codes (`RUB`, `BYN`, `USD`, `EUR`, `PLN`, ..., `BTC`) mentioned in `clean_text`."""
+    s = _replace_ru_number_words_for_currency_v2(str(clean_text or "").replace("ё", "е"))
     found_spans: list[tuple[int, str]] = []
     occupied: list[tuple[int, int]] = []
 
@@ -135,6 +294,23 @@ def _detect_currency_codes_in_query(clean_text: str) -> list[str]:
             occupied.append((m.start(), m.end()))
             found_spans.append((m.start(), "RUB"))
 
+    # Country metonymy («курс России в Беларуси», «курс Америки», «курс Китая», «курс Польши», «за 100 России»)
+    has_fx_context = bool(
+        _CURRENCY_RATE_WORD_RE.search(s)
+        or _GENERIC_CURRENCY_WORD_RE.search(s)
+        or found_spans
+        or (
+            re.search(r"(?i)\b(?:сколько\b.*\b(?:дадут|выйдет|получится|будет)\b|\bза\s+\d+\b)", s)
+            and re.search(r"(?i)\b(?:беларус\w*|белорусси\w*|росси\w*|америк\w*|сша|кита\w*|польш\w*)\b", s)
+        )
+    )
+    if has_fx_context:
+        for code, pat in _COUNTRY_METONYMY_PATTERNS:
+            for m in pat.finditer(s):
+                if not _overlaps(m.start(), m.end()):
+                    occupied.append((m.start(), m.end()))
+                    found_spans.append((m.start(), code))
+
     # Treat 3-letter `TRY` as Turkish Lira ONLY when accompanied by rate/currency context or another currency
     if _TRY_CODE_RE.search(s) and (_CURRENCY_RATE_WORD_RE.search(s) or found_spans or re.search(r"(?i)\b\d+(?:[.,]\d+)?\s*try\b", s)):
         for m in _TRY_CODE_RE.finditer(s):
@@ -151,13 +327,13 @@ def _detect_currency_codes_in_query(clean_text: str) -> list[str]:
 
 
 def is_currency_rate_query_v2(text: str) -> bool:
-    """Detect Russian/English currency & exchange-rate questions across all cases, adjectives, and amounts."""
+    """Detect Russian/English currency & exchange-rate questions across all cases, adjectives, metonymy, and amounts."""
     clean = " ".join(str(text or "").strip().split())
     if len(clean) < 4:
         return False
     if _LOCAL_NON_WEB_RE.search(clean):
         return False
-    norm = clean.replace("ё", "е")
+    norm = _replace_ru_number_words_for_currency_v2(clean.replace("ё", "е"))
     codes = _detect_currency_codes_in_query(norm)
     has_rate_word = bool(_CURRENCY_RATE_WORD_RE.search(norm))
     has_generic_currency = bool(_GENERIC_CURRENCY_WORD_RE.search(norm))
@@ -185,6 +361,92 @@ def needs_fresh_web_grounding_v2(text: str) -> bool:
     if is_currency_rate_query_v2(clean):
         return True
     return any(p.search(clean) for p in _FRESHNESS_PATTERNS)
+
+
+_EXPLICIT_WEB_CHECK_RE = re.compile(
+    r"(?i)(?:"
+    r"(?:^|[\s,?!])(?:а\s+)?(?:может(?:\s+ты)?\s+)?провер(?:ишь|ь)(?:\s+(?:сама|пожалуйста|в\s+интернете|в\s+сети|онлайн|курс\w*|данн\w*))?(?:[\s,?!.]|$)"
+    r"|\bпоищи(?:\s+(?:сама|пожалуйста|в\s+интернете|в\s+сети|онлайн))?"
+    r"|\bпосмотри\s+(?:свеж\w*\s+данн\w*|в\s+интернете|в\s+сети|актуальн\w*|курс\w*)"
+    r"|\bуточни(?:\s+(?:сама|пожалуйста))?\s+(?:в\s+интернете|в\s+сети|по\s+сети|онлайн)"
+    r"|\b(?:найди|глянь|погляди)\s+(?:в\s+интернете|в\s+сети|онлайн)"
+    r"|\b(?:погугли|загугли|прогугли)\b"
+    r")"
+)
+_EXPLICIT_WEB_ONLY_STRIP_RE = re.compile(
+    r"(?i)\b(?:а|может|ты|проверишь|проверь|сама|пожалуйста|поищи|посмотри|уточни|найди|глянь|погляди|"
+    r"погугли|загугли|прогугли|в|по|интернете|интернет|сети|сеть|онлайн|свежие|свежих|актуальные|данные|информацию|это|там)\b"
+)
+_SHORT_CONTEXT_FOLLOWUP_RE = re.compile(
+    r"(?i)^(?:(?:а|и|ну\s+а|но\s+а)\s+|за\s+\d|за\s+(?:один|одну|пять|десять|двадцать|пятьдесят|сто|двести|триста|четыреста|пятьсот|тысяч\w*)|"
+    r"в\s+(?:беларус\w*|белорусси\w*|росси\w*|доллар\w*|евро|юан\w*|злот\w*|рубл\w*)|"
+    r"к\s+(?:доллар\w*|евро|рубл\w*|юан\w*|злот\w*)|по\s+(?:курсу|нацбанк\w*|цб))"
+)
+
+
+def _find_last_relevant_user_topic(history: Sequence[dict], *, require_web_or_fx: bool = False) -> str:
+    tail = list(history or ())[-6:]
+    for turn in reversed(tail):
+        if not isinstance(turn, dict):
+            continue
+        if str(turn.get("role") or "").strip().lower() != "user":
+            continue
+        content = " ".join(str(turn.get("content") or "").strip().split())
+        if len(content) < 4:
+            continue
+        if _LOCAL_NON_WEB_RE.search(content):
+            continue
+        # Skip prior pure meta-requests like "проверь сама"
+        rem_meta = re.sub(r"[^а-яёa-z0-9]+", " ", _EXPLICIT_WEB_ONLY_STRIP_RE.sub(" ", content)).strip()
+        if not rem_meta:
+            continue
+        if require_web_or_fx and not (needs_fresh_web_grounding_v2(content) or is_currency_rate_query_v2(content)):
+            continue
+        return content
+    return ""
+
+
+def resolve_contextual_web_query_v2(
+    prompt: str,
+    history: Sequence[dict] = (),
+) -> tuple[bool, str]:
+    """Decide whether to trigger web grounding on a dialogue turn, merging follow-ups with `history[-6:]`."""
+    clean = " ".join(str(prompt or "").strip().split())
+    if len(clean) < 3 or _LOCAL_NON_WEB_RE.search(clean):
+        return (False, clean)
+
+    words = clean.split()
+    has_explicit_check = bool(_EXPLICIT_WEB_CHECK_RE.search(clean))
+    if has_explicit_check:
+        rem_topic = re.sub(r"[^а-яёa-z0-9]+", " ", _EXPLICIT_WEB_ONLY_STRIP_RE.sub(" ", clean)).strip()
+        if len(rem_topic) >= 4 and (len(rem_topic.split()) >= 2 or is_currency_rate_query_v2(clean)):
+            # Self-contained web request (e.g. «поищи в интернете курс юаня»); still enrich if it's a short currency tweak
+            if len(words) <= 6 and not is_currency_rate_query_v2(clean):
+                prev_any = _find_last_relevant_user_topic(history, require_web_or_fx=False)
+                if prev_any:
+                    return (True, f"{prev_any} {clean}"[:240])
+            return (True, clean)
+        prev_topic = _find_last_relevant_user_topic(history, require_web_or_fx=False)
+        if prev_topic:
+            merged = f"{prev_topic} {rem_topic}".strip() if rem_topic else prev_topic
+            return (True, merged[:240])
+        return (False, clean)
+
+    # Short contextual follow-up to a previous currency/web turn (e.g. «а за сто рублей?», «а в Беларуси?», «а к доллару?»)
+    if len(words) <= 10 and (
+        _SHORT_CONTEXT_FOLLOWUP_RE.search(clean)
+        or bool(_detect_currency_codes_in_query(clean))
+        or bool(_BELARUS_CURRENCY_PRIORITY_RE.search(clean))
+    ):
+        prev_web = _find_last_relevant_user_topic(history, require_web_or_fx=True)
+        if prev_web:
+            merged = f"{prev_web} {clean}".strip()[:240]
+            if needs_fresh_web_grounding_v2(merged) or is_currency_rate_query_v2(merged):
+                return (True, merged)
+
+    if needs_fresh_web_grounding_v2(clean):
+        return (True, clean)
+    return (False, clean)
 
 
 # ---------------------------------------------------------------------------
@@ -616,6 +878,7 @@ _CURRENCY_NAMES_RU: dict[str, tuple[str, str]] = {
     "USD": ("доллар США", "долларов США"),
     "EUR": ("евро", "евро"),
     "CNY": ("китайский юань", "китайских юаней"),
+    "PLN": ("польский злотый", "польских злотых"),
     "KZT": ("казахстанский тенге", "казахстанских тенге"),
     "GBP": ("фунт стерлингов", "фунтов стерлингов"),
     "TRY": ("турецкая лира", "турецких лир"),
@@ -629,18 +892,21 @@ _AMOUNT_WITH_UNIT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("USD", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?(?:доллар\w*|бакс\w*|usd)\b")),
     ("EUR", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?(?:евро|eur)\b")),
     ("CNY", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?(?:юан\w*|cny|rmb)\b")),
+    ("PLN", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?(?:польск\w*\s+злот\w*|злот\w*|pln)\b")),
     ("KZT", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?(?:тенге|kzt)\b")),
     ("GBP", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?(?:фунт\w*|gbp)\b")),
     ("TRY", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?(?:турецк\w*\s+лир\w*|лир\w*|try)\b")),
     ("AED", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?(?:дирхам\w*|aed)\b")),
     ("JPY", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?(?:иен\w*|йен\w*|jpy)\b")),
     ("RUB", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?рубл(?:ь|я|ю|ем|е|и|ей|ям|ями|ях)\b")),
+    ("RUB", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?росси\w*\b")),
+    ("BYN", re.compile(r"(?i)(?<!\w)(\d[\d\s\u00a0]*(?:[.,]\d+)?)\s*(?:(тыс(?:яч\w*)?)\s+)?(?:беларус\w*|белорусси\w*)\b")),
 )
 
 
 def _extract_currency_amount_v2(query: str) -> tuple[float, str] | None:
-    """Extract an explicit numeric currency amount `(amount, currency_code)` from user's question."""
-    s = str(query or "").replace("ё", "е")
+    """Extract an explicit numeric or Russian-word currency amount `(amount, currency_code)` from user's question."""
+    s = _replace_ru_number_words_for_currency_v2(str(query or "").replace("ё", "е"))
     for code, pat in _AMOUNT_WITH_UNIT_PATTERNS:
         m = pat.search(s)
         if not m:
@@ -780,8 +1046,8 @@ def build_currency_grounding_snippet_v2(
                 dst_code = cand
                 break
         if not dst_code and src_code != "RUB":
-            dst_code = "RUB"
-        elif not dst_code and src_code == "RUB" and "BYN" in rates and re.search(r"(?i)белорус|byn", query):
+            dst_code = "BYN" if (domain == "api.nbrb.by" and "BYN" in rates and src_code != "BYN") else "RUB"
+        elif not dst_code and src_code == "RUB" and "BYN" in rates and _BELARUS_CURRENCY_PRIORITY_RE.search(query):
             dst_code = "BYN"
         if dst_code and dst_code in rates:
             src_rub = float(rates[src_code]["rate_rub"])
@@ -836,7 +1102,19 @@ def build_currency_grounding_snippet_v2(
                 f"100 RUB (российских рублей) = {in_100_rub:.2f} {f_code} ({gen_ru})."
             )
 
-    # 3. Always include compact major rates summary (1 USD, 1 EUR, 1 CNY, 1 BYN)
+    # 3. Always include compact major rates summary (NBRB direct BYN quotes when api.nbrb.by is primary)
+    if domain == "api.nbrb.by" and "BYN" in rates:
+        byn_rub = float(rates["BYN"]["rate_rub"])
+        if byn_rub > 0.0:
+            nbrb_bits: list[str] = [f"100 RUB = {100.0 / byn_rub:.2f} BYN"]
+            for ref_code, scale_n in (("USD", 1), ("EUR", 1), ("CNY", 10), ("PLN", 10)):
+                if ref_code in rates:
+                    rv = float(rates[ref_code]["rate_rub"])
+                    if rv > 0.0:
+                        val_byn = (rv / byn_rub) * float(scale_n)
+                        nbrb_bits.append(f"{scale_n} {ref_code} = {val_byn:.4f} BYN")
+            parts.append("Официальные курсы Нацбанка РБ в BYN: " + "; ".join(nbrb_bits) + ".")
+
     ref_bits: list[str] = []
     for ref_code in ("USD", "EUR", "CNY", "BYN"):
         if ref_code in rates:
@@ -867,30 +1145,15 @@ def _fetch_official_currency_grounding(
     safe_fetch: Callable[[str], str],
     errors: list[str],
 ) -> tuple[list[WebSnippet], str]:
-    """Fetch official daily JSON rates from CBR (`cbr-xml-daily.ru`) with NBRB (`api.nbrb.by`) reserve."""
+    """Fetch official daily JSON rates prioritizing NBRB (`api.nbrb.by`) for Belarus/BYN queries and CBR otherwise."""
     codes = _detect_currency_codes_in_query(clean_q)
     # Pure crypto query (e.g. only BTC/ETH without fiat pair) is not in central-bank tables -> fall through to RSS
     if codes and all(c == "BTC" for c in codes):
         return ([], "")
 
-    try:
-        raw_cbr = safe_fetch(CBR_DAILY_JSON_URL)
-        if raw_cbr and raw_cbr.lstrip().startswith("{"):
-            pub_date, cbr_rates = parse_cbr_daily_rates_v2(raw_cbr)
-            snip = build_currency_grounding_snippet_v2(
-                clean_q,
-                cbr_rates,
-                pub_date=pub_date,
-                domain="cbr-xml-daily.ru",
-                source_title="Официальные курсы валют ЦБ РФ (с учётом номинала)",
-            )
-            if snip is not None:
-                return ([snip], "cbr_daily_json")
-    except Exception as exc:
-        errors.append(f"cbr:{type(exc).__name__}")
+    prefer_nbrb = bool("BYN" in codes or _BELARUS_CURRENCY_PRIORITY_RE.search(clean_q))
 
-    # Reserve / Belarusian ruble supplement via National Bank of the Republic of Belarus (`api.nbrb.by`)
-    if "BYN" in codes or re.search(r"(?i)белорус|бел\.?\s*руб|byn|нацбанк", clean_q) or errors:
+    def _try_nbrb() -> tuple[list[WebSnippet], str]:
         try:
             raw_nbrb = safe_fetch(NBRB_DAILY_JSON_URL)
             if raw_nbrb and raw_nbrb.lstrip().startswith("["):
@@ -906,7 +1169,37 @@ def _fetch_official_currency_grounding(
                     return ([snip], "nbrb_daily_json")
         except Exception as exc:
             errors.append(f"nbrb:{type(exc).__name__}")
+        return ([], "")
 
+    def _try_cbr() -> tuple[list[WebSnippet], str]:
+        try:
+            raw_cbr = safe_fetch(CBR_DAILY_JSON_URL)
+            if raw_cbr and raw_cbr.lstrip().startswith("{"):
+                pub_date, cbr_rates = parse_cbr_daily_rates_v2(raw_cbr)
+                snip = build_currency_grounding_snippet_v2(
+                    clean_q,
+                    cbr_rates,
+                    pub_date=pub_date,
+                    domain="cbr-xml-daily.ru",
+                    source_title="Официальные курсы валют ЦБ РФ (с учётом номинала)",
+                )
+                if snip is not None:
+                    return ([snip], "cbr_daily_json")
+        except Exception as exc:
+            errors.append(f"cbr:{type(exc).__name__}")
+        return ([], "")
+
+    if prefer_nbrb:
+        snips, prov = _try_nbrb()
+        if snips:
+            return (snips, prov)
+        return _try_cbr()
+
+    snips, prov = _try_cbr()
+    if snips:
+        return (snips, prov)
+    if errors:
+        return _try_nbrb()
     return ([], "")
 
 

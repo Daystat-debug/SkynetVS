@@ -12,6 +12,7 @@ Pure stdlib + ctypes (ZERO heavy ML imports inside the main SkynetVS process).
 from __future__ import annotations
 
 import atexit
+import ctypes
 from dataclasses import dataclass, field
 from datetime import datetime
 import json
@@ -28,10 +29,16 @@ from typing import Callable, Sequence
 import weakref
 
 from .. import profile as skynet_profile
-from .reply_variants_v2 import detect_gaming_foreground, detect_running_game_process_v2
+from .reply_variants_v2 import (
+    LIGHT_3D_IDLE_PARK_SEC,
+    classify_gaming_load_level_v2,
+    detect_gaming_foreground,
+    detect_running_game_process_v2,
+)
 from .tts_local_v2 import (
     DEFAULT_LLM_CTX_SIZE,
     DEFAULT_VOICE_REGISTER,
+    DIALOGUE_FOLLOWUP_SECONDS,
     EXPERIMENTAL_VOICE_REGISTER_LOCKED,
     VALID_LLM_CTX_SIZES,
     resolve_effective_voice_register_v2,
@@ -50,11 +57,87 @@ DEFAULT_CHAT_BRAIN_MODE = "auto_8b"
 
 MAX_CPU_1_7B_CTX_SIZE = 8192
 MIN_FREE_VRAM_FOR_MOE_35B_MIB = 2600.0
+GPU_SNAPSHOT_STALE_SEC = 2.5
+
+_NVML_LIVE_LOCK = threading.Lock()
+_NVML_LIVE_LIB: object | None = None
+_NVML_LIVE_LOADED: bool = False
+
+
+class _NvmlMemoryStruct(ctypes.Structure):
+    _fields_ = [
+        ("total", ctypes.c_ulonglong),
+        ("free", ctypes.c_ulonglong),
+        ("used", ctypes.c_ulonglong),
+    ]
+
+
+class _NvmlUtilizationStruct(ctypes.Structure):
+    _fields_ = [
+        ("gpu", ctypes.c_uint),
+        ("memory", ctypes.c_uint),
+    ]
+
+
+def query_gpu_live_metrics_v2() -> tuple[float | None, float | None, float | None]:
+    """Fast direct read-only NVML probe `(free_vram_mib, total_vram_mib, gpu_util_pct)` (< 0.2 ms, 0 CUDA ctx).
+
+    Works even when `ExpandedWindow` is minimized to tray and the Qt HUD timer is stopped.
+    Returns `(None, None, None)` cleanly on non-NVIDIA (AMD/Intel) or non-Windows hosts.
+    """
+    if os.name != "nt":
+        return (None, None, None)
+    global _NVML_LIVE_LIB, _NVML_LIVE_LOADED
+    with _NVML_LIVE_LOCK:
+        if not _NVML_LIVE_LOADED:
+            _NVML_LIVE_LOADED = True
+            for cand in (
+                "nvml.dll",
+                r"C:\Windows\System32\nvml.dll",
+                r"C:\Program Files\NVIDIA Corporation\NVSMI\nvml.dll",
+            ):
+                try:
+                    _NVML_LIVE_LIB = ctypes.WinDLL(cand)
+                    break
+                except OSError:
+                    continue
+        nvml = _NVML_LIVE_LIB
+    if nvml is None:
+        return (None, None, None)
+    inited = False
+    try:
+        if int(nvml.nvmlInit_v2()) != 0:
+            return (None, None, None)
+        inited = True
+        handle = ctypes.c_void_p()
+        if int(nvml.nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(handle))) != 0:
+            return (None, None, None)
+        free_mib: float | None = None
+        total_mib: float | None = None
+        util_pct: float | None = None
+        mem = _NvmlMemoryStruct()
+        if int(nvml.nvmlDeviceGetMemoryInfo(handle, ctypes.byref(mem))) == 0 and mem.total > 0:
+            free_mib = round(float(mem.free) / (1024.0 * 1024.0), 1)
+            total_mib = round(float(mem.total) / (1024.0 * 1024.0), 1)
+        util = _NvmlUtilizationStruct()
+        if int(nvml.nvmlDeviceGetUtilizationRates(handle, ctypes.byref(util))) == 0:
+            util_pct = float(max(0, min(100, int(util.gpu))))
+        return (free_mib, total_mib, util_pct)
+    except Exception:
+        return (None, None, None)
+    finally:
+        if inited:
+            try:
+                nvml.nvmlShutdown()
+            except Exception:
+                pass
 
 CHAT_UI_PREFS_SCHEMA = "sv-chat-ui-prefs-v1"
 CHAT_UI_PREFS_FILENAME = "chat_ui_prefs.json"
 HIDDEN_ARCHIVE_SCHEMA = "sv-chat-hidden-archive-v1"
 HIDDEN_ARCHIVE_FILENAME = "chat_hidden_archive.json"
+VOICE_HISTORY_SCHEMA = "sv-voice-history-v1"
+VOICE_HISTORY_FILENAME = "cognitive_voice_history.json"
 
 DEFAULT_COGNITIVE_RUNTIME_MANIFEST = Path(
     r"D:\SkynetVS-Lab\desktop-b-runtime\cognitive-engine-v2\engine_manifest.json"
@@ -224,6 +307,341 @@ def save_hidden_archive_ids(profile_path: Path, hidden_ids: set[int] | Sequence[
         "hidden_ids": clean,
     }
     return _atomic_write_runtime_json(profile_path, HIDDEN_ARCHIVE_FILENAME, payload)
+
+
+def voice_history_message_limit_v2(llm_ctx_size: int, *, backend: str = "") -> int:
+    """Scale voice dialogue message history proportionally to `llm_ctx_size` (20 / 60 / 120; <= 20 on cpu_1_7b)."""
+    if str(backend or "").strip().lower() == "cpu_1_7b":
+        return 20
+    try:
+        ctx = int(llm_ctx_size or DEFAULT_LLM_CTX_SIZE)
+    except (TypeError, ValueError):
+        ctx = DEFAULT_LLM_CTX_SIZE
+    if ctx >= 32768:
+        return 120
+    if ctx >= 16384:
+        return 60
+    return 20
+
+
+def load_cognitive_voice_history_v2(
+    profile_path: Path | None,
+    *,
+    max_messages: int = 120,
+) -> list[dict[str, str]]:
+    """Load persisted voice dialogue history from `runtime-<profile>/cognitive_voice_history.json` (R42 clean)."""
+    if profile_path is None:
+        return []
+    limit = max(2, min(200, int(max_messages or 120)))
+    try:
+        prof = Path(profile_path)
+        path = skynet_profile.runtime_dir(prof) / VOICE_HISTORY_FILENAME
+        if not path.is_file():
+            return []
+        _check_safe_runtime_file(prof, path)
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            return []
+        raw_msgs = doc.get("messages")
+        if not isinstance(raw_msgs, list):
+            return []
+        clean: list[dict[str, str]] = []
+        for item in raw_msgs:
+            if not isinstance(item, dict):
+                continue
+            role = str(item.get("role") or "").strip().lower()
+            content = str(item.get("content") or "").strip()
+            if role in ("user", "assistant") and content:
+                clean.append({"role": role, "content": content[:2000]})
+        if len(clean) > limit:
+            clean = clean[-limit:]
+        return clean
+    except Exception:
+        return []
+
+
+def save_cognitive_voice_history_v2(
+    profile_path: Path,
+    messages: Sequence[dict[str, str]],
+    *,
+    max_messages: int = 120,
+) -> Path:
+    """Atomically persist voice dialogue history in `runtime-<profile>/cognitive_voice_history.json` (R42 clean)."""
+    limit = max(2, min(200, int(max_messages or 120)))
+    clean: list[dict[str, str]] = []
+    for item in messages or ():
+        if not isinstance(item, dict):
+            continue
+        role = str(item.get("role") or "").strip().lower()
+        content = str(item.get("content") or "").strip()
+        if role in ("user", "assistant") and content:
+            clean.append({"role": role, "content": content[:2000]})
+    if len(clean) > limit:
+        clean = clean[-limit:]
+    payload = {
+        "schema": VOICE_HISTORY_SCHEMA,
+        "messages": clean,
+    }
+    return _atomic_write_runtime_json(profile_path, VOICE_HISTORY_FILENAME, payload)
+
+
+_STANDALONE_VOICE_NEGATIONS: frozenset[str] = frozenset({
+    "не",
+    "нет",
+    "не надо",
+    "не нужно",
+    "не стоит",
+    "не сейчас",
+    "нельзя",
+    "отмена",
+    "отбой",
+    "нет спасибо",
+    "не надо спасибо",
+})
+
+
+def is_standalone_voice_negation_v2(body_norm: str) -> bool:
+    """Return True ONLY for short (<= 3 words) standalone refusals, letting real «Не ... / Нет, ...» dialogue pass."""
+    norm = " ".join(
+        str(body_norm or "")
+        .lower()
+        .replace("ё", "е")
+        .replace(",", " ")
+        .strip(" .,!?;:—–-«»\"'")
+        .split()
+    )
+    if not norm:
+        return False
+    words = norm.split()
+    if len(words) > 3:
+        return False
+    return norm in _STANDALONE_VOICE_NEGATIONS
+
+
+DIALOGUE_FOLLOWUP_CLOSE_PHRASES: frozenset[str] = frozenset({
+    "спасибо",
+    "все спасибо",
+    "понял",
+    "понятно",
+    "ясно",
+    "хватит",
+    "все",
+    "достаточно",
+    "отбой",
+})
+
+DIALOGUE_FOLLOWUP_NOISE_PHRASES: frozenset[str] = frozenset({
+    "ага",
+    "угу",
+    "мм",
+    "ммм",
+    "хм",
+    "эм",
+    "так",
+    "блин",
+    "ладно",
+    "хорошо",
+    "ну",
+    "ок",
+    "окей",
+    "ой",
+    "а",
+    "и",
+    "да",
+    "нет",
+    "не",
+    "э",
+    "ээ",
+    "ого",
+    "ух",
+    "ах",
+    "ох",
+})
+
+
+_DIALOGUE_THIRD_PARTY_OR_MEDIA_PATTERNS: tuple[re.Pattern[str], ...] = (
+    re.compile(r"\bалло\b"),
+    re.compile(r"\b(?:я\s+)?перезвоню\b"),
+    re.compile(r"\bсейчас\s+(?:приду|подойду|вернусь|буду)\b"),
+    re.compile(r"\bподожди(?:те)?\s+(?:секунд\w*|минут\w*|чуть|немного)\b"),
+    re.compile(r"\b(?:секундочку|минуточку)\b"),
+    re.compile(r"\b(?:мам|мама|мамочк\w*|пап|папа|папочк\w*|пацаны|ребята|парни|братан|братиш\w*|мужики|чувак\w*)\b"),
+    re.compile(r"\bподписыва\w*\s+на\s+канал\b"),
+    re.compile(r"\bподпиши\w*\s+на\s+канал\b"),
+    re.compile(r"\bставь(?:те)?\s+лайк\w*\b"),
+    re.compile(r"\bжми(?:те)?\s+(?:на\s+)?колокольчик\b"),
+    re.compile(r"\bвсем\s+привет\s+с\s+вами\b"),
+    re.compile(r"\bпродолжение\s+следует\b"),
+    re.compile(r"\bрекламная\s+пауза\b"),
+    re.compile(r"\bссылка\s+в\s+описании\b"),
+)
+
+_DIALOGUE_INTERROGATIVE_OR_REQUEST_WORDS: frozenset[str] = frozenset({
+    "кто", "кого", "кому", "кем",
+    "что", "чего", "чему", "чем",
+    "где", "когда", "почему", "зачем", "как",
+    "какой", "какая", "какие", "какое", "какого", "какую", "каким", "каких", "какому", "какими",
+    "сколько", "скольких", "скольким",
+    "чей", "чья", "чье", "чьи",
+    "куда", "откуда", "неужели", "разве", "правда", "ли",
+    "объясни", "объясните", "объяснишь",
+    "расскажи", "расскажите", "расскажешь",
+    "подскажи", "подскажите", "подскажешь",
+    "покажи", "покажите", "покажешь",
+    "приведи", "приведите",
+    "сравни", "сравните",
+    "посчитай", "посчитайте", "посчитаешь",
+    "переведи", "переведите", "переведешь",
+    "уточни", "уточните", "уточнишь",
+    "проверь", "проверишь", "проверьте",
+    "поищи", "поищешь", "поищите",
+    "посмотри", "посмотришь", "посмотрите",
+    "найди", "найдешь", "найдите",
+    "думаешь", "считаешь", "можешь", "сможешь",
+    "скажи", "скажите", "скажешь",
+    "помоги", "помогите", "поможешь",
+    "назови", "назовите", "перечисли", "опиши",
+})
+
+_DIALOGUE_CONNECTIVE_PREFIXES: tuple[str, ...] = (
+    "а ",
+    "но ",
+    "и ",
+    "ну а ",
+    "да но ",
+    "нет ",
+    "то есть",
+    "значит",
+    "получается",
+    "подожди а",
+    "подождите а",
+    "стой а",
+    "постой а",
+    "не обманывай",
+    "не ври",
+    "не путай",
+    "ты уверена",
+    "ты уверен",
+    "ты сказала",
+    "ты сказал",
+    "ты ошиблась",
+    "подробнее",
+    "поподробнее",
+    "точнее",
+    "короче говоря",
+    "кстати",
+    "еще раз",
+    "например",
+    "приведи пример",
+    "за сто",
+    "за двести",
+    "за триста",
+    "за пятьсот",
+    "за тысячу",
+    "в беларус",
+    "в белорусс",
+    "в росси",
+    "в доллар",
+    "в евро",
+    "к доллар",
+    "к евро",
+    "к рубл",
+)
+
+_DIALOGUE_CONNECTIVE_SUBSTRINGS: tuple[str, ...] = (
+    "то есть",
+    "не обманывай",
+    "ты уверена",
+    "ты сказала",
+    "подробнее",
+    "поподробнее",
+    "короче говоря",
+    "еще раз",
+    "приведи пример",
+)
+
+_DIALOGUE_STEM_STOPWORDS: frozenset[str] = frozenset({
+    "быть", "есть", "было", "была", "были", "будет", "буду", "будут",
+    "этот", "этого", "этой", "этим", "этих", "этом", "такой", "такая", "такие",
+    "меня", "тебя", "тебе", "себя", "себе", "надо", "нужно", "можно", "нельзя",
+    "очень", "просто", "только", "даже", "сейчас", "потом", "здесь", "туда", "сюда",
+    "если", "чтобы", "чтоб", "когда", "тогда", "один", "одна", "одно", "одни",
+    "теперь", "всегда", "никогда", "конечно", "хорошо", "ладно", "давай", "пока",
+    "спасибо", "пожалуйста", "привет", "всем", "свои", "свой", "свою", "своих",
+    "сегодня", "вчера", "завтра", "после", "перед", "между", "через", "около",
+})
+
+
+def _extract_dialogue_content_stems_v2(text: str) -> set[str]:
+    norm = str(text or "").lower().replace("ё", "е")
+    stems: set[str] = set()
+    for w in re.findall(r"[а-яa-z]{4,}", norm):
+        if w in _DIALOGUE_STEM_STOPWORDS:
+            continue
+        stems.add(w[:5] if len(w) >= 6 else w[:4])
+    return stems
+
+
+def classify_dialogue_followup_input_v2(
+    text: str,
+    *,
+    last_user_prompt: str = "",
+    last_assistant_reply: str = "",
+) -> str:
+    """Classify unprefixed speech during the 8s Live Dialogue Window: 'close' | 'noise' | 'continue'.
+
+    Shield 2 requires at least one positive dialogue-coherence marker (question/request, conversational
+    connective/objection, or content-stem overlap with the previous turn) while explicitly rejecting
+    third-party household remarks and background video/media cliches.
+    """
+    raw = str(text or "").strip()
+    has_qmark = "?" in raw
+    norm = " ".join(
+        raw
+        .lower()
+        .replace("ё", "е")
+        .replace(",", " ")
+        .strip(" .,!?;:—–-«»\"'()[]")
+        .split()
+    )
+    if not norm:
+        return "noise"
+    if norm in DIALOGUE_FOLLOWUP_CLOSE_PHRASES:
+        return "close"
+    letters = re.findall(r"[а-яa-z]", norm)
+    if len(letters) < 4:
+        return "noise"
+    if norm in DIALOGUE_FOLLOWUP_NOISE_PHRASES:
+        return "noise"
+    words = norm.split()
+    if all(w in DIALOGUE_FOLLOWUP_NOISE_PHRASES or len(re.findall(r"[а-яa-z]", w)) <= 2 for w in words):
+        return "noise"
+
+    # 1. Explicit household / third-party / teammate / video-media cliches -> immediate silent "noise"
+    for pat in _DIALOGUE_THIRD_PARTY_OR_MEDIA_PATTERNS:
+        if pat.search(norm):
+            return "noise"
+
+    # 2A. Question mark or Russian interrogative / request word
+    if has_qmark:
+        return "continue"
+    if any(w in _DIALOGUE_INTERROGATIVE_OR_REQUEST_WORDS for w in words):
+        return "continue"
+
+    # 2B. Conversational connective / objection / follow-up to the previous answer
+    if norm.startswith(_DIALOGUE_CONNECTIVE_PREFIXES):
+        return "continue"
+    if any(sub in norm for sub in _DIALOGUE_CONNECTIVE_SUBSTRINGS):
+        return "continue"
+
+    # 2C. Lexical overlap on meaningful content stems (>= 4 letters) with previous turn
+    if last_user_prompt or last_assistant_reply:
+        ctx_stems = _extract_dialogue_content_stems_v2(f"{last_user_prompt} {last_assistant_reply}")
+        if ctx_stems and (_extract_dialogue_content_stems_v2(norm) & ctx_stems):
+            return "continue"
+
+    # No dialogue coherence marker -> household/background chatter -> silent close (0 TTS!)
+    return "noise"
 
 
 # ---------------------------------------------------------------------------
@@ -521,12 +939,14 @@ def build_cognitive_system_prompt(
     clean_web = str(web_context or "").strip()
     if clean_web:
         parts.append(
-            "СВЕЖАЯ СПРАВКА ИЗ СЕТИ (read-only; ВАЖНО: твои собственные офлайн-веса устарели и "
+            "СВЕЖАЯ СПРАВКА ИЗ СЕТИ (read-only; У ТЕБЯ ЕСТЬ ДОСТУП К АКТУАЛЬНЫМ ДАННЫМ ИЗ СЕТИ через блок ниже — "
+            "НИКОГДА не отвечай «Я не имею доступа к интернету» или «Я не могу проверить в сети»! "
+            "ВАЖНО: твои собственные офлайн-веса устарели и "
             "заканчиваются началом 2025 года — СТРОГО ЗАПРЕЩЕНО называть старые релизы 2023–2024 годов "
             "вроде GPT-4 «последними на сегодня»! При ответе о текущих/последних моделях, версиях, ценах "
             "и событиях 2025–2026 годов опирайся СТРОГО на свежие публикации, названия и даты из списка ниже; "
             "ВАЖНО ДЛЯ КУРСОВ ВАЛЮТ: при ответе о курсах и обмене валют бери ТОЛЬКО готовые посчитанные числа "
-            "из блока официальных курсов ЦБ РФ / НБ РБ (включая «ТОЧНЫЙ РАСЧЁТ ПО ЗАПРОСУ» и обе стороны курса), "
+            "из блока официальных курсов Нацбанка РБ / ЦБ РФ (включая «ТОЧНЫЙ РАСЧЁТ ПО ЗАПРОСУ» и обе стороны курса), "
             "НЕ перемножай и НЕ дели их повторно в обратную сторону, называй единицы валют грамотно "
             "(«1 российский рубль (RUB) = ...», «1 белорусский рубль (BYN) = ...», никогда не пиши «1 курс рубля»); "
             "если точного ответа в справке нет — честно перечисли, какие свежие факты 2026 года найдены в справке; "
@@ -1226,6 +1646,25 @@ class CognitiveDaemonProcess:
             return True
         return False
 
+    def status(self, timeout_s: float = 3.0) -> dict | None:
+        """Query live daemon telemetry (`vram_mib`, `ram_ws_mib`, `backend`, `n_ctx`) if running."""
+        if not self.is_running():
+            return None
+        req_id = f"st-{secrets.token_hex(4)}"
+        waiter: queue.Queue = queue.Queue()
+        with self._waiters_lock:
+            self._waiters[req_id] = waiter
+        try:
+            if not self._send_line({"cmd": "status", "id": req_id}):
+                return None
+            msg = waiter.get(timeout=max(0.2, float(timeout_s)))
+            return msg if isinstance(msg, dict) and msg.get("event") == "status" else None
+        except Exception:
+            return None
+        finally:
+            with self._waiters_lock:
+                self._waiters.pop(req_id, None)
+
     def park(self) -> dict:
         if not self.is_running():
             return {"event": "parked", "vram_mib": 0.0}
@@ -1370,6 +1809,9 @@ class CognitiveCoreClientV2:
         self._hw_tier = int(hw_tier)
         self._vram_total_mb = max(0.0, float(vram_total_mb or 0.0))
         self._gpu_vram_used_mb: float | None = None
+        self._gpu_util_pct: float | None = None
+        self._gpu_snapshot_ts: float = 0.0
+        self._light_game_idle_active: bool = False
         self._before_gpu_wake_cb = before_gpu_wake_cb
         self._vram_free_mib_provider = vram_free_mib_provider
         self._cuda_8b = CognitiveDaemonProcess(
@@ -1392,7 +1834,7 @@ class CognitiveCoreClientV2:
             backend="cpu_1_7b",
             manifest_path=manifest_path,
             assets_root=assets_root,
-            idle_exit_sec=0.0,
+            idle_exit_sec=self._idle_exit_sec,
             n_ctx=min(self._n_ctx, MAX_CPU_1_7B_CTX_SIZE),
             model_label="Qwen3-1.7B",
         )
@@ -1434,23 +1876,40 @@ class CognitiveCoreClientV2:
             norm = DEFAULT_LLM_MODE
         with self._lock:
             self._mode = norm
-        if norm in ("off", "cpu_eco"):
+        if norm == "off":
+            self.park_async(only_gpu=False)
+        elif norm == "cpu_eco":
             self.park_async(only_gpu=True)
-        elif norm == "moe_35b" and self._cuda_8b.is_running():
-            threading.Thread(target=self._cuda_8b.park, name="skynet-park-8b", daemon=True).start()
-        elif norm in ("gpu_8b", "auto_hybrid") and self._moe_35b.is_running():
-            threading.Thread(target=self._moe_35b.park, name="skynet-park-moe", daemon=True).start()
+        elif norm == "moe_35b":
+            if self._cuda_8b.is_running():
+                threading.Thread(target=self._cuda_8b.park, name="skynet-park-8b", daemon=True).start()
+            if self._cpu_1_7b.is_running():
+                threading.Thread(target=self._cpu_1_7b.park, name="skynet-park-cpu17b", daemon=True).start()
+        elif norm in ("gpu_8b", "auto_hybrid"):
+            if self._moe_35b.is_running():
+                threading.Thread(target=self._moe_35b.park, name="skynet-park-moe", daemon=True).start()
+            if self._cpu_1_7b.is_running():
+                threading.Thread(target=self._cpu_1_7b.park, name="skynet-park-cpu17b", daemon=True).start()
 
     def set_hardware_profile(self, tier: int, vram_total_mb: float) -> None:
         with self._lock:
             self._hw_tier = int(tier)
             self._vram_total_mb = max(0.0, float(vram_total_mb or 0.0))
 
-    def set_gpu_vram_snapshot(self, gpu_vram_used_mb: float, gpu_vram_total_mb: float | None = None) -> None:
+    def set_gpu_vram_snapshot(
+        self,
+        gpu_vram_used_mb: float,
+        gpu_vram_total_mb: float | None = None,
+        *,
+        gpu_util_pct: float | None = None,
+    ) -> None:
         with self._lock:
             self._gpu_vram_used_mb = max(0.0, float(gpu_vram_used_mb or 0.0))
             if gpu_vram_total_mb is not None and float(gpu_vram_total_mb) > 0.0:
                 self._vram_total_mb = float(gpu_vram_total_mb)
+            if gpu_util_pct is not None:
+                self._gpu_util_pct = max(0.0, min(100.0, float(gpu_util_pct)))
+            self._gpu_snapshot_ts = time.monotonic()
 
     def _current_free_vram_mib(self, explicit_free: float | None = None) -> float | None:
         if explicit_free is not None:
@@ -1469,12 +1928,117 @@ class CognitiveCoreClientV2:
             return max(0.0, tot - used)
         return query_gpu_free_vram_mib_v2()
 
+    def gaming_load_level(
+        self,
+        *,
+        gaming_active: bool | None = None,
+        free_vram_mib: float | None = None,
+        gpu_util_pct: float | None = None,
+    ) -> str:
+        """Return 3-tier gaming GPU load ('none' | 'light_3d' | 'heavy_3d') using VRAM outside Skynet's own LLM.
+
+        When the window is minimized to tray (HUD telemetry paused / snapshot older than 2.5 s or missing),
+        directly polls `query_gpu_live_metrics_v2()` via `nvml.dll`, falling back to a fresh (<= 2.5 s) HUD
+        snapshot for non-NVIDIA GPUs (AMD/Intel).
+        """
+        is_gaming = (
+            bool(detect_gaming_foreground() or detect_running_game_process_v2())
+            if gaming_active is None
+            else bool(gaming_active)
+        )
+        if not is_gaming:
+            return "none"
+        with self._lock:
+            tier = self._hw_tier
+            tot = float(self._vram_total_mb or 0.0)
+            used = self._gpu_vram_used_mb
+            cached_util = self._gpu_util_pct
+            snap_ts = float(self._gpu_snapshot_ts or 0.0)
+
+        snap_fresh = (snap_ts > 0.0) and ((time.monotonic() - snap_ts) <= GPU_SNAPSHOT_STALE_SEC)
+        need_live = (
+            (free_vram_mib is None and (not snap_fresh or used is None or tot <= 0.0))
+            or (gpu_util_pct is None and (not snap_fresh or cached_util is None))
+        )
+        live_free: float | None = None
+        live_total: float | None = None
+        live_util: float | None = None
+        if need_live:
+            live_free, live_total, live_util = query_gpu_live_metrics_v2()
+            if live_total is not None and live_total > 0.0:
+                tot = float(live_total)
+
+        if free_vram_mib is not None:
+            free_base: float | None = max(0.0, float(free_vram_mib))
+        elif live_free is not None:
+            free_base = max(0.0, float(live_free))
+        elif snap_fresh and tot > 0.0 and used is not None:
+            free_base = max(0.0, tot - used)
+        elif callable(self._vram_free_mib_provider):
+            try:
+                pv = self._vram_free_mib_provider()
+                free_base = max(0.0, float(pv)) if pv is not None else None
+            except Exception:
+                free_base = None
+        else:
+            free_base = None
+
+        if gpu_util_pct is not None:
+            eff_util: float | None = float(gpu_util_pct)
+        elif live_util is not None:
+            eff_util = float(live_util)
+        elif snap_fresh and cached_util is not None:
+            eff_util = float(cached_util)
+        else:
+            eff_util = None
+
+        own_llm = self.vram_mib()
+        if free_base is not None:
+            eff_free: float | None = free_base + own_llm
+            if tot > 0.0:
+                eff_free = min(eff_free, tot)
+        else:
+            eff_free = None
+        return classify_gaming_load_level_v2(
+            free_vram_mib=eff_free,
+            gpu_util_pct=eff_util,
+            hw_tier=tier,
+            game_active=True,
+        )
+
+    def set_light_game_idle_park(self, active: bool) -> None:
+        """Apply fast <= 45 s GPU auto-park during light 3D games and restore user idle timeout outside games."""
+        want = bool(active)
+        with self._lock:
+            was = self._light_game_idle_active
+            if want == was:
+                return
+            self._light_game_idle_active = want
+            base_sec = self._idle_exit_sec
+        eff = (
+            (LIGHT_3D_IDLE_PARK_SEC if base_sec <= 0.0 else min(base_sec, LIGHT_3D_IDLE_PARK_SEC))
+            if want
+            else base_sec
+        )
+        self._cuda_8b.set_idle_park_sec(eff)
+        self._moe_35b.set_idle_park_sec(eff)
+
     def set_idle_park_sec(self, sec: float) -> None:
         val = max(0.0, float(sec))
         with self._lock:
             self._idle_exit_sec = val
-        self._cuda_8b.set_idle_park_sec(val)
-        self._moe_35b.set_idle_park_sec(val)
+            light_active = self._light_game_idle_active
+            seed_proc = self._own_seed_proc
+        gpu_val = (
+            (LIGHT_3D_IDLE_PARK_SEC if val <= 0.0 else min(val, LIGHT_3D_IDLE_PARK_SEC))
+            if light_active
+            else val
+        )
+        self._cuda_8b.set_idle_park_sec(gpu_val)
+        self._moe_35b.set_idle_park_sec(gpu_val)
+        self._cpu_1_7b.set_idle_park_sec(val)
+        if seed_proc is not None:
+            seed_proc.set_idle_park_sec(val)
 
     def is_available(self) -> bool:
         return self._cuda_8b.available() or self._moe_35b.available() or self._cpu_1_7b.available()
@@ -1535,12 +2099,14 @@ class CognitiveCoreClientV2:
         brain_override: str | None = None,
         gaming_active: bool | None = None,
         free_vram_mib: float | None = None,
+        gpu_util_pct: float | None = None,
     ) -> str | None:
-        is_gaming = (
-            bool(detect_gaming_foreground() or detect_running_game_process_v2())
-            if gaming_active is None
-            else bool(gaming_active)
+        game_level = self.gaming_load_level(
+            gaming_active=gaming_active,
+            free_vram_mib=free_vram_mib,
+            gpu_util_pct=gpu_util_pct,
         )
+        block_gpu_for_game = game_level == "heavy_3d"
         global_mode = self.mode
         req = str(brain_override or global_mode).strip().lower()
         if global_mode == "off" or req in ("off", "proof_core"):
@@ -1552,7 +2118,7 @@ class CognitiveCoreClientV2:
         with self._lock:
             tier = self._hw_tier
         if req == "moe_35b":
-            if is_gaming or tier <= 1:
+            if block_gpu_for_game or tier <= 1:
                 return "cpu_1_7b" if self._cpu_1_7b.available() else None
             if self._moe_35b.available():
                 if not self._moe_35b.is_running():
@@ -1565,11 +2131,11 @@ class CognitiveCoreClientV2:
                 return "cuda_8b"
             return "cpu_1_7b" if self._cpu_1_7b.available() else None
         if req == "gpu_8b":
-            if is_gaming:
+            if block_gpu_for_game:
                 return "cpu_1_7b" if self._cpu_1_7b.available() else None
             return "cuda_8b" if self._cuda_8b.available() else ("cpu_1_7b" if self._cpu_1_7b.available() else None)
         # auto_hybrid / auto_8b
-        if is_gaming or tier <= 1:
+        if block_gpu_for_game or tier <= 1:
             return "cpu_1_7b" if self._cpu_1_7b.available() else None
         if self._cuda_8b.available():
             # Before a COLD start of cuda_8b, check that discrete GPU has >= 6200 MiB free VRAM (including reclaimable moe_35b)
@@ -1636,6 +2202,7 @@ class CognitiveCoreClientV2:
         own_seed_id: str = "",
         gaming_active: bool | None = None,
         free_vram_mib: float | None = None,
+        gpu_util_pct: float | None = None,
         on_delta: Callable[[str], None] | None = None,
         on_think_delta: Callable[[str], None] | None = None,
         cancel_event: threading.Event | None = None,
@@ -1647,16 +2214,26 @@ class CognitiveCoreClientV2:
             if gaming_active is None
             else bool(gaming_active)
         )
-        if is_gaming:
+        game_level = self.gaming_load_level(
+            gaming_active=is_gaming,
+            free_vram_mib=free_vram_mib,
+            gpu_util_pct=gpu_util_pct,
+        )
+        if game_level == "heavy_3d":
             if self._cuda_8b.is_running():
                 self._cuda_8b.park()
             if self._moe_35b.is_running():
                 self._moe_35b.park()
+        elif game_level == "light_3d":
+            self.set_light_game_idle_park(True)
+        else:
+            self.set_light_game_idle_park(False)
 
         backend = self.resolve_effective_backend(
             brain_override=brain_override,
             gaming_active=is_gaming,
             free_vram_mib=free_vram_mib,
+            gpu_util_pct=gpu_util_pct,
         )
         if backend is None:
             return CognitiveReply(ok=False, error="llm_disabled_or_unavailable")
@@ -1666,7 +2243,7 @@ class CognitiveCoreClientV2:
             if EXPERIMENTAL_VOICE_REGISTER_LOCKED
             else resolve_effective_voice_register_v2(
                 voice_register,
-                game_active=is_gaming,
+                game_active=(game_level != "none"),
                 local_dt=now_dt,
             )
         )
@@ -1692,9 +2269,11 @@ class CognitiveCoreClientV2:
         worker: CognitiveDaemonProcess | None = None
         seed_spec: CognitiveProviderSpec | None = None
         if backend == "moe_35b":
-            # HARD VRAM MUTUAL EXCLUSION: park cuda_8b synchronously BEFORE starting moe_35b!
+            # HARD VRAM MUTUAL EXCLUSION & RAM DIET: park cuda_8b and idle game cpu_1_7b BEFORE starting moe_35b!
             if self._cuda_8b.is_running():
                 self._cuda_8b.park()
+            if self._cpu_1_7b.is_running():
+                self._cpu_1_7b.park()
             with self._lock:
                 tier = self._hw_tier
                 vram_tot = self._vram_total_mb
@@ -1705,9 +2284,11 @@ class CognitiveCoreClientV2:
                     pass
             worker = self._moe_35b
         elif backend == "cuda_8b":
-            # HARD VRAM MUTUAL EXCLUSION: park moe_35b synchronously BEFORE starting cuda_8b!
+            # HARD VRAM MUTUAL EXCLUSION & RAM DIET: park moe_35b and idle game cpu_1_7b BEFORE starting cuda_8b!
             if self._moe_35b.is_running():
                 self._moe_35b.park()
+            if self._cpu_1_7b.is_running():
+                self._cpu_1_7b.park()
             with self._lock:
                 tier = self._hw_tier
                 vram_tot = self._vram_total_mb

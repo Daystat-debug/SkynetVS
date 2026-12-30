@@ -151,12 +151,23 @@ def _find_assets(stand: Path) -> Assets:
 
 
 def _find_engine_assets_dir(stand: Path) -> Path:
-    for cand in (
+    cands: list[Path] = [
         stand / "assets",
         DEFAULT_ENGINE_ASSETS,
+        Path(r"D:\SkynetVS-Lab\Desktop0943-Lab-20261230\assets"),
+        Path(r"D:\SkynetVS-Lab\Desktop0942-Lab-20261229\assets"),
+        Path(r"D:\SkynetVS-Lab\Desktop0941-Lab-20261229\assets"),
         Path(r"D:\SkynetVS-Lab\Desktop0939-Lab-20261228\assets"),
         Path(r"D:\SkynetVS-Lab\Desktop0937-Lab-20261228\assets"),
-    ):
+    ]
+    lab_root = Path(r"D:\SkynetVS-Lab")
+    try:
+        if lab_root.is_dir():
+            for d in sorted(lab_root.glob("Desktop*-Lab-*"), reverse=True):
+                cands.append(d / "assets")
+    except OSError:
+        pass
+    for cand in cands:
         try:
             if (cand / "SkynetVSEngine.exe").is_file():
                 return cand
@@ -746,8 +757,12 @@ def check_group2_voice_a2_streaming_and_self_diag(app: QApplication, assets: Ass
                     _pump(app, 4)
                 assert not any("Третье предложение" in s for s in streamed_sentences), streamed_sentences
 
-                # Gaming guard active -> auto_hybrid resolves strictly to cpu_1_7b (0.0 MiB VRAM)!
-                assert shell.cognitive_core.resolve_effective_backend(gaming_active=True) == "cpu_1_7b"
+                # Heavy 3D gaming guard active -> auto_hybrid resolves strictly to cpu_1_7b (0.0 MiB VRAM)!
+                assert shell.cognitive_core.resolve_effective_backend(
+                    gaming_active=True,
+                    free_vram_mib=4000.0,
+                    gpu_util_pct=85.0,
+                ) == "cpu_1_7b"
 
                 # Stage A.1: spoken_mode == "voice_only" suppresses TTS for source="text", speaks for source="voice"
                 # AND active desktop.worker race is cleanly resolved via _attach_cognitive_stream_audio retries!
@@ -1268,8 +1283,8 @@ def check_group3_chat2_hover_archive_and_geometry(app: QApplication, assets: Ass
         assert mh <= 494, f"125% DPI 1280x552 minSizeHint={mh} > 494 on {pk!r}"
 
     # 3G. Hard 0.9.39+ invariants
-    assert lab_release.VERSION in ("0.9.39", "0.9.40", "0.9.41", "0.9.42")
-    assert any(v in APP_VERSION for v in ("0.9.39", "0.9.40", "0.9.41", "0.9.42"))
+    assert lab_release.VERSION in ("0.9.39", "0.9.40", "0.9.41", "0.9.42", "0.9.43")
+    assert any(v in APP_VERSION for v in ("0.9.39", "0.9.40", "0.9.41", "0.9.42", "0.9.43"))
     r_git = subprocess.run(
         ["git", "diff", "--name-only", "HEAD", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0939],
         cwd=str(ROOT),

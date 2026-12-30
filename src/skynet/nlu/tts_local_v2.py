@@ -33,6 +33,7 @@ import weakref
 from .. import profile as skynet_profile
 from .reply_variants_v2 import (
     VALID_REPLY_PACES,
+    classify_gaming_load_level_v2,
     detect_gaming_foreground,
     detect_running_game_process_v2,
 )
@@ -59,6 +60,8 @@ DEFAULT_LLM_CTX_SIZE = 4096
 VALID_GPU_IDLE_PARK_SECS: tuple[int, ...] = (30, 60, 300, 600, 1200, 0)
 DEFAULT_GPU_IDLE_PARK_SEC = 1200
 DEFAULT_LIVE_STREAMING_DICTATION = True
+DEFAULT_DIALOGUE_FOLLOWUP_WINDOW = True
+DIALOGUE_FOLLOWUP_SECONDS = 8
 VALID_ORB_STYLES: tuple[str, ...] = ("salvation_ruby", "synaptic_emerald", "classic_mist")
 DEFAULT_ORB_STYLE = "salvation_ruby"
 DEFAULT_ORB_VOICE_WAVE = True
@@ -75,6 +78,7 @@ DEFAULT_VOICE_PREFS: dict[str, object] = {
     "llm_ctx_size": DEFAULT_LLM_CTX_SIZE,
     "gpu_idle_park_sec": DEFAULT_GPU_IDLE_PARK_SEC,
     "live_streaming_dictation": DEFAULT_LIVE_STREAMING_DICTATION,
+    "dialogue_followup_window": DEFAULT_DIALOGUE_FOLLOWUP_WINDOW,
     "orb_style": DEFAULT_ORB_STYLE,
     "orb_voice_wave": DEFAULT_ORB_VOICE_WAVE,
     "stage_neural_bg": DEFAULT_STAGE_NEURAL_BG,
@@ -195,6 +199,8 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
         )
         raw_live = doc.get("live_streaming_dictation", DEFAULT_LIVE_STREAMING_DICTATION)
         live_dict = raw_live if type(raw_live) is bool else DEFAULT_LIVE_STREAMING_DICTATION
+        raw_df = doc.get("dialogue_followup_window", DEFAULT_DIALOGUE_FOLLOWUP_WINDOW)
+        dialogue_followup = raw_df if type(raw_df) is bool else DEFAULT_DIALOGUE_FOLLOWUP_WINDOW
         orb_st = str(doc.get("orb_style") or DEFAULT_ORB_STYLE).strip().lower()
         raw_wave = doc.get("orb_voice_wave", DEFAULT_ORB_VOICE_WAVE)
         orb_wave = raw_wave if type(raw_wave) is bool else DEFAULT_ORB_VOICE_WAVE
@@ -214,6 +220,7 @@ def load_voice_prefs(profile_path: Path | None) -> dict[str, object]:
             "llm_ctx_size": llm_ctx,
             "gpu_idle_park_sec": gpu_idle,
             "live_streaming_dictation": live_dict,
+            "dialogue_followup_window": dialogue_followup,
             "orb_style": orb_st if orb_st in VALID_ORB_STYLES else DEFAULT_ORB_STYLE,
             "orb_voice_wave": orb_wave,
             "stage_neural_bg": neural_bg,
@@ -236,6 +243,7 @@ def save_voice_prefs(
     llm_ctx_size: int | None = None,
     gpu_idle_park_sec: int | None = None,
     live_streaming_dictation: bool | None = None,
+    dialogue_followup_window: bool | None = None,
     orb_style: str | None = None,
     orb_voice_wave: bool | None = None,
     stage_neural_bg: bool | None = None,
@@ -262,6 +270,7 @@ def save_voice_prefs(
             llm_ctx_size,
             gpu_idle_park_sec,
             live_streaming_dictation,
+            dialogue_followup_window,
             orb_style,
             orb_voice_wave,
             stage_neural_bg,
@@ -318,6 +327,14 @@ def save_voice_prefs(
         live_dict = bool(existing["live_streaming_dictation"]) if existing is not None else DEFAULT_LIVE_STREAMING_DICTATION
     else:
         live_dict = bool(live_streaming_dictation)
+    if dialogue_followup_window is None:
+        dialogue_followup = (
+            bool(existing.get("dialogue_followup_window", DEFAULT_DIALOGUE_FOLLOWUP_WINDOW))
+            if existing is not None
+            else DEFAULT_DIALOGUE_FOLLOWUP_WINDOW
+        )
+    else:
+        dialogue_followup = bool(dialogue_followup_window)
     if orb_style is None:
         orb_st = str(existing["orb_style"]) if existing is not None else DEFAULT_ORB_STYLE
     else:
@@ -357,6 +374,7 @@ def save_voice_prefs(
         "llm_ctx_size": llm_ctx,
         "gpu_idle_park_sec": gpu_idle,
         "live_streaming_dictation": live_dict,
+        "dialogue_followup_window": dialogue_followup,
         "orb_style": orb_st,
         "orb_voice_wave": orb_wave,
         "stage_neural_bg": neural_bg,
@@ -1471,11 +1489,12 @@ class LocalNeuralTtsEngine:
             return False
         if self.lookup_instant(clean, acoustics=acoustics, speed=speed, disk_dir=disk_dir) is not None:
             return False
-        is_gaming = (
+        raw_game = (
             bool(detect_gaming_foreground() or detect_running_game_process_v2())
             if gaming_active is None
             else bool(gaming_active)
         )
+        is_gaming = classify_gaming_load_level_v2(game_active=raw_game) != "none"
         if is_gaming or not self.daemon.is_gpu_active():
             return False
         try:
@@ -1510,11 +1529,12 @@ class LocalNeuralTtsEngine:
         if not self.daemon.available():
             return False
         want_parked = bool(start_parked)
-        is_gaming = (
+        raw_game = (
             bool(detect_gaming_foreground() or detect_running_game_process_v2())
             if gaming_active is None
             else bool(gaming_active)
         )
+        is_gaming = classify_gaming_load_level_v2(game_active=raw_game) != "none"
         if want_parked:
             if self.daemon.is_running():
                 return False
@@ -1648,11 +1668,12 @@ class LocalNeuralTtsEngine:
         ac = str(acoustics or DEFAULT_ACOUSTICS).strip().lower()
         if ac not in VALID_ACOUSTICS:
             ac = DEFAULT_ACOUSTICS
-        park_after = (
+        raw_game = (
             bool(detect_gaming_foreground() or detect_running_game_process_v2())
             if gaming_active is None
             else bool(gaming_active)
         )
+        park_after = classify_gaming_load_level_v2(game_active=raw_game) != "none"
         cacheable = self._is_cacheable(raw_text, normalized, skill)
         ckey = local_pcm_cache_key(normalized, acoustics=ac, speed=speed) if cacheable else ""
 

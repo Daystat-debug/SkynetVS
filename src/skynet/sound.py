@@ -2250,13 +2250,18 @@ class Speech:
         self, *, gaming_active: bool | None = None, include_tts: bool = True
     ) -> dict[str, bool]:
         """Silently pre-warm active local neural STT/TTS daemons in background threads (0 audio output)."""
-        from .nlu.reply_variants_v2 import detect_gaming_foreground, detect_running_game_process_v2
+        from .nlu.reply_variants_v2 import (
+            classify_gaming_load_level_v2,
+            detect_gaming_foreground,
+            detect_running_game_process_v2,
+        )
 
-        is_gaming = (
+        raw_game = (
             bool(detect_gaming_foreground() or detect_running_game_process_v2())
             if gaming_active is None
             else bool(gaming_active)
         )
+        is_gaming = classify_gaming_load_level_v2(game_active=raw_game) != "none"
         if is_gaming:
             return {"stt": False, "tts": False}
         stt_started = False
@@ -2930,7 +2935,7 @@ class Speech:
                 end_silence_ms = round(max(0.0, (tail_silence_s if tail_silence_s is not None else 0.0) * 1000.0), 2)
                 if stop_only:
                     if not interruption(text):
-                        trace_log("[ЭХО КОЛОНОК · ИГНОР]",f"во время речи услышано «{text}» (dur={duration:.2f} с) — нет команды «Скайнет, замолчи»")
+                        trace_log("[ЭХО КОЛОНОК · ИГНОР]",f"во время речи услышано «{text}» (dur={duration:.2f} с) — нет команды прерывания («Скайнет, замолчи/стоп/хватит» или «замолчи/стоп/хватит, Скайнет»)")
                         recent.clear()
                         continue
                 elif address(text,ergonomic=ergo) is None:

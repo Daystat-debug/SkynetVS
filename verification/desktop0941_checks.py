@@ -1031,31 +1031,20 @@ def check_group4_memory_ux_and_4_entrypoints(app: QApplication, assets: Assets) 
                 exp.show()
                 _pump(app, 5)
 
-                # Seed 2 facts & verify live badge sync across all 4 surfaces
-                store = cp._memory_store()
+                # Seed 2 facts & verify unified home in LearningPage (zero duplicate redirect links in 0.9.43+)
+                store = lp._memory_store()
                 f1, _ = store.add_fact("Владельца зовут Сергей, основной монитор 3440×1440.", source="voice")
                 f2, _ = store.add_fact("Любимый напиток утром — крепкий чёрный кофе без сахара.", source="manual")
                 assert f1 is not None and f2 is not None
-                cp.refresh_memory_badge()
+                lp.refresh_memory_view()
                 _pump(app, 3)
 
-                assert cp.btn_memory_view.text() == "Что я помню · 2"
+                assert not hasattr(cp, "btn_memory_view"), "CoreChatPage must not duplicate memory button"
+                assert not hasattr(sp, "btn_open_memory"), "SettingsPage must not duplicate memory redirect"
                 assert "ЧТО Я ПОМНЮ (2)" in lp.memory_card_cap.text()
-                assert "3440×1440" in lp.memory_preview_label.text()
-                assert sp.memory_count_label.text() == "Сохранено фактов: 2"
+                assert len(lp._memory_card_widgets) == 2
 
-                # Entry Point 1: LearningPage top card button -> switches to Chat with «Что я помню» open!
-                exp.select_page("learning")
-                cp.set_memory_view_open(False)
-                _pump(app, 3)
-                QTest.mouseClick(lp.btn_open_memory, Qt.LeftButton)
-                _pump(app, 4)
-                assert exp.current_page == "chat"
-                assert cp.workspace_stack.currentWidget() is cp.memory_view_panel
-
-                # Entry Point 2: SettingsPage Card 1 row button -> switches to «Что я помню»,
-                # while keeping STRICTLY 3 visible top-level PanelCards in Zero-Vosk!
-                cp.set_memory_view_open(False)
+                # SettingsPage keeps STRICTLY 3 visible top-level PanelCards in Zero-Vosk
                 exp.select_page("settings")
                 _pump(app, 4)
                 vis_top_cards = {
@@ -1068,47 +1057,39 @@ def check_group4_memory_ux_and_4_entrypoints(app: QApplication, assets: Assets) 
                     "ИНТЕРФЕЙС И КОМПАКТНАЯ СФЕРА",
                     "СЕТЬ, ЗВУК И СИСТЕМНЫЕ РАЗРЕШЕНИЯ",
                 }, f"SettingsPage MUST have strictly 3 visible top-level cards, got: {vis_top_cards}"
-                QTest.mouseClick(sp.btn_open_memory, Qt.LeftButton)
-                _pump(app, 4)
-                assert exp.current_page == "chat"
-                assert cp.workspace_stack.currentWidget() is cp.memory_view_panel
 
-                # Entry Point 3: SectionsPopover (`⊞`) keeping `len(pop.tiles) == 6` + bottom memory bar!
-                cp.set_memory_view_open(False)
+                # SectionsPopover (`⊞`) keeps `len(pop.tiles) == 6` with "Память и личные фразы" & zero duplicate bar
                 exp.select_page("commands")
                 _pump(app, 4)
                 pop = exp.open_sections_popover()
                 _pump(app, 4)
                 assert len(pop.tiles) == 6
+                assert not hasattr(pop, "btn_open_memory"), "SectionsPopover must not duplicate memory bar"
                 assert "память" in pop.tiles["learning"].subtitle_text.lower()
-                assert pop.btn_open_memory.text() == "Что я помню · Долговременная память (2)"
                 tm_100 = (
                     pop.tiles["learning"]._sub_lbl.width()
                     - pop.tiles["learning"]._sub_lbl.fontMetrics().horizontalAdvance(pop.tiles["learning"]._sub_lbl.text())
                 )
                 assert tm_100 >= 4, f"Learning tile subtitle clipped at 100% DPI: tm={tm_100}"
-                QTest.mouseClick(pop.btn_open_memory, Qt.LeftButton)
+                QTest.mouseClick(pop.tiles["learning"], Qt.LeftButton)
                 _pump(app, 4)
                 assert not pop.isVisible()
-                assert exp.current_page == "chat"
-                assert cp.workspace_stack.currentWidget() is cp.memory_view_panel
+                assert exp.current_page == "learning"
 
-                # Entry Point 4: CoreChatPage `Что я помню · N` toggle + voice & text «открой память / покажи память»
+                # Voice & text «открой память / покажи память» opens unified home in LearningPage scrolled to top
                 for nav_phrase in (
                     "открой память",
                     "Скайнет, покажи память",
                     "Скайнет, открой что ты помнишь",
                 ):
                     assert is_open_memory_screen_command_v2(nav_phrase) is True
-                cp.set_memory_view_open(False)
                 exp.select_page("commands")
                 _pump(app, 3)
                 shell.submit_command("Скайнет, открой что ты помнишь")
                 _pump(app, 4)
-                assert exp.current_page == "chat"
-                assert cp.workspace_stack.currentWidget() is cp.memory_view_panel
+                assert exp.current_page == "learning"
+                assert lp.scroll.verticalScrollBar().value() == 0
 
-                cp.set_memory_view_open(False)
                 exp.select_page("commands")
                 _pump(app, 3)
                 shell.handle_voice_result(
@@ -1121,8 +1102,7 @@ def check_group4_memory_ux_and_4_entrypoints(app: QApplication, assets: Assets) 
                     }
                 )
                 _pump(app, 4)
-                assert exp.current_page == "chat"
-                assert cp.workspace_stack.currentWidget() is cp.memory_view_panel
+                assert exp.current_page == "learning"
 
                 # Stage A.1 regression: 6 consecutive `_pick_open_memory_reply()` calls (both cold and warm)
                 # MUST NEVER return `"Открыла шпаргалку возможностей."` (`"шпаргалк"`), only neutral bank phrases!
@@ -1137,8 +1117,8 @@ def check_group4_memory_ux_and_4_entrypoints(app: QApplication, assets: Assets) 
                         assert "шпаргалк" not in rep_warm.lower(), f"Help drawer phrase leaked when warm: {rep_warm!r}"
                         assert rep_warm in {"Готово, открыла.", "Открыла.", "Готово."}, rep_warm
 
-                # Inline-edit `Сохранить` pixel contrast check (current DPI)
-                card0 = cp._memory_card_widgets[0]
+                # Inline-edit `Сохранить` pixel contrast check (current DPI) directly inside LearningPage
+                card0 = lp._memory_card_widgets[0]
                 QTest.mouseClick(card0.btn_edit, Qt.LeftButton)
                 _pump(app, 4)
                 assert card0.edit_box.isVisible() and card0.edit_box.objectName() == "MemoryEditBox"
@@ -1182,19 +1162,18 @@ def check_group4_memory_ux_and_4_entrypoints(app: QApplication, assets: Assets) 
         "    with closing(host):\n"
         "        exp = shell.expanded\n"
         "        exp.resize(1180, 660); exp.show(); d41._pump(app, 5)\n"
-        "        cp = shell.chat_page\n"
-        "        cp._memory_store().add_fact('Тестовый факт для проверки контраста кнопки Сохранить.', source='manual')\n"
-        "        exp.select_page('chat'); cp.set_memory_view_open(True); d41._pump(app, 5)\n"
-        "        card0 = cp._memory_card_widgets[0]\n"
+        "        lp = shell.learning_page\n"
+        "        lp._memory_store().add_fact('Тестовый факт для проверки контраста кнопки Сохранить.', source='manual')\n"
+        "        exp.select_page('learning'); lp.focus_memory_card(); d41._pump(app, 5)\n"
+        "        card0 = lp._memory_card_widgets[0]\n"
         "        QTest.mouseClick(card0.btn_edit, Qt.LeftButton); d41._pump(app, 5)\n"
         "        contrast = d41._measure_button_contrast(card0.btn_save)\n"
         "        exp.select_page('commands'); d41._pump(app, 4)\n"
         "        pop = exp.open_sections_popover(); d41._pump(app, 4)\n"
         "        tms = {k: (t._sub_lbl.width() - t._sub_lbl.fontMetrics().horizontalAdvance(t._sub_lbl.text())) for k, t in pop.tiles.items()}\n"
-        "        mem_bar_slack = pop.btn_open_memory.width() - pop.btn_open_memory.fontMetrics().horizontalAdvance(pop.btn_open_memory.text())\n"
         "        pop.hide()\n"
         "        shell.shutdown(); desk.exit()\n"
-        "        print(json.dumps({'contrast_125': contrast, 'tile_margins_125': tms, 'mem_bar_slack_125': mem_bar_slack}))\n"
+        "        print(json.dumps({'contrast_125': contrast, 'tile_margins_125': tms}))\n"
     )
     res_125 = subprocess.run(
         [sys.executable, "-I", "-B", "-X", "utf8", "-c", probe_125],
@@ -1211,14 +1190,12 @@ def check_group4_memory_ux_and_4_entrypoints(app: QApplication, assets: Assets) 
     assert c_125["delta_lum"] >= 110.0, f"125% DPI btn_save delta_lum < 110: {c_125}"
     for tk, tm in data_125["tile_margins_125"].items():
         assert tm >= 4, f"125% DPI SectionsPopover tile {tk!r} clipped: tm={tm} ({data_125})"
-    assert data_125["mem_bar_slack_125"] >= 16, f"125% DPI popover memory bar clipped: {data_125}"
 
     return {
         "btn_save_contrast_100dpi": c_100,
         "btn_save_contrast_125dpi": c_125,
         "tile_margins_125dpi": data_125["tile_margins_125"],
-        "popover_mem_bar_slack_125dpi": data_125["mem_bar_slack_125"],
-        "all_4_entrypoints_verified": True,
+        "unified_learning_home_verified": True,
     }
 
 
@@ -1274,11 +1251,11 @@ def _export_renders_in_current_process(app: QApplication, assets: Assets, out_di
                 cp.refresh_memory_badge()
                 _pump(app, 4)
 
-                # 1) render_0941_memory_edit_open_125dpi.png — OPEN inline-editing row showing bright emerald `Сохранить`!
-                exp.select_page("chat")
-                cp.set_memory_view_open(True)
+                # 1) render_0941_memory_edit_open_125dpi.png — OPEN inline-editing row in unified LearningPage home
+                exp.select_page("learning")
+                lp.focus_memory_card()
                 _pump(app, 6)
-                card0 = cp._memory_card_widgets[0]
+                card0 = lp._memory_card_widgets[0]
                 QTest.mouseClick(card0.btn_edit, Qt.LeftButton)
                 card0.edit_input.deselect()
                 _pump(app, 6)

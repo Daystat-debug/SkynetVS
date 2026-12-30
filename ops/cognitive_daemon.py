@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 from ctypes import wintypes
+import gc
 import json
 import os
 from pathlib import Path
@@ -560,6 +561,87 @@ def _query_cuda_free_total_bytes() -> tuple[int, int] | None:
     return None
 
 
+class _PROCESS_MEMORY_COUNTERS(ctypes.Structure):
+    _fields_ = [
+        ("cb", wintypes.DWORD),
+        ("PageFaultCount", wintypes.DWORD),
+        ("PeakWorkingSetSize", ctypes.c_size_t),
+        ("WorkingSetSize", ctypes.c_size_t),
+        ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+        ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+        ("PagefileUsage", ctypes.c_size_t),
+        ("PeakPagefileUsage", ctypes.c_size_t),
+    ]
+
+
+def _query_process_working_set_mib() -> float | None:
+    """Return current process RAM WorkingSet in MiB via Win32 GetProcessMemoryInfo."""
+    if os.name != "nt":
+        return None
+    try:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetCurrentProcess.argtypes = ()
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        proc_h = k32.GetCurrentProcess()
+        pmc = _PROCESS_MEMORY_COUNTERS()
+        pmc.cb = ctypes.sizeof(_PROCESS_MEMORY_COUNTERS)
+        ok = False
+        try:
+            fn = k32.K32GetProcessMemoryInfo
+            fn.argtypes = (wintypes.HANDLE, ctypes.POINTER(_PROCESS_MEMORY_COUNTERS), wintypes.DWORD)
+            fn.restype = wintypes.BOOL
+            ok = bool(fn(proc_h, ctypes.byref(pmc), pmc.cb))
+        except AttributeError:
+            ok = False
+        if not ok:
+            psapi = ctypes.WinDLL("psapi", use_last_error=True)
+            psapi.GetProcessMemoryInfo.argtypes = (
+                wintypes.HANDLE,
+                ctypes.POINTER(_PROCESS_MEMORY_COUNTERS),
+                wintypes.DWORD,
+            )
+            psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+            ok = bool(psapi.GetProcessMemoryInfo(proc_h, ctypes.byref(pmc), pmc.cb))
+        if ok:
+            return round(float(pmc.WorkingSetSize) / (1024.0 * 1024.0), 1)
+    except Exception:
+        pass
+    return None
+
+
+def _trim_process_working_set_win32() -> bool:
+    """Flush duplicated GGUF mmap pages from process RAM WorkingSet after VRAM upload (0 disk I/O)."""
+    try:
+        gc.collect()
+    except Exception:
+        pass
+    if os.name != "nt":
+        return False
+    try:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetCurrentProcess.argtypes = ()
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        proc_h = k32.GetCurrentProcess()
+        trimmed = False
+        try:
+            fn = k32.K32EmptyWorkingSet
+            fn.argtypes = (wintypes.HANDLE,)
+            fn.restype = wintypes.BOOL
+            trimmed = bool(fn(proc_h))
+        except AttributeError:
+            trimmed = False
+        if not trimmed:
+            psapi = ctypes.WinDLL("psapi", use_last_error=True)
+            psapi.EmptyWorkingSet.argtypes = (wintypes.HANDLE,)
+            psapi.EmptyWorkingSet.restype = wintypes.BOOL
+            trimmed = bool(psapi.EmptyWorkingSet(proc_h))
+        return bool(trimmed)
+    except Exception:
+        return False
+
+
 def _load_manifest(manifest_path: Path | None) -> dict:
     if manifest_path is None:
         default = Path(__file__).resolve().with_name("engine_manifest.json")
@@ -800,6 +882,12 @@ class _LlamaCppEngine:
             except TypeError:
                 kwargs.pop("flash_attn_type", None)
                 self.llm = llama_cpp.Llama(**kwargs)
+
+        # Flush duplicated GGUF mmap pages from RAM WorkingSet after GPU layers are uploaded to VRAM.
+        self.ram_ws_before_mib: float | None = _query_process_working_set_mib()
+        if self.use_gpu:
+            _trim_process_working_set_win32()
+        self.ram_ws_after_mib: float | None = _query_process_working_set_mib()
 
         # Keep native abort callback bound to a thread-safe cancel flag
         self._cancel_event = threading.Event()
@@ -1119,7 +1207,7 @@ def main() -> int:
     load_ms = round((time.perf_counter() - t_load0) * 1000.0, 1)
 
     def _idle_watcher() -> None:
-        if backend_name not in ("cuda_8b", "moe_35b"):
+        if backend_name not in ("cuda_8b", "moe_35b", "cpu_1_7b"):
             return
         while not stop_all.is_set():
             time.sleep(1.0)
@@ -1166,6 +1254,8 @@ def main() -> int:
             "load_ms": load_ms,
             "idle_exit_sec": idle_exit_sec,
             "vram_mib": engine.vram_mib,
+            "ram_ws_before_mib": engine.ram_ws_before_mib,
+            "ram_ws_after_mib": engine.ram_ws_after_mib,
         },
     )
 
@@ -1307,6 +1397,7 @@ def main() -> int:
                         "idle_sec": idle_now,
                         "idle_exit_sec": cur_limit,
                         "vram_mib": engine.refresh_vram_mib(),
+                        "ram_ws_mib": _query_process_working_set_mib(),
                     },
                 )
             elif cmd == "set_idle_sec":

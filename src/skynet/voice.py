@@ -896,12 +896,35 @@ def address(text, *, ergonomic: bool = False):
     return (m[1] or "").strip() if m else None
 
 
+_INTERRUPTION_COMMANDS = frozenset({
+    "замолчи",
+    "замолча",
+    "стоп",
+    "хватит",
+    "хватит говорить",
+    "перестань говорить",
+    "прекрати говорить",
+})
+_TRAILING_ADDRESS_INTERRUPTION_RE = re.compile(
+    r"(.+?)[ ,.!?:;…—–-]+(?:скай ?н[еэ]т|skynet)[ ,.!?:;…—–-]*$",
+    re.I,
+)
+
+
 def interruption(text):
-    command = address(text)
-    if command is None:
+    if not isinstance(text, str):
         return False
-    norm = " ".join(command.strip().rstrip(".!?…,").lower().replace("ё", "е").split())
-    return norm in {"замолчи", "замолча", "перестань говорить", "прекрати говорить", "хватит говорить"}
+    raw = text.strip()
+    if not raw:
+        return False
+    command = address(raw)
+    if command is None:
+        m = _TRAILING_ADDRESS_INTERRUPTION_RE.fullmatch(raw)
+        if not m:
+            return False
+        command = (m.group(1) or "").strip()
+    norm = " ".join(command.strip().strip(" .!?…,:;—–-").lower().replace("ё", "е").split())
+    return norm in _INTERRUPTION_COMMANDS
 
 
 def _sanitize_dictation_text_v2(text: str, *, max_chars: int = 256) -> str:
@@ -930,6 +953,9 @@ VOICE_APPROVE_PHRASES = frozenset({
     "ладно",
     "закрой",
     "запускай",
+    "yeah",
+    "yep",
+    "yes",
 })
 VOICE_RECYCLE_APPROVE_PHRASES = frozenset({
     "подтверждаю очистку",
@@ -1057,6 +1083,9 @@ VOICE_UPDATE_APPROVE_PHRASES = frozenset({
     "подтверждаю",
     "подтвердить",
     "хорошо",
+    "yeah",
+    "yep",
+    "yes",
 })
 
 

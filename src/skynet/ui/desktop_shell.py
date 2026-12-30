@@ -2137,6 +2137,23 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._last_cognitive_voice_sentences: list[str] = []
         self._cognitive_tts_sink = None
         self._allow_cognitive_in_smoke: bool = False
+        self._last_gaming_load_level: str = "none"
+        self._last_gpu_vram_used_mb: float = 0.0
+        self._last_gpu_vram_total_mb: float = 0.0
+        self._last_gpu_util_pct: float | None = None
+        self._dialogue_followup_open: bool = False
+        self._dialogue_followup_paused: bool = False
+        self._dialogue_followup_remaining: float = 0.0
+        self._dialogue_followup_last_ts: float = 0.0
+        self._dialogue_followup_pending_after_speak: bool = False
+        self._dialogue_followup_listening: bool = False
+        self._current_turn_from_dialogue_followup: bool = False
+        self._cognitive_audio_inflight_run_id: int = 0
+        self._cognitive_audio_done_run_id: int = 0
+        self._dialogue_followup_clock = time.monotonic
+        self._dialogue_followup_timer = QTimer()
+        self._dialogue_followup_timer.setInterval(200)
+        self._dialogue_followup_timer.timeout.connect(self._tick_dialogue_followup)
         self._recycle_manually_disabled_in_session: bool = False
         self._queue_steps: list[str] = []
         self._queue_raw_steps: list[str] = []
@@ -2228,6 +2245,63 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
             _extended_has_clarify_direct_listen._sv_scenario_wrapped = True
             desktop._has_unconsumed_clarify_direct_listen = _extended_has_clarify_direct_listen
+
+        # Wrap Desktop.listen / completed / quiet in-shell so frozen src/skynet/desk.py keeps 0 bytes diff
+        orig_listen = getattr(desktop, "listen", None)
+        if callable(orig_listen) and not getattr(orig_listen, "_sv_df_wrapped", False):
+            def _listen_with_dialogue_followup():
+                if (
+                    not desktop.stopping()
+                    and desktop.worker is None
+                    and desktop.standby
+                    and desktop.modern_active
+                    and desktop.speech.name == desktop.options.get("model")
+                    and not desktop.host.dictating()
+                    and not desktop.host.pending
+                    and not desktop._command_window_open
+                    and not desktop._command_window_has_blocking_state()
+                    and not desktop._has_unconsumed_clarify_direct_listen()
+                    and self.is_dialogue_followup_open()
+                ):
+                    if self._open_dialogue_followup_listen():
+                        return
+                return orig_listen()
+
+            _listen_with_dialogue_followup._sv_df_wrapped = True
+            desktop.listen = _listen_with_dialogue_followup
+
+        orig_completed = getattr(desktop, "completed", None)
+        if callable(orig_completed) and not getattr(orig_completed, "_sv_df_wrapped", False):
+            def _completed_with_dialogue_followup(kind, ticket, result):
+                was_df = bool(kind == "listen" and self._dialogue_followup_listening)
+                if kind == "listen":
+                    self._dialogue_followup_listening = False
+                if kind == "speak":
+                    inflight_rid = self._cognitive_audio_inflight_run_id
+                    if inflight_rid:
+                        self._cognitive_audio_inflight_run_id = 0
+                        if result is not None:
+                            self._cognitive_audio_done_run_id = inflight_rid
+                    if result is not None:
+                        self.on_voice_speak_completed(result)
+                self._current_turn_from_dialogue_followup = was_df
+                try:
+                    return orig_completed(kind, ticket, result)
+                finally:
+                    self._current_turn_from_dialogue_followup = False
+
+            _completed_with_dialogue_followup._sv_df_wrapped = True
+            desktop.completed = _completed_with_dialogue_followup
+
+        orig_quiet = getattr(desktop, "quiet", None)
+        if callable(orig_quiet) and not getattr(orig_quiet, "_sv_df_wrapped", False):
+            def _quiet_with_dialogue_followup():
+                self._dialogue_followup_listening = False
+                self.close_dialogue_followup_window()
+                return orig_quiet()
+
+            _quiet_with_dialogue_followup._sv_df_wrapped = True
+            desktop.quiet = _quiet_with_dialogue_followup
         if workarea is None:
             screen = QApplication.primaryScreen()
             workarea = QRect(screen.availableGeometry()) if screen is not None else QRect(0, 0, 1536, 816)
@@ -2273,11 +2347,16 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         desktop.options["voice_register"] = str(vp.get("voice_register") or "auto")
         desktop.options["llm_mode"] = str(vp.get("llm_mode") or "auto_hybrid")
         desktop.options["llm_ctx_size"] = int(vp.get("llm_ctx_size", 4096) or 4096)
+        desktop.options["dialogue_followup_window"] = bool(vp.get("dialogue_followup_window", True))
         self._cw_verified_speaker: tuple[object, float] | None = None
         self._active_voice_speaker_name: str = ""
         self._active_voice_speaker_role: str = "owner"
         self._voice_register_local_dt_override = None
-        from skynet.nlu.cognitive_core_v2 import CognitiveCoreClientV2
+        from skynet.nlu.cognitive_core_v2 import (
+            CognitiveCoreClientV2,
+            load_cognitive_voice_history_v2,
+            voice_history_message_limit_v2,
+        )
 
         self.cognitive_core = CognitiveCoreClientV2(
             mode=desktop.options["llm_mode"],
@@ -2287,6 +2366,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             before_gpu_wake_cb=self._evict_peers_before_llm_wake,
         )
         desktop.cognitive_core = self.cognitive_core
+        if prof_path is not None:
+            self._cognitive_voice_history = load_cognitive_voice_history_v2(
+                prof_path,
+                max_messages=voice_history_message_limit_v2(int(desktop.options["llm_ctx_size"])),
+            )
         self.orb.set_style(self.state.orb_style)
         self.orb.set_voice_wave(self.state.orb_voice_wave)
         self.expanded.apply_state(self.state)
@@ -2368,9 +2452,6 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         sc_run_sig = getattr(self.learning_page, "scenario_run_requested", None)
         if sc_run_sig is not None:
             sc_run_sig.connect(self._run_personal_scenario)
-        lp_mem_sig = getattr(self.learning_page, "open_memory_requested", None)
-        if lp_mem_sig is not None:
-            lp_mem_sig.connect(self.open_memory_screen)
         self.windows_page.command_requested.connect(
             lambda txt: self._run_page_command(txt, stay_on_page=True, source_page="capture")
         )
@@ -2386,9 +2467,6 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.settings_page.switch_to_classic_requested.connect(desktop.open_classic_ui)
         self.settings_page.compact_mode_changed.connect(self._on_compact_mode_saved)
         self.settings_page.open_updates_requested.connect(lambda: self.open_expanded("diagnostics"))
-        sp_mem_sig = getattr(self.settings_page, "open_memory_requested", None)
-        if sp_mem_sig is not None:
-            sp_mem_sig.connect(self.open_memory_screen)
         hotkey_sig = getattr(self.settings_page, "global_hotkey_changed", None)
         if hotkey_sig is not None:
             hotkey_sig.connect(self._on_settings_global_hotkey_changed)
@@ -2597,6 +2675,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         llm_vram = float(llm_tel.get("vram_mib") or 0.0)
         gpu_vram_used_mb = float(pc.get("gpu_vram_used_mb") or 0.0)
         gpu_vram_total_mb = float(pc.get("gpu_vram_total_mb") or 0.0)
+        gpu_util_pct_val = (
+            float(pc.get("gpu_util_percent") or 0.0)
+            if bool(pc.get("gpu_telemetry_available", False))
+            else None
+        )
+        self._last_gpu_vram_used_mb = gpu_vram_used_mb
+        self._last_gpu_vram_total_mb = gpu_vram_total_mb
+        self._last_gpu_util_pct = gpu_util_pct_val
         vram_total_raw = round(stt_vram + tts_vram + llm_vram, 1)
         vram_total = (
             round(min(vram_total_raw, gpu_vram_used_mb), 1)
@@ -2605,7 +2691,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         )
         cog = getattr(self, "cognitive_core", None)
         if cog is not None and hasattr(cog, "set_gpu_vram_snapshot") and gpu_vram_total_mb > 0.0:
-            cog.set_gpu_vram_snapshot(gpu_vram_used_mb, gpu_vram_total_mb)
+            cog.set_gpu_vram_snapshot(gpu_vram_used_mb, gpu_vram_total_mb, gpu_util_pct=gpu_util_pct_val)
         stt_mode = str(stt_tel.get("mode") or "auto_hybrid")
         gaming_parked = bool(getattr(self, "_last_gaming_guard_parked", False))
         if stt_mode == "parakeet_cpu" and tts_tel.get("state") != "warm" and llm_vram <= 0.0:
@@ -3335,6 +3421,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         d.options["gpu_idle_park_sec"] = gpu_idle_sec
         live_stream = bool(vp.get("live_streaming_dictation", True))
         d.options["live_streaming_dictation"] = live_stream
+        dialogue_fw = bool(vp.get("dialogue_followup_window", True))
+        d.options["dialogue_followup_window"] = dialogue_fw
+        if not dialogue_fw and getattr(self, "_dialogue_followup_open", False):
+            self.close_dialogue_followup_window()
         orb_style = str(vp.get("orb_style") or "salvation_ruby")
         orb_wave = bool(vp.get("orb_voice_wave", True))
         neural_bg = bool(vp.get("stage_neural_bg", True))
@@ -4124,11 +4214,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         return (True, msg)
 
     def open_memory_screen(self) -> None:
-        """Open ExpandedWindow directly on the «Что я помню» long-term memory screen."""
-        self.open_expanded("chat")
-        cp = getattr(self, "chat_page", None)
-        if cp is not None and hasattr(cp, "set_memory_view_open"):
-            cp.set_memory_view_open(True)
+        """Open ExpandedWindow directly on LearningPage («Обучение и память») scrolled to the top memory card."""
+        self.open_expanded("learning")
+        lp = getattr(self, "learning_page", None)
+        if lp is not None and hasattr(lp, "focus_memory_card"):
+            lp.focus_memory_card()
 
     def _run_open_memory_screen_command(
         self,
@@ -6137,13 +6227,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     and self.desktop.host.personal(clean).state == "missing"
                     and self.desktop.host.personal(stripped_q).state == "missing"
                 )
+                from skynet.nlu.cognitive_core_v2 import is_standalone_voice_negation_v2
+
                 body_norm = " ".join(
                     stripped_q.lower().replace("ё", "е").strip(" .,!?;:—–-«»\"'").split()
                 )
-                is_negation = (
-                    body_norm in ("не", "не надо")
-                    or body_norm.startswith(("не ", "не надо ", "не надо,", "нет ", "нельзя "))
-                )
+                is_negation = is_standalone_voice_negation_v2(body_norm)
                 is_confirm_token = body_norm in {"да", "нет", "отмена", "подтверждаю", "ок"}
                 if no_s1_skill and len(body_norm) >= 4 and not is_negation and not is_confirm_token:
                     if card_id is not None and card_id != self.state.card_id():
@@ -6247,9 +6336,20 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.state.last_result_text = str(message)
             self.poll_voice(force=True)
 
-    def handle_voice_result(self, r: dict, *, raw_result: object = "", from_command_window: bool = False) -> None:
+    def handle_voice_result(
+        self,
+        r: dict,
+        *,
+        raw_result: object = "",
+        from_command_window: bool = False,
+        from_dialogue_followup: bool = False,
+    ) -> None:
         """Modalless Modern UI voice router (zero QMessageBox/QDialog calls)."""
         from skynet import voice as skynet_voice
+        from skynet.nlu.cognitive_core_v2 import (
+            classify_dialogue_followup_input_v2,
+            is_standalone_voice_negation_v2,
+        )
 
         voice_perf = skynet_voice.take_active_voice_perf()
         status = str(r.get("status") or "")
@@ -6267,6 +6367,20 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             or (raw_spoken and skynet_voice.address(raw_spoken, ergonomic=True) is not None)
         )
         cw_active = bool(from_command_window or self.desktop.is_command_window_open())
+        df_active = bool(
+            from_dialogue_followup
+            or self._current_turn_from_dialogue_followup
+            or self.is_dialogue_followup_open()
+        )
+
+        if df_active and self._current_gaming_load_level() != "none":
+            self.close_dialogue_followup_window()
+            df_active = False
+
+        if df_active and had_prefix:
+            # Owner spoke explicit «Скайнет, ...» -> exit dialogue followup and process normally!
+            self.close_dialogue_followup_window()
+            df_active = False
 
         spk_allowed, spk_role, spk_name = self._evaluate_voice_speaker_gate(
             r,
@@ -6279,6 +6393,84 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         self._active_voice_speaker_role = spk_role
         self._active_voice_speaker_name = spk_name
+
+        # Triple-Shield Live Dialogue Follow-Up Window (8 s without «Скайнет», strictly zero OS commands!)
+        if (
+            df_active
+            and not had_prefix
+            and not self.desktop.host.closed
+            and not self.desktop.host.dictating()
+            and not self.state.has_active_decision()
+            and not self.state.has_active_clarification()
+            and not self.desktop.host.pending
+        ):
+            if status == "WAKE":
+                self.close_dialogue_followup_window()
+            elif (
+                status in ("PROPOSED", "VOICE_COMMAND_CHAIN", "VOICE_SHELL_COMMAND", "VOICE_UPDATE_CHECK")
+                or "review" in r
+            ):
+                # SHIELD 1: Block any OS/system command without explicit «Скайнет» prefix — ZERO review() calls, ZERO TTS!
+                if r.get("review") and hasattr(self.desktop.client.voice, "discard_preview"):
+                    self.desktop.client.voice.discard_preview(r["review"])
+                if r.get("edit") and hasattr(self.desktop.client.voice, "take_correction"):
+                    self.desktop.client.voice.take_correction(r["edit"])
+                blocked_txt = str(r.get("text") or raw_spoken or "").strip()
+                self.close_dialogue_followup_window()
+                skynet_voice.trace_log(
+                    "[ЖИВАЯ БЕСЕДА · ЩИТ 1]",
+                    f"системная команда без «Скайнет» заблокирована ({status}, 0 review): «{blocked_txt[:100]}»",
+                )
+                self._apply_all()
+                self.poll_voice(force=True)
+                return
+            else:
+                if r.get("edit") and hasattr(self.desktop.client.voice, "take_correction"):
+                    self.desktop.client.voice.take_correction(r["edit"])
+                spoken_df = str(r.get("text") or raw_spoken or "").strip()
+                last_u_hist = ""
+                last_a_hist = ""
+                for h_item in reversed(self._cognitive_voice_history[-6:]):
+                    role_h = str(h_item.get("role") or "")
+                    content_h = str(h_item.get("content") or "")
+                    if not last_a_hist and role_h == "assistant" and content_h:
+                        last_a_hist = content_h
+                    elif not last_u_hist and role_h == "user" and content_h:
+                        last_u_hist = content_h
+                    if last_u_hist and last_a_hist:
+                        break
+                df_kind = classify_dialogue_followup_input_v2(
+                    spoken_df,
+                    last_user_prompt=last_u_hist,
+                    last_assistant_reply=last_a_hist,
+                )
+                if df_kind in ("close", "noise") or is_standalone_voice_negation_v2(spoken_df):
+                    # SHIELD 2: Quietly close live dialogue window on closing phrases or household noise (0 TTS!)
+                    self.close_dialogue_followup_window()
+                    skynet_voice.trace_log(
+                        "[ЖИВАЯ БЕСЕДА · ЩИТ 2]",
+                        f"тихое закрытие ({df_kind}, 0 TTS): «{spoken_df[:80]}»",
+                    )
+                    self._apply_all()
+                    self.poll_voice(force=True)
+                    return
+                llm_mode = str(self.desktop.options.get("llm_mode") or "auto_hybrid").strip().lower()
+                cog = getattr(self, "cognitive_core", None)
+                cog_allowed = (not self.desktop.smoke) or bool(getattr(self, "_allow_cognitive_in_smoke", False))
+                cog_ready = bool(cog_allowed and llm_mode != "off" and cog is not None and cog.is_available())
+                if cog_ready:
+                    self.pause_dialogue_followup_window()
+                    self.start_cognitive_voice_turn(
+                        spoken_df,
+                        source="voice",
+                        speaker_name=spk_name,
+                        speaker_role=spk_role,
+                    )
+                    return
+                self.close_dialogue_followup_window()
+                self._apply_all()
+                self.poll_voice(force=True)
+                return
 
         if status == "WAKE":
             self.desktop.warm_edge_socket_if_ready()
@@ -6797,10 +6989,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             body_norm = " ".join(
                 unrec_body.lower().replace("ё", "е").strip(" .,!?;:—–-«»\"'").split()
             )
-            is_negation = (
-                body_norm in ("не", "не надо")
-                or body_norm.startswith(("не ", "не надо ", "не надо,", "нет ", "нельзя "))
-            )
+            is_negation = is_standalone_voice_negation_v2(body_norm)
             is_confirm_token = body_norm in {"да", "нет", "отмена", "подтверждаю", "ок"}
             if len(body_norm) >= 2 and not is_negation and not is_confirm_token:
                 llm_mode = str(self.desktop.options.get("llm_mode") or "auto_hybrid").strip().lower()
@@ -7214,6 +7403,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             except Exception:
                 pass
         self._cognitive_active = False
+        self._cognitive_audio_inflight_run_id = 0
+        self._dialogue_followup_pending_after_speak = False
 
     def _build_voice_tts_options(self) -> dict:
         self._sync_voice_register_runtime_hints()
@@ -7529,6 +7720,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
     ) -> None:
         """Attach Desktop.audio('speak', speak_stream) once any active mic/audio worker finishes exiting."""
         if self._shut_down or self.desktop.exiting or run_id != self._cognitive_run_id or cancel_ev.is_set():
+            if self._cognitive_audio_inflight_run_id == run_id:
+                self._cognitive_audio_inflight_run_id = 0
             return
         if self.desktop.worker is not None or self.desktop.stopping():
             if retries_left > 0:
@@ -7538,6 +7731,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         self._attach_cognitive_stream_audio(rid, q, o, ce, retries_left=rl)
                     ),
                 )
+            else:
+                if self._cognitive_audio_inflight_run_id == run_id:
+                    self._cognitive_audio_inflight_run_id = 0
+                    self._cognitive_audio_done_run_id = run_id
+                if self._dialogue_followup_pending_after_speak and not self._cognitive_active:
+                    self._dialogue_followup_pending_after_speak = False
+                    if self.can_open_dialogue_followup_window():
+                        self.open_dialogue_followup_window(8)
             return
         mon = bool(opts.get("interrupt", False))
         self.desktop.audio(
@@ -7547,6 +7748,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             ),
             monitor=mon,
         )
+        if self.desktop.worker is None and self._cognitive_audio_inflight_run_id == run_id:
+            self._cognitive_audio_inflight_run_id = 0
+            self._cognitive_audio_done_run_id = run_id
+            if self._dialogue_followup_pending_after_speak and not self._cognitive_active:
+                self._dialogue_followup_pending_after_speak = False
+                if self.can_open_dialogue_followup_window():
+                    self.open_dialogue_followup_window(8)
 
     def _try_handle_memory_command(
         self,
@@ -7596,9 +7804,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 removed = store.forget_matching(cmd.payload)
                 if removed is not None:
                     reply_txt = f"Забыла факт: {removed.fact_text}."
-                    cp = getattr(self, "chat_page", None)
-                    if cp is not None:
-                        cp._last_deleted_memory_fact = removed
+                    lp = getattr(self, "learning_page", None)
+                    if lp is not None and hasattr(lp, "show_memory_undo_banner"):
+                        lp.show_memory_undo_banner(removed)
                 else:
                     reply_txt = "Не нашла подходящего факта в памяти."
                     tone = "warn"
@@ -7610,12 +7818,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.last_result_text = reply_txt
         self.state.add_journal(text, label, tone, reply_txt, source=source)
         skynet_voice.trace_log("[ЯДРО v2 · ПАМЯТЬ]", f"{cmd.action} ({source}): «{reply_txt[:140]}»")
-        cp = getattr(self, "chat_page", None)
-        if cp is not None and hasattr(cp, "refresh_memory_badge"):
+        lp = getattr(self, "learning_page", None)
+        if lp is not None and hasattr(lp, "refresh_memory_view"):
             try:
-                cp.refresh_memory_badge()
-                if cp.btn_memory_view.isChecked():
-                    cp.refresh_memory_view()
+                lp.refresh_memory_view()
             except Exception:
                 pass
         sp_mode = self.desktop.get_spoken_mode()
@@ -7625,6 +7831,201 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self.desktop.pause_command_window()
             self.desktop.speak_reply(reply_txt)
         return True
+
+    def _current_gaming_load_level(self, *, game_active: bool | None = None) -> str:
+        from skynet.nlu.reply_variants_v2 import (
+            classify_gaming_load_level_v2,
+            detect_gaming_foreground,
+            detect_running_game_process_v2,
+        )
+
+        if game_active is None:
+            if self.desktop.smoke and self._last_gaming_load_level == "none":
+                return "none"
+            is_game = bool(detect_gaming_foreground() or detect_running_game_process_v2())
+        else:
+            is_game = bool(game_active)
+        if not is_game:
+            return "none"
+        cog = getattr(self, "cognitive_core", None)
+        if cog is not None and hasattr(cog, "gaming_load_level"):
+            return cog.gaming_load_level(gaming_active=True)
+        tot = float(self._last_gpu_vram_total_mb or 0.0)
+        used = float(self._last_gpu_vram_used_mb or 0.0)
+        free_v = max(0.0, tot - used) if tot > 0.0 else None
+        return classify_gaming_load_level_v2(
+            free_vram_mib=free_v,
+            gpu_util_pct=self._last_gpu_util_pct,
+            hw_tier=int(getattr(self, "_hw_tier", 3)),
+            game_active=True,
+        )
+
+    def is_dialogue_followup_enabled(self) -> bool:
+        return bool(self.desktop.options.get("dialogue_followup_window", True))
+
+    def can_open_dialogue_followup_window(self) -> bool:
+        if self._shut_down or self.desktop.exiting or self.desktop.host.closed:
+            return False
+        if not self.desktop.standby or not self.is_dialogue_followup_enabled():
+            return False
+        if self.desktop.host.dictating():
+            return False
+        if (
+            self.state.has_active_decision()
+            or self.state.has_active_clarification()
+            or self.desktop.host.pending is not None
+            or bool(self.state.waiting_label)
+            or self.state.pending_dictation is not None
+        ):
+            return False
+        if self._current_gaming_load_level() != "none":
+            return False
+        return True
+
+    def is_dialogue_followup_open(self) -> bool:
+        if not self._dialogue_followup_open:
+            return False
+        if self._shut_down or self.desktop.exiting or self.desktop.host.closed or not self.desktop.standby:
+            return False
+        if self.desktop.host.dictating() or self._current_gaming_load_level() != "none":
+            return False
+        return True
+
+    def _advance_dialogue_followup_clock(self) -> None:
+        if not self._dialogue_followup_open:
+            return
+        now = float(self._dialogue_followup_clock())
+        if self._dialogue_followup_paused or self._cognitive_active:
+            self._dialogue_followup_last_ts = now
+            return
+        if (
+            self.desktop.worker is not None
+            and self.desktop.stop_event is not None
+            and getattr(self.desktop.stop_event, "kind", "") in ("speak", "preview", "prepare")
+        ):
+            self._dialogue_followup_last_ts = now
+            return
+        dt = max(0.0, now - self._dialogue_followup_last_ts)
+        self._dialogue_followup_last_ts = now
+        self._dialogue_followup_remaining = max(0.0, self._dialogue_followup_remaining - dt)
+
+    def dialogue_followup_remaining_sec(self) -> int:
+        if not self.is_dialogue_followup_open():
+            return 0
+        self._advance_dialogue_followup_clock()
+        return max(0, min(8, int(math.ceil(self._dialogue_followup_remaining))))
+
+    def open_dialogue_followup_window(self, seconds: int = 8) -> bool:
+        if not self.can_open_dialogue_followup_window():
+            self.close_dialogue_followup_window()
+            return False
+        if self.desktop.is_command_window_open():
+            self.desktop.close_command_window(reset_duck=False)
+        self._dialogue_followup_open = True
+        self._dialogue_followup_paused = False
+        self._dialogue_followup_remaining = float(max(1, min(8, int(seconds))))
+        self._dialogue_followup_last_ts = float(self._dialogue_followup_clock())
+        self._dialogue_followup_pending_after_speak = False
+        if not self._dialogue_followup_timer.isActive():
+            self._dialogue_followup_timer.start()
+        self.state.dialogue_followup_active = True
+        self.state.dialogue_followup_remaining_sec = int(math.ceil(self._dialogue_followup_remaining))
+        self._apply_all()
+        if (
+            self.desktop.standby
+            and not self.desktop.exiting
+            and self.desktop.worker is not None
+            and self.desktop.stop_event is not None
+            and getattr(self.desktop.stop_event, "kind", "") == "address"
+        ):
+            # Preempt deaf-to-unprefixed-speech address worker (Race A) so mic switches cleanly to listen
+            self.desktop.client.voice.listener = None
+            self.desktop.ticket = None
+            self.desktop.stop_event.set()
+            self.desktop.refresh_audio()
+            self.desktop.schedule_resume(30)
+        elif self.desktop.standby and not self.desktop.exiting and self.desktop.worker is None:
+            self.desktop.schedule_resume(30)
+        return True
+
+    def _open_dialogue_followup_listen(self) -> bool:
+        if not self.is_dialogue_followup_open() or self.desktop.stopping() or self.desktop.worker is not None:
+            return False
+        rem = float(self.dialogue_followup_remaining_sec())
+        if rem <= 0.25:
+            self.close_dialogue_followup_window()
+            return False
+        slice_sec = max(1, min(8, int(math.ceil(rem))))
+        opts = dict(self.desktop.options, seconds=slice_sec, finish_phrase=True, ergonomic_chain=True)
+        self.desktop.warm_edge_socket_if_ready()
+        self.desktop.client.voice.awaiting = None
+        self._dialogue_followup_listening = True
+        self.desktop.audio("listen", lambda cancel: self.desktop.speech.hear(opts, cancel, choices=False), wake=False)
+        if self.desktop.worker is None:
+            self._dialogue_followup_listening = False
+            return False
+        return True
+
+    def pause_dialogue_followup_window(self) -> None:
+        if not self._dialogue_followup_open:
+            return
+        self._advance_dialogue_followup_clock()
+        self._dialogue_followup_paused = True
+        self._dialogue_followup_last_ts = float(self._dialogue_followup_clock())
+
+    def close_dialogue_followup_window(self) -> None:
+        was_open = self._dialogue_followup_open or self.state.dialogue_followup_active
+        self._dialogue_followup_open = False
+        self._dialogue_followup_paused = False
+        self._dialogue_followup_remaining = 0.0
+        self._dialogue_followup_last_ts = 0.0
+        self._dialogue_followup_pending_after_speak = False
+        if self._dialogue_followup_timer.isActive():
+            self._dialogue_followup_timer.stop()
+        self.state.dialogue_followup_active = False
+        self.state.dialogue_followup_remaining_sec = 0
+        if was_open and not self._shut_down and not self.desktop.exiting:
+            self._apply_all()
+
+    def on_voice_speak_completed(self, result) -> None:
+        if not self._dialogue_followup_pending_after_speak:
+            return
+        self._dialogue_followup_pending_after_speak = False
+        if result is None or self._cognitive_active:
+            return
+        if self.can_open_dialogue_followup_window():
+            self.open_dialogue_followup_window(8)
+
+    def _tick_dialogue_followup(self) -> None:
+        if not self.is_dialogue_followup_open():
+            if self._dialogue_followup_open or self._dialogue_followup_timer.isActive():
+                self.close_dialogue_followup_window()
+            return
+        self._advance_dialogue_followup_clock()
+        if self._dialogue_followup_paused or self._cognitive_active:
+            return
+        if self._dialogue_followup_remaining <= 0.0:
+            was_listening = bool(
+                self._dialogue_followup_listening
+                and self.desktop.worker is not None
+                and self.desktop.stop_event is not None
+                and getattr(self.desktop.stop_event, "kind", "") == "listen"
+            )
+            self._dialogue_followup_listening = False
+            self.close_dialogue_followup_window()
+            if was_listening:
+                self.desktop.ticket = None
+                self.desktop.client.voice.window = None
+                self.desktop.stop_event.set()
+                self.desktop.refresh_audio()
+            elif self.desktop.worker is None and self.desktop.standby:
+                self.desktop.schedule_resume(40)
+            return
+        rem_sec = int(math.ceil(self._dialogue_followup_remaining))
+        if rem_sec != self.state.dialogue_followup_remaining_sec or not self.state.dialogue_followup_active:
+            self.state.dialogue_followup_active = True
+            self.state.dialogue_followup_remaining_sec = rem_sec
+            self._apply_all()
 
     def start_cognitive_voice_turn(
         self,
@@ -7638,7 +8039,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         """Launch non-blocking System 2 voice dialogue turn with sentence-streaming ESpeech TTS and instant Stop."""
         from queue import Queue
         from skynet import voice as skynet_voice
-        from skynet.nlu.cognitive_core_v2 import VoiceSentenceChunker, strip_markdown_for_voice_v2
+        from skynet.nlu.cognitive_core_v2 import (
+            VoiceSentenceChunker,
+            strip_markdown_for_voice_v2,
+            voice_history_message_limit_v2,
+        )
 
         clean_prompt = str(prompt or "").strip()
         cog = getattr(self, "cognitive_core", None)
@@ -7646,6 +8051,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return False
 
         self.cancel_cognitive_voice_turn()
+        self._dialogue_followup_pending_after_speak = False
+        self._cognitive_audio_inflight_run_id = 0
+        self._cognitive_audio_done_run_id = 0
+        if self.desktop.is_command_window_open():
+            self.desktop.close_command_window(reset_duck=False)
         self._cognitive_run_id += 1
         run_id = self._cognitive_run_id
         self._cognitive_active = True
@@ -7673,10 +8083,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
         sp_mode = self.desktop.get_spoken_mode()
         will_speak = (sp_mode == "always") or (sp_mode == "voice_only" and (source == "voice"))
-        if will_speak and self.desktop.is_command_window_open():
-            self.desktop.pause_command_window()
         allow_audio = (not self.desktop.smoke) or bool(getattr(self, "_allow_cognitive_audio_in_smoke", False))
         if will_speak and allow_audio:
+            self._cognitive_audio_inflight_run_id = run_id
             opts = self._build_voice_tts_options()
             if self.desktop.worker is not None and self.desktop.stop_event is not None:
                 kind = getattr(self.desktop.stop_event, "kind", "")
@@ -7695,13 +8104,21 @@ class ProductionDesktopShell(DesktopShellCoordinator):
 
         self._apply_all()
 
-        history_copy = list(self._cognitive_voice_history[-6:])
-        if bool(getattr(self, "_last_gaming_guard_parked", False)):
+        if self._last_gaming_load_level == "heavy_3d" or bool(getattr(self, "_last_gaming_guard_parked", False)):
             gaming_flag: bool | None = True
         elif self.desktop.smoke:
             gaming_flag = False
         else:
             gaming_flag = None
+        llm_ctx_size = int(self.desktop.options.get("llm_ctx_size") or 4096)
+        eff_backend = ""
+        try:
+            eff_backend = str(cog.resolve_effective_backend(gaming_active=gaming_flag) or "")
+        except Exception:
+            eff_backend = ""
+        hist_lim = voice_history_message_limit_v2(llm_ctx_size, backend=eff_backend)
+        history_copy = list(self._cognitive_voice_history[-hist_lim:])
+
         tts_sink = self._cognitive_tts_sink
         mem_prompt = ""
         web_enabled = True
@@ -7724,13 +8141,15 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             except Exception:
                 mem_prompt = ""
         use_web_voice = False
+        web_query_voice = clean_prompt
         if web_enabled and not diag_context:
             try:
-                from skynet.nlu.web_grounding_v2 import needs_fresh_web_grounding_v2
+                from skynet.nlu.web_grounding_v2 import resolve_contextual_web_query_v2
 
-                use_web_voice = bool(needs_fresh_web_grounding_v2(clean_prompt))
+                use_web_voice, web_query_voice = resolve_contextual_web_query_v2(clean_prompt, history_copy)
             except Exception:
                 use_web_voice = False
+                web_query_voice = clean_prompt
         smoke_flag = bool(self.desktop.smoke)
         web_fetcher = getattr(self, "_web_fetcher_fn", None)
         eff_voice_reg = self.effective_voice_register()
@@ -7747,7 +8166,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     from skynet.nlu.web_grounding_v2 import fetch_web_grounding_v2
 
                     w_res = fetch_web_grounding_v2(
-                        clean_prompt,
+                        web_query_voice,
                         smoke=smoke_flag,
                         fetcher_fn=web_fetcher,
                     )
@@ -7834,12 +8253,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         if run_id != self._cognitive_run_id:
             return
         from skynet import voice as skynet_voice
-        from skynet.nlu.cognitive_core_v2 import strip_markdown_for_voice_v2
+        from skynet.nlu.cognitive_core_v2 import (
+            save_cognitive_voice_history_v2,
+            strip_markdown_for_voice_v2,
+            voice_history_message_limit_v2,
+        )
 
         self._cognitive_active = False
         prompt_txt = self._cognitive_prompt
         src = self._cognitive_source
         if getattr(reply, "cancelled", False):
+            self.close_dialogue_followup_window()
             skynet_voice.trace_log("[ЯДРО v2 · ДИАЛОГ]", "голосовой ответ прерван владельцем (0 договариваний)")
             self.poll_voice(force=True)
             return
@@ -7853,16 +8277,43 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 clean_ans,
                 source=src,
             )
+            llm_ctx_size = int(self.desktop.options.get("llm_ctx_size") or 4096)
+            store_lim = voice_history_message_limit_v2(llm_ctx_size)
             self._cognitive_voice_history.append({"role": "user", "content": prompt_txt})
             self._cognitive_voice_history.append({"role": "assistant", "content": clean_ans})
-            if len(self._cognitive_voice_history) > 8:
-                del self._cognitive_voice_history[:-8]
+            if len(self._cognitive_voice_history) > store_lim:
+                del self._cognitive_voice_history[:-store_lim]
+            if not self.desktop.host.closed:
+                try:
+                    save_cognitive_voice_history_v2(
+                        self.desktop.host.profile.path,
+                        self._cognitive_voice_history,
+                        max_messages=store_lim,
+                    )
+                except (OSError, ValueError):
+                    pass
             skynet_voice.trace_log(
                 "[ЯДРО v2 · ДИАЛОГ]",
                 f"ответ готов ({getattr(reply, 'backend', '')}, ttft={getattr(reply, 'ttft_ms', 0.0):.0f} мс, "
                 f"{getattr(reply, 'tok_per_sec', 0.0):.1f} tok/s): «{clean_ans[:140]}»",
             )
+            # Arm or open safe 8 s Live Dialogue Follow-Up Window strictly after voice reply
+            if src == "voice" and self.can_open_dialogue_followup_window():
+                audio_still_inflight = bool(
+                    self._cognitive_audio_inflight_run_id == run_id
+                    and self._cognitive_audio_done_run_id != run_id
+                )
+                speaking_now = bool(
+                    self.desktop.worker is not None
+                    and self.desktop.stop_event is not None
+                    and getattr(self.desktop.stop_event, "kind", "") == "speak"
+                )
+                if audio_still_inflight or speaking_now:
+                    self._dialogue_followup_pending_after_speak = True
+                else:
+                    self.open_dialogue_followup_window(8)
         else:
+            self.close_dialogue_followup_window()
             err = str(getattr(reply, "error", "") or "")
             fallback = self._pick_unrecognized_command_reply()
             self.state.last_result_text = fallback
@@ -7872,7 +8323,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.poll_voice(force=True)
 
     def _poll_gaming_vram_guard(self, *, now: float | None = None, force: bool = False) -> bool:
-        """Proactively park active GPU STT/TTS/LLM daemons (0.0 MiB VRAM) within <= 2.5 s of a fullscreen game launch."""
+        """3-tier Intelligent Game Guard ('none' | 'light_3d' | 'heavy_3d') by VRAM headroom & GPU %."""
         if not force:
             if self.desktop.smoke or QApplication.platformName().lower() != "windows":
                 return False
@@ -7883,23 +8334,46 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         from skynet.nlu.reply_variants_v2 import detect_gaming_foreground, detect_running_game_process_v2
 
         bg_game = detect_running_game_process_v2()
-        is_gaming = bool(detect_gaming_foreground() or bg_game)
-        self._last_gaming_guard_parked = is_gaming
+        is_game = bool(detect_gaming_foreground() or bg_game)
+        game_level = self._current_gaming_load_level(game_active=is_game) if is_game else "none"
+        self._last_gaming_load_level = game_level
+        self._last_gaming_guard_parked = game_level == "heavy_3d"
         parked_any = False
+
+        # SHIELD 3: immediately close live dialogue follow-up window upon any 3D game launch (light_3d or heavy_3d)
+        if game_level != "none" and self._dialogue_followup_open:
+            self.close_dialogue_followup_window()
+
         speech = getattr(self.desktop, "speech", None)
-        if is_gaming and speech is not None and hasattr(speech, "has_active_gpu_daemons") and speech.has_active_gpu_daemons():
+        if (
+            game_level in ("light_3d", "heavy_3d")
+            and speech is not None
+            and hasattr(speech, "has_active_gpu_daemons")
+            and speech.has_active_gpu_daemons()
+        ):
             if speech.park_gpu_daemons_async():
                 parked_any = True
-        cog = getattr(self, "cognitive_core", None)
-        if is_gaming and cog is not None and cog.is_gpu_active():
-            if cog.park_async(only_gpu=True):
-                parked_any = True
-                try:
-                    from skynet import voice as skynet_voice
 
-                    skynet_voice.trace_log("[GPU · ИГРОВОЙ СТОРОЖ]", "обнаружена игра — парковка: Cognitive Core GPU -> 0.0 MiB")
-                except Exception:
-                    pass
+        cog = getattr(self, "cognitive_core", None)
+        if cog is not None:
+            if game_level == "heavy_3d":
+                if cog.is_gpu_active() and cog.park_async(only_gpu=True):
+                    parked_any = True
+                    try:
+                        from skynet import voice as skynet_voice
+
+                        skynet_voice.trace_log(
+                            "[GPU · ИГРОВОЙ СТОРОЖ]",
+                            "тяжёлая 3D-игра (heavy_3d) — парковка: Cognitive Core GPU -> 0.0 MiB",
+                        )
+                    except Exception:
+                        pass
+            elif game_level == "light_3d":
+                if hasattr(cog, "set_light_game_idle_park"):
+                    cog.set_light_game_idle_park(True)
+            else:
+                if hasattr(cog, "set_light_game_idle_park"):
+                    cog.set_light_game_idle_park(False)
         return parked_any
 
     def _run_startup_prewarm(self) -> None:
@@ -8090,6 +8564,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.command_window_active = cw_active
         self.state.command_window_remaining_sec = cw_rem
         self.state.command_window_paused = cw_paused
+        df_active = self.is_dialogue_followup_open()
+        df_rem = self.dialogue_followup_remaining_sec() if df_active else 0
+        df_changed = (
+            df_active != self.state.dialogue_followup_active
+            or df_rem != self.state.dialogue_followup_remaining_sec
+        )
+        self.state.dialogue_followup_active = df_active
+        self.state.dialogue_followup_remaining_sec = df_rem
         dict_active = False
         if not self.desktop.host.closed:
             try:
@@ -8100,7 +8582,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.state.dictation_active = dict_active
         prev_mic = self.state.voice_state.mic
         updated = super().poll_voice(
-            force=force or rec_changed or unread_changed or cw_changed or dict_changed or live_stream_changed
+            force=force or rec_changed or unread_changed or cw_changed or df_changed or dict_changed or live_stream_changed
         )
         cur_mic = self.state.voice_state.mic
         if cur_mic in (Mic.ADDRESS, Mic.COMMAND) and cur_mic != prev_mic:
@@ -8639,6 +9121,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self._pc_hw_sampler.shutdown()
         self._rec_timer.stop()
         self._voice_update_apply_timer.stop()
+        self._dialogue_followup_timer.stop()
+        self.close_dialogue_followup_window()
         if self._devtunnel_cancel_event is not None:
             self._devtunnel_cancel_event.set()
         if self._devtunnel_thread is not None and self._devtunnel_thread.is_alive():

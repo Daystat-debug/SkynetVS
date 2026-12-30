@@ -587,7 +587,27 @@ _GAME_LAUNCHER_EXCLUDED_IMAGES: frozenset[str] = frozenset({
     "riotclientux.exe",
     "riotclientservices.exe",
     "riotclientuxrender.exe",
+    "riotclientcrashhandler.exe",
+    "leagueclient.exe",
+    "leagueclientux.exe",
+    "leagueclientuxrender.exe",
+    "porofessor.exe",
+    "porofessor standalone.exe",
+    "overwolf.exe",
+    "overwolfbrowser.exe",
+    "blitz.exe",
+    "u.gg.exe",
+    "mobalytics.exe",
+    "curseforge.exe",
+    "vortex.exe",
+    "modorganizer.exe",
     "goggalaxy.exe",
+    "galaxyclient.exe",
+    "galaxyclienthelper.exe",
+    "bethesdanetlauncher.exe",
+    "rsilauncher.exe",
+    "hyp.exe",
+    "genshinimpact_launcher.exe",
     "wgc.exe",
     "wargaminggamecenter.exe",
     "evelauncher.exe",
@@ -608,6 +628,7 @@ _GAME_LAUNCHER_EXCLUDED_IMAGES: frozenset[str] = frozenset({
 # Well-known 3D game client executables (supplements AppAtlas `kind == "game"` for background/windowed games).
 _KNOWN_GAME_PROCESS_IMAGES: frozenset[str] = frozenset({
     "exefile.exe",  # EVE Online 3D client
+    "league of legends.exe",
     "cs2.exe",
     "csgo.exe",
     "dota2.exe",
@@ -757,6 +778,8 @@ def detect_gaming_foreground() -> bool:
     hwnd, exe_low, is_fs = _get_foreground_window_info()
     if not hwnd or not exe_low or exe_low in _SHELL_EXCLUDED_IMAGES:
         return False
+    if exe_low in _NON_GAME_FOREGROUND_IMAGES or exe_low in _GAME_LAUNCHER_EXCLUDED_IMAGES:
+        return False
     try:
         from .app_atlas import lookup_atlas_by_image
         ent = lookup_atlas_by_image(exe_low)
@@ -764,8 +787,6 @@ def detect_gaming_foreground() -> bool:
             return ent.kind == "game"
     except Exception:
         pass
-    if exe_low in _NON_GAME_FOREGROUND_IMAGES or exe_low in _GAME_LAUNCHER_EXCLUDED_IMAGES:
-        return False
     if exe_low in _KNOWN_GAME_PROCESS_IMAGES:
         return True
     return bool(is_fs and exe_low)
@@ -854,9 +875,48 @@ def detect_running_game_process_v2(*, visible_images: tuple[str, ...] | list[str
     return ""
 
 
+LIGHT_3D_MIN_FREE_VRAM_MIB = 9216.0
+LIGHT_3D_MAX_GPU_UTIL_PCT = 60.0
+LIGHT_3D_IDLE_PARK_SEC = 45.0
+
+
 def detect_any_game_active_v2() -> bool:
     """Return True if a 3D game is either in the foreground OR running in a visible background/windowed state."""
     return bool(detect_gaming_foreground() or detect_running_game_process_v2())
+
+
+def classify_gaming_load_level_v2(
+    *,
+    free_vram_mib: float | None = None,
+    gpu_util_pct: float | None = None,
+    hw_tier: int = 3,
+    game_active: bool | None = None,
+) -> str:
+    """Classify 3-tier gaming GPU load: 'none' | 'light_3d' | 'heavy_3d'.
+
+    - 'none': no active 3D game client (or only 2D launchers/overlays).
+    - 'light_3d': real 3D game on Tier >= 3 with >= 9216 MiB free VRAM (outside Skynet LLM) and GPU util < 60%.
+    - 'heavy_3d': heavy 3D game (< 9216 MiB free VRAM, >= 60% GPU util, unknown metrics, or Tier <= 2).
+    """
+    is_game = detect_any_game_active_v2() if game_active is None else bool(game_active)
+    if not is_game:
+        return "none"
+    try:
+        tier = int(hw_tier)
+    except (TypeError, ValueError):
+        return "heavy_3d"
+    if tier < 3:
+        return "heavy_3d"
+    if free_vram_mib is None or gpu_util_pct is None:
+        return "heavy_3d"
+    try:
+        free_v = float(free_vram_mib)
+        util_v = float(gpu_util_pct)
+    except (TypeError, ValueError):
+        return "heavy_3d"
+    if free_v >= LIGHT_3D_MIN_FREE_VRAM_MIB and util_v < LIGHT_3D_MAX_GPU_UTIL_PCT:
+        return "light_3d"
+    return "heavy_3d"
 
 
 class ReplyVariantsV2:

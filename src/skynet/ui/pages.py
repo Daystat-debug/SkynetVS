@@ -1608,7 +1608,6 @@ class CoreChatPage(QWidget):
         self._hidden_archive_ids: set[int] = set()
         self._initialized = False
         self._last_deleted_dialog: dict | None = None
-        self._last_deleted_memory_fact = None
         self._sidebar_user_override: bool | None = None
         self._last_width_wide: bool | None = None
         self._chat_brain_mode: str = "auto_8b"
@@ -1625,7 +1624,6 @@ class CoreChatPage(QWidget):
         self._stream_flush_timer.timeout.connect(self._flush_streaming_bubble)
         self._stream_dirty: bool = False
         self._model_menu: QMenu | None = None
-        self._memory_card_widgets: list[QWidget] = []
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 8, 16, 8)
@@ -1658,15 +1656,6 @@ class CoreChatPage(QWidget):
         self.dialogs.view().setMinimumWidth(340)
         self.dialogs.hide()
 
-        self.btn_memory_view = QPushButton("Что я помню · 0", self)
-        self.btn_memory_view.setObjectName("ChatPillToggle")
-        self.btn_memory_view.setCheckable(True)
-        self.btn_memory_view.setIconSize(QSize(13, 13))
-        self.btn_memory_view.setIcon(make_icon("brain", 13, "#8df5e5"))
-        self.btn_memory_view.setToolTip("Открыть экран «Что я помню» — долговременная память владельца")
-        self.btn_memory_view.setAccessibleName("Что я помню")
-        self.btn_memory_view.setCursor(Qt.PointingHandCursor)
-
         self.btn_new = QPushButton("Новый диалог", self)
         self.btn_delete_dialog = QPushButton("", self)
         self.btn_delete_dialog.setObjectName("DangerBtn")
@@ -1683,14 +1672,11 @@ class CoreChatPage(QWidget):
         top.addWidget(title)
         top.addWidget(self.contour_badge)
         top.addStretch(1)
-        top.addWidget(self.btn_memory_view)
         top.addWidget(self.btn_new)
         top.addWidget(self.btn_delete_dialog)
         root.addLayout(top)
 
-        # Workspace switcher: index 0 = two-column Dialogue, index 1 = "Что я помню" memory screen
-        self.workspace_stack = _ChatStackWidget(self)
-        self.dialog_workspace = QWidget(self.workspace_stack)
+        self.dialog_workspace = QWidget(self)
 
         # Two-column workspace: collapsible left chat sidebar + right message workspace
         body = QHBoxLayout(self.dialog_workspace)
@@ -1910,21 +1896,9 @@ class CoreChatPage(QWidget):
         main_col.addLayout(bottom)
 
         body.addLayout(main_col, 1)
-        self.workspace_stack.addWidget(self.dialog_workspace)
-
-        # Page 1: Transparent "Что я помню" semantic memory screen (0 modal dialogs, compact min_h)
-        self.memory_view_panel = self._build_memory_view_panel()
-        self.workspace_stack.addWidget(self.memory_view_panel)
-        self.workspace_stack.setCurrentWidget(self.dialog_workspace)
-        root.addWidget(self.workspace_stack, 1)
-
-        self._memory_undo_timer = QTimer(self)
-        self._memory_undo_timer.setSingleShot(True)
-        self._memory_undo_timer.setInterval(10_000)
-        self._memory_undo_timer.timeout.connect(self._dismiss_memory_undo_bar)
+        root.addWidget(self.dialog_workspace, 1)
 
         self.btn_toggle_sidebar.clicked.connect(self.toggle_sidebar)
-        self.btn_memory_view.toggled.connect(self._on_memory_view_toggled)
         self.btn_new.clicked.connect(self.new_dialog)
         self.btn_delete_dialog.clicked.connect(self.delete_current_dialog)
         self.btn_restore_dialog.clicked.connect(self.restore_deleted_dialog)
@@ -1949,387 +1923,19 @@ class CoreChatPage(QWidget):
 
         return CognitiveMemoryStoreV2(self.profile_path)
 
-    def _build_memory_view_panel(self) -> QFrame:
-        panel = QFrame(self.workspace_stack)
-        panel.setObjectName("MemoryWorkspacePanel")
-        lay = QVBoxLayout(panel)
-        lay.setContentsMargins(12, 10, 12, 10)
-        lay.setSpacing(8)
-
-        hdr = QHBoxLayout()
-        hdr.setSpacing(8)
-        m_title = QLabel("Что я помню", panel)
-        m_title.setStyleSheet("color:#eaf7f5;font-size:14px;font-weight:700;border:none;background:transparent;")
-        self.memory_subtitle_label = QLabel(
-            "Только факты с вашего согласия (голосом, в чате или вручную). Секреты отклоняются.",
-            panel,
-        )
-        self.memory_subtitle_label.setObjectName("MutedNote")
-        self.memory_subtitle_label.setMinimumWidth(0)
-        self.memory_subtitle_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
-        self.btn_memory_back = QPushButton("К диалогу", panel)
-        self.btn_memory_back.setObjectName("ChatPillBtn")
-        self.btn_memory_back.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        self.btn_memory_back.setCursor(Qt.PointingHandCursor)
-        self.btn_memory_back.clicked.connect(lambda: self.set_memory_view_open(False))
-        hdr.addWidget(m_title, 0)
-        hdr.addWidget(self.memory_subtitle_label, 1)
-        hdr.addWidget(self.btn_memory_back, 0)
-        lay.addLayout(hdr)
-
-        add_row = QHBoxLayout()
-        add_row.setSpacing(6)
-        self.memory_add_input = QLineEdit(panel)
-        self.memory_add_input.setMaxLength(280)
-        self.memory_add_input.setPlaceholderText("+ Запомнить новый факт… (до 280 символов)")
-        self.memory_add_input.setClearButtonEnabled(True)
-        self.memory_add_input.returnPressed.connect(self.add_manual_memory_fact)
-        self.btn_memory_add = QPushButton("Запомнить", panel)
-        self.btn_memory_add.setObjectName("PrimaryBtn")
-        self.btn_memory_add.setIconSize(QSize(13, 13))
-        self.btn_memory_add.setIcon(make_icon("plus", 13, "#041614"))
-        self.btn_memory_add.setCursor(Qt.PointingHandCursor)
-        self.btn_memory_add.clicked.connect(self.add_manual_memory_fact)
-        add_row.addWidget(self.memory_add_input, 1)
-        add_row.addWidget(self.btn_memory_add, 0)
-        lay.addLayout(add_row)
-
-        self.memory_search_input = QLineEdit(panel)
-        self.memory_search_input.setObjectName("ChatSidebarSearch")
-        self.memory_search_input.setPlaceholderText("Фильтр по сохранённым фактам…")
-        self.memory_search_input.setClearButtonEnabled(True)
-        self.memory_search_input.textChanged.connect(lambda _t: self.refresh_memory_view())
-        lay.addWidget(self.memory_search_input)
-
-        self.memory_status_label = QLabel("", panel)
-        self.memory_status_label.setTextFormat(Qt.PlainText)
-        self.memory_status_label.setWordWrap(True)
-        self.memory_status_label.setStyleSheet("color:#ffd27a;font-size:11.5px;border:none;background:transparent;")
-        self.memory_status_label.hide()
-        lay.addWidget(self.memory_status_label)
-
-        self.memory_undo_bar = QFrame(panel)
-        self.memory_undo_bar.setObjectName("ChatUndoBar")
-        mu_lay = QHBoxLayout(self.memory_undo_bar)
-        mu_lay.setContentsMargins(10, 6, 10, 6)
-        mu_lay.setSpacing(8)
-        self.memory_undo_label = QLabel("Факт удалён.", self.memory_undo_bar)
-        self.memory_undo_label.setTextFormat(Qt.PlainText)
-        self.memory_undo_label.setWordWrap(True)
-        self.memory_undo_label.setStyleSheet("color:#c7f7ee;font-size:12px;border:none;background:transparent;")
-        self.btn_restore_memory_fact = QPushButton("Восстановить", self.memory_undo_bar)
-        self.btn_restore_memory_fact.setObjectName("PrimaryBtn")
-        self.btn_restore_memory_fact.setIconSize(QSize(13, 13))
-        self.btn_restore_memory_fact.setIcon(make_icon("undo", 13, "#041614"))
-        self.btn_restore_memory_fact.clicked.connect(self.restore_deleted_memory_fact)
-        self.btn_dismiss_memory_undo = QPushButton("", self.memory_undo_bar)
-        self.btn_dismiss_memory_undo.setObjectName("ChatUndoCloseBtn")
-        self.btn_dismiss_memory_undo.setIconSize(QSize(12, 12))
-        self.btn_dismiss_memory_undo.setIcon(make_icon("close", 12, "#9debe0"))
-        self.btn_dismiss_memory_undo.setFixedSize(26, 26)
-        self.btn_dismiss_memory_undo.setToolTip("Скрыть уведомление")
-        self.btn_dismiss_memory_undo.clicked.connect(self._dismiss_memory_undo_bar)
-        mu_lay.addWidget(self.memory_undo_label, 1)
-        mu_lay.addWidget(self.btn_restore_memory_fact, 0)
-        mu_lay.addWidget(self.btn_dismiss_memory_undo, 0)
-        self.memory_undo_bar.hide()
-        lay.addWidget(self.memory_undo_bar)
-
-        self.memory_scroll = QScrollArea(panel)
-        self.memory_scroll.setWidgetResizable(True)
-        self.memory_scroll.setFrameShape(QFrame.NoFrame)
-        self.memory_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.memory_scroll.setMinimumHeight(80)
-        self.memory_scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
-        self.memory_cards_host = QWidget(self.memory_scroll)
-        self.memory_cards_host.setStyleSheet("background: transparent;")
-        self.memory_cards_layout = QVBoxLayout(self.memory_cards_host)
-        self.memory_cards_layout.setContentsMargins(0, 0, 4, 0)
-        self.memory_cards_layout.setSpacing(6)
-        self.memory_cards_layout.addStretch(1)
-        self.memory_scroll.setWidget(self.memory_cards_host)
-        lay.addWidget(self.memory_scroll, 1)
-        return panel
-
-    def set_memory_view_open(self, opened: bool) -> None:
-        want = bool(opened)
-        if self.btn_memory_view.isChecked() != want:
-            self.btn_memory_view.setChecked(want)
-        else:
-            self._on_memory_view_toggled(want)
-
-    def _on_memory_view_toggled(self, checked: bool) -> None:
-        if checked:
-            self.refresh_memory_view()
-            self.workspace_stack.setCurrentWidget(self.memory_view_panel)
-            self.btn_toggle_sidebar.setEnabled(False)
-        else:
-            self.workspace_stack.setCurrentWidget(self.dialog_workspace)
-            self.btn_toggle_sidebar.setEnabled(True)
-            QTimer.singleShot(0, self._relayout_bubbles)
-        self.workspace_stack.updateGeometry()
-        self.updateGeometry()
-
     def refresh_memory_badge(self) -> int:
         try:
             cnt = self._memory_store().count_facts()
         except Exception:
             cnt = 0
-        self.btn_memory_view.setText(f"Что я помню · {cnt}")
         shell = getattr(self.desktop, "modern_shell", None)
         if shell is not None:
             lp = getattr(shell, "learning_page", None)
-            if lp is not None and hasattr(lp, "refresh_memory_card"):
+            if lp is not None and hasattr(lp, "refresh_memory_view"):
                 try:
-                    lp.refresh_memory_card()
+                    lp.refresh_memory_view()
                 except Exception:
                     pass
-            sp = getattr(shell, "settings_page", None)
-            if sp is not None and hasattr(sp, "refresh_memory_summary"):
-                try:
-                    sp.refresh_memory_summary()
-                except Exception:
-                    pass
-        return cnt
-
-    def _dismiss_memory_undo_bar(self) -> None:
-        self._memory_undo_timer.stop()
-        self._last_deleted_memory_fact = None
-        self.memory_undo_bar.hide()
-
-    def _set_memory_status(self, message: str, *, is_error: bool = False) -> None:
-        msg = str(message or "").strip()
-        if not msg:
-            self.memory_status_label.clear()
-            self.memory_status_label.hide()
-            return
-        color = "#ffd27a" if is_error else "#9debe0"
-        self.memory_status_label.setStyleSheet(
-            f"color:{color};font-size:11.5px;border:none;background:transparent;"
-        )
-        self.memory_status_label.setText(msg)
-        self.memory_status_label.show()
-
-    def add_manual_memory_fact(self) -> bool:
-        if self.desktop.host.closed:
-            return False
-        raw = self.memory_add_input.text().strip()
-        if not raw:
-            self._set_memory_status("Введите текст факта, который нужно запомнить.", is_error=True)
-            return False
-        try:
-            fact, err = self._memory_store().add_fact(raw, source="manual", origin_quote=raw)
-        except (OSError, ValueError, sqlite3.Error) as exc:
-            self._set_memory_status(f"Не удалось сохранить факт: {exc}", is_error=True)
-            return False
-        if fact is None:
-            self._set_memory_status(err or "Факт отклонён.", is_error=True)
-            return False
-        self.memory_add_input.clear()
-        self._set_memory_status(f"Запомнила: {fact.fact_text}", is_error=False)
-        self.refresh_memory_view()
-        return True
-
-    def delete_memory_fact_by_id(self, fact_id: int) -> bool:
-        if self.desktop.host.closed:
-            return False
-        try:
-            removed = self._memory_store().delete_fact(int(fact_id))
-        except (OSError, ValueError, sqlite3.Error) as exc:
-            self._set_memory_status(f"Не удалось удалить факт: {exc}", is_error=True)
-            return False
-        if removed is None:
-            return False
-        self._last_deleted_memory_fact = removed
-        self.memory_undo_label.setText("Факт удалён.")
-        self.memory_undo_bar.show()
-        self._memory_undo_timer.start(10_000)
-        self._set_memory_status("")
-        self.refresh_memory_view()
-        return True
-
-    def restore_deleted_memory_fact(self) -> bool:
-        snap = self._last_deleted_memory_fact
-        if snap is None or self.desktop.host.closed:
-            self._dismiss_memory_undo_bar()
-            return False
-        try:
-            restored, err = self._memory_store().restore_fact(snap)
-        except (OSError, ValueError, sqlite3.Error) as exc:
-            self._set_memory_status(f"Не удалось восстановить факт: {exc}", is_error=True)
-            return False
-        if restored is None:
-            self._set_memory_status(err or "Не удалось восстановить факт.", is_error=True)
-            return False
-        self._dismiss_memory_undo_bar()
-        self._set_memory_status("Факт восстановлен.", is_error=False)
-        self.refresh_memory_view()
-        return True
-
-    def _build_memory_fact_card(self, fact) -> QFrame:
-        from skynet.nlu.cognitive_memory_v2 import SOURCE_LABELS_RU, format_fact_date_local_ru
-
-        card = QFrame(self.memory_cards_host)
-        card.setObjectName("MemoryFactCard")
-        card.setProperty("factId", int(fact.id))
-        cl = QVBoxLayout(card)
-        cl.setContentsMargins(10, 8, 10, 8)
-        cl.setSpacing(6)
-
-        top = QHBoxLayout()
-        top.setSpacing(8)
-        src_badge = QLabel(SOURCE_LABELS_RU.get(fact.source, fact.source), card)
-        src_badge.setObjectName("MemorySourceBadge")
-        src_badge.setProperty("memSource", fact.source)
-        src_badge.setTextFormat(Qt.PlainText)
-
-        date_lbl = QLabel(format_fact_date_local_ru(fact.updated_utc), card)
-        date_lbl.setObjectName("MutedNote")
-        date_lbl.setTextFormat(Qt.PlainText)
-
-        btn_edit = QPushButton("", card)
-        btn_edit.setObjectName("HeaderIconBtn")
-        btn_edit.setIconSize(QSize(13, 13))
-        btn_edit.setIcon(make_icon("edit", 13, "#c9e7e2"))
-        btn_edit.setFixedSize(28, 26)
-        btn_edit.setToolTip("Редактировать факт")
-        btn_edit.setAccessibleName("Редактировать факт")
-        btn_edit.setCursor(Qt.PointingHandCursor)
-
-        btn_del = QPushButton("", card)
-        btn_del.setObjectName("DangerBtn")
-        btn_del.setProperty("iconOnly", True)
-        btn_del.setIconSize(QSize(13, 13))
-        btn_del.setIcon(make_icon("trash", 13, "#ffc5cc"))
-        btn_del.setFixedSize(28, 26)
-        btn_del.setToolTip("Удалить факт")
-        btn_del.setAccessibleName("Удалить факт")
-        btn_del.setCursor(Qt.PointingHandCursor)
-
-        top.addWidget(src_badge, 0)
-        top.addWidget(date_lbl, 0)
-        top.addStretch(1)
-        top.addWidget(btn_edit, 0)
-        top.addWidget(btn_del, 0)
-        cl.addLayout(top)
-
-        lbl_text = QLabel(fact.fact_text, card)
-        lbl_text.setTextFormat(Qt.PlainText)
-        lbl_text.setWordWrap(True)
-        lbl_text.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
-        lbl_text.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
-        cl.addWidget(lbl_text)
-
-        # Inline 1-click editor row (ZERO modal dialogs!)
-        edit_box = QWidget(card)
-        edit_box.setObjectName("MemoryEditBox")
-        edit_box.setStyleSheet("QWidget#MemoryEditBox { background: transparent; border: none; }")
-        el = QHBoxLayout(edit_box)
-        el.setContentsMargins(0, 2, 0, 0)
-        el.setSpacing(6)
-        edit_input = QLineEdit(fact.fact_text, edit_box)
-        edit_input.setMaxLength(280)
-        btn_save = QPushButton("Сохранить", edit_box)
-        btn_save.setObjectName("PrimaryBtn")
-        btn_save.setStyleSheet(
-            "QPushButton#PrimaryBtn { background-color: #28c4ab; color: #041411; "
-            "border: 1px solid #45ebd0; border-radius: 8px; padding: 6px 14px; font-weight: 700; }"
-            "QPushButton#PrimaryBtn:hover:!disabled { background-color: #3ad4ba; color: #041411; }"
-        )
-        btn_save.setCursor(Qt.PointingHandCursor)
-        btn_cancel = QPushButton("Отмена", edit_box)
-        btn_cancel.setStyleSheet(
-            "QPushButton { background-color: #162636; color: #eaf4f2; "
-            "border: 1px solid rgba(142, 204, 196, 95); border-radius: 8px; padding: 6px 12px; }"
-            "QPushButton:hover:!disabled { background-color: #20364c; border-color: rgba(142, 224, 212, 145); }"
-        )
-        btn_cancel.setCursor(Qt.PointingHandCursor)
-        el.addWidget(edit_input, 1)
-        el.addWidget(btn_save, 0)
-        el.addWidget(btn_cancel, 0)
-        edit_box.hide()
-        cl.addWidget(edit_box)
-
-        def _enter_edit(_checked=False) -> None:
-            edit_input.setText(lbl_text.text())
-            lbl_text.hide()
-            edit_box.show()
-            edit_input.setFocus()
-            edit_input.selectAll()
-
-        def _cancel_edit(_checked=False) -> None:
-            edit_box.hide()
-            lbl_text.show()
-
-        def _save_edit(_checked=False, fid=int(fact.id)) -> None:
-            new_val = edit_input.text().strip()
-            try:
-                upd, err = self._memory_store().update_fact(fid, new_val)
-            except (OSError, ValueError, sqlite3.Error) as exc:
-                self._set_memory_status(f"Ошибка сохранения: {exc}", is_error=True)
-                return
-            if upd is None:
-                self._set_memory_status(err or "Не удалось обновить факт.", is_error=True)
-                return
-            self._set_memory_status("Факт обновлён.", is_error=False)
-            self.refresh_memory_view()
-
-        btn_edit.clicked.connect(_enter_edit)
-        btn_cancel.clicked.connect(_cancel_edit)
-        btn_save.clicked.connect(_save_edit)
-        edit_input.returnPressed.connect(_save_edit)
-        btn_del.clicked.connect(lambda _c=False, fid=int(fact.id): self.delete_memory_fact_by_id(fid))
-
-        card.lbl_text = lbl_text  # type: ignore[attr-defined]
-        card.src_badge = src_badge  # type: ignore[attr-defined]
-        card.btn_edit = btn_edit  # type: ignore[attr-defined]
-        card.btn_delete = btn_del  # type: ignore[attr-defined]
-        card.edit_box = edit_box  # type: ignore[attr-defined]
-        card.edit_input = edit_input  # type: ignore[attr-defined]
-        card.btn_save = btn_save  # type: ignore[attr-defined]
-        card.btn_cancel = btn_cancel  # type: ignore[attr-defined]
-        install_ru_context_menu_tree(card)
-        return card
-
-    def refresh_memory_view(self) -> int:
-        cnt = self.refresh_memory_badge()
-        query = self.memory_search_input.text().strip() if hasattr(self, "memory_search_input") else ""
-        try:
-            facts = self._memory_store().list_facts(query=query)
-        except Exception:
-            facts = []
-
-        # Clear existing card widgets while keeping trailing stretch
-        while self.memory_cards_layout.count() > 1:
-            item = self.memory_cards_layout.takeAt(0)
-            w = item.widget() if item is not None else None
-            if w is not None:
-                w.setParent(None)
-                w.deleteLater()
-        self._memory_card_widgets.clear()
-
-        if not facts:
-            empty = QFrame(self.memory_cards_host)
-            empty.setObjectName("PanelCard")
-            el = QVBoxLayout(empty)
-            el.setContentsMargins(12, 12, 12, 12)
-            txt = (
-                "По вашему фильтру ничего не найдено."
-                if query
-                else "В долговременной памяти пока нет фактов.\nДобавьте запись выше или скажите: «Скайнет, запомни…»."
-            )
-            lbl = QLabel(txt, empty)
-            lbl.setObjectName("MutedNote")
-            lbl.setWordWrap(True)
-            el.addWidget(lbl)
-            self.memory_cards_layout.insertWidget(0, empty)
-            self._memory_card_widgets.append(empty)
-            return cnt
-
-        for idx, fact in enumerate(facts):
-            card = self._build_memory_fact_card(fact)
-            self.memory_cards_layout.insertWidget(idx, card)
-            self._memory_card_widgets.append(card)
         return cnt
 
     def _cognitive_client(self):
@@ -3760,11 +3366,11 @@ class CoreChatPage(QWidget):
             else:
                 removed = store.forget_matching(cmd.payload)
                 if removed is not None:
-                    self._last_deleted_memory_fact = removed
-                    self.memory_undo_label.setText("Факт удалён.")
-                    self.memory_undo_bar.show()
-                    self._memory_undo_timer.start(10_000)
-                    answer = f"Забыла факт: {removed.fact_text}. Его можно вернуть в разделе «Память»."
+                    shell = getattr(self.desktop, "modern_shell", None)
+                    lp = getattr(shell, "learning_page", None) if shell is not None else None
+                    if lp is not None and hasattr(lp, "show_memory_undo_banner"):
+                        lp.show_memory_undo_banner(removed)
+                    answer = f"Забыла факт: {removed.fact_text}. Его можно вернуть во вкладке «Обучение»."
                     status_txt = "Факт удалён из памяти"
                 else:
                     answer = "Не нашла подходящего факта в долговременной памяти."
@@ -3814,7 +3420,7 @@ class CoreChatPage(QWidget):
 
     def _submit_cognitive(self, text: str, *, forced_diag: bool = False) -> None:
         from skynet.nlu.self_diag_v2 import is_self_diagnosis_query_v2
-        from skynet.nlu.web_grounding_v2 import needs_fresh_web_grounding_v2
+        from skynet.nlu.web_grounding_v2 import resolve_contextual_web_query_v2
 
         cog = self._cognitive_client()
         if cog is None or self.db is None:
@@ -3835,8 +3441,11 @@ class CoreChatPage(QWidget):
             diag_prompt = str(diag_ctx_dict.get("sanitized_prompt_context") or "")
             web_enabled = False
 
-        # Smart auto-search: only hit read-only HTTPS web grounding when web_search is ON AND question asks for fresh facts
-        use_web = bool(web_enabled and needs_fresh_web_grounding_v2(text))
+        # Smart contextual auto-search: triggers on fresh facts, currencies, and follow-up checks («проверишь?», «а в Беларуси?»)
+        use_web = False
+        web_query = text
+        if web_enabled:
+            use_web, web_query = resolve_contextual_web_query_v2(text, history)
 
         mem_prompt = ""
         try:
@@ -3915,7 +3524,7 @@ class CoreChatPage(QWidget):
                     from skynet.nlu.web_grounding_v2 import fetch_web_grounding_v2
 
                     w_res = fetch_web_grounding_v2(
-                        text,
+                        web_query,
                         smoke=smoke_flag,
                         fetcher_fn=web_fetcher,
                     )
@@ -4150,8 +3759,10 @@ class CoreChatPage(QWidget):
 
         if is_open_memory_screen_command_v2(text):
             self.input.clear()
-            self.set_memory_view_open(True)
-            self.status_label.setText("Открыт экран «Что я помню».")
+            shell = getattr(self.desktop, "modern_shell", None)
+            if shell is not None and hasattr(shell, "open_memory_screen"):
+                shell.open_memory_screen()
+            self.status_label.setText("Открыт раздел «Обучение и память».")
             return
 
         spk_toggle = parse_speaker_filter_toggle_command_v2(text)
@@ -4345,7 +3956,6 @@ class CoreChatPage(QWidget):
         self.stop_worker()
         self.save_session_state()
         self._dismiss_dialog_undo_bar()
-        self._dismiss_memory_undo_bar()
         if self.db is not None:
             try:
                 self.db.close()
@@ -4377,12 +3987,11 @@ def format_steps_ru(count: int) -> str:
 
 
 class LearningPage(QWidget):
-    """Real personal phrases, short aliases/durations, scenarios, export bridge, and revocation via Host."""
+    """Real personal phrases, long-term memory («Что я помню»), short aliases/durations, scenarios, and export bridge."""
 
     decision_proposed = Signal(str, dict)
     state_refreshed = Signal()
     scenario_run_requested = Signal(str, list)
-    open_memory_requested = Signal()
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
@@ -4390,6 +3999,8 @@ class LearningPage(QWidget):
         self._queue_items: list = []
         self._scenarios: list = []
         self._last_erased_fact: dict | None = None
+        self._last_deleted_memory_fact = None
+        self._memory_card_widgets: list[QWidget] = []
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -4430,32 +4041,98 @@ class LearningPage(QWidget):
         banner.setMinimumWidth(0)
         root.addWidget(banner)
 
-        # Prominent top card: Long-Term Core Memory ("Что я помню") 1-click entry point
-        mem_card, mcl = _card(body, spacing=7)
+        # Unified home for Long-Term Core Memory («Что я помню») directly inside LearningPage (zero redirects!)
+        mem_card, mcl = _card(body, spacing=8)
         self._memory_card = mem_card
-        mc_head = QHBoxLayout()
-        mc_head.setSpacing(8)
         self.memory_card_cap = QLabel("ДОЛГОВРЕМЕННАЯ ПАМЯТЬ ЯДРА · ЧТО Я ПОМНЮ (0)", mem_card)
         self.memory_card_cap.setObjectName("SectionCap")
         self.memory_card_cap.setWordWrap(True)
         self.memory_card_cap.setMinimumWidth(0)
-        self.btn_open_memory = QPushButton("Открыть «Что я помню» →", mem_card)
-        self.btn_open_memory.setObjectName("PrimaryBtn")
-        self.btn_open_memory.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        self.btn_open_memory.setCursor(Qt.PointingHandCursor)
-        self.btn_open_memory.clicked.connect(self.open_memory_requested.emit)
-        mc_head.addWidget(self.memory_card_cap, 1)
-        mc_head.addWidget(self.btn_open_memory, 0)
-        mcl.addLayout(mc_head)
-        self.memory_preview_label = QLabel(
-            "Скажите «Скайнет, запомни…» или добавьте факт вручную.",
+        mcl.addWidget(self.memory_card_cap)
+
+        self.memory_subtitle_label = QLabel(
+            "Только факты с вашего согласия (голосом, в чате или вручную). Секреты отклоняются.",
             mem_card,
         )
-        self.memory_preview_label.setTextFormat(Qt.PlainText)
-        self.memory_preview_label.setWordWrap(True)
-        self.memory_preview_label.setMinimumWidth(0)
-        self.memory_preview_label.setStyleSheet("color:#cde8e3;font-size:12px;border:none;background:transparent;")
-        mcl.addWidget(self.memory_preview_label)
+        self.memory_subtitle_label.setObjectName("MutedNote")
+        self.memory_subtitle_label.setWordWrap(True)
+        self.memory_subtitle_label.setMinimumWidth(0)
+        mcl.addWidget(self.memory_subtitle_label)
+
+        mem_add_row = QHBoxLayout()
+        mem_add_row.setSpacing(6)
+        self.memory_add_input = QLineEdit(mem_card)
+        self.memory_add_input.setMinimumWidth(0)
+        self.memory_add_input.setMaxLength(280)
+        self.memory_add_input.setPlaceholderText("+ Добавить факт… (до 280 символов)")
+        self.memory_add_input.setClearButtonEnabled(True)
+        self.memory_add_input.returnPressed.connect(self.add_manual_memory_fact)
+        self.btn_memory_add = QPushButton("Запомнить", mem_card)
+        self.btn_memory_add.setObjectName("PrimaryBtn")
+        self.btn_memory_add.setIconSize(QSize(13, 13))
+        self.btn_memory_add.setIcon(make_icon("plus", 13, "#041614"))
+        self.btn_memory_add.setCursor(Qt.PointingHandCursor)
+        self.btn_memory_add.clicked.connect(self.add_manual_memory_fact)
+        mem_add_row.addWidget(self.memory_add_input, 1)
+        mem_add_row.addWidget(self.btn_memory_add, 0)
+        mcl.addLayout(mem_add_row)
+
+        self.memory_search_input = QLineEdit(mem_card)
+        self.memory_search_input.setObjectName("ChatSidebarSearch")
+        self.memory_search_input.setMinimumWidth(0)
+        self.memory_search_input.setPlaceholderText("Фильтр по сохранённым фактам…")
+        self.memory_search_input.setClearButtonEnabled(True)
+        self.memory_search_input.textChanged.connect(lambda _t: self.refresh_memory_view())
+        mcl.addWidget(self.memory_search_input)
+
+        self.memory_status_label = QLabel("", mem_card)
+        self.memory_status_label.setTextFormat(Qt.PlainText)
+        self.memory_status_label.setWordWrap(True)
+        self.memory_status_label.setMinimumWidth(0)
+        self.memory_status_label.setStyleSheet("color:#ffd27a;font-size:11.5px;border:none;background:transparent;")
+        self.memory_status_label.hide()
+        mcl.addWidget(self.memory_status_label)
+
+        self.memory_undo_bar = QFrame(mem_card)
+        self.memory_undo_bar.setObjectName("ChatUndoBar")
+        mu_lay = QHBoxLayout(self.memory_undo_bar)
+        mu_lay.setContentsMargins(10, 6, 10, 6)
+        mu_lay.setSpacing(8)
+        self.memory_undo_label = QLabel("Факт удалён.", self.memory_undo_bar)
+        self.memory_undo_label.setTextFormat(Qt.PlainText)
+        self.memory_undo_label.setWordWrap(True)
+        self.memory_undo_label.setStyleSheet("color:#c7f7ee;font-size:12px;border:none;background:transparent;")
+        self.btn_restore_memory_fact = QPushButton("Восстановить", self.memory_undo_bar)
+        self.btn_restore_memory_fact.setObjectName("PrimaryBtn")
+        self.btn_restore_memory_fact.setIconSize(QSize(13, 13))
+        self.btn_restore_memory_fact.setIcon(make_icon("undo", 13, "#041614"))
+        self.btn_restore_memory_fact.setCursor(Qt.PointingHandCursor)
+        self.btn_restore_memory_fact.clicked.connect(self.restore_deleted_memory_fact)
+        self.btn_dismiss_memory_undo = QPushButton("", self.memory_undo_bar)
+        self.btn_dismiss_memory_undo.setObjectName("ChatUndoCloseBtn")
+        self.btn_dismiss_memory_undo.setIconSize(QSize(12, 12))
+        self.btn_dismiss_memory_undo.setIcon(make_icon("close", 12, "#9debe0"))
+        self.btn_dismiss_memory_undo.setFixedSize(26, 26)
+        self.btn_dismiss_memory_undo.setToolTip("Скрыть уведомление")
+        self.btn_dismiss_memory_undo.setCursor(Qt.PointingHandCursor)
+        self.btn_dismiss_memory_undo.clicked.connect(self._dismiss_memory_undo_bar)
+        mu_lay.addWidget(self.memory_undo_label, 1)
+        mu_lay.addWidget(self.btn_restore_memory_fact, 0)
+        mu_lay.addWidget(self.btn_dismiss_memory_undo, 0)
+        self.memory_undo_bar.hide()
+        mcl.addWidget(self.memory_undo_bar)
+
+        self._memory_undo_timer = QTimer(self)
+        self._memory_undo_timer.setSingleShot(True)
+        self._memory_undo_timer.setInterval(10_000)
+        self._memory_undo_timer.timeout.connect(self._dismiss_memory_undo_bar)
+
+        self.memory_cards_host = QWidget(mem_card)
+        self.memory_cards_host.setStyleSheet("background: transparent;")
+        self.memory_cards_layout = QVBoxLayout(self.memory_cards_host)
+        self.memory_cards_layout.setContentsMargins(0, 2, 0, 2)
+        self.memory_cards_layout.setSpacing(6)
+        mcl.addWidget(self.memory_cards_host)
         root.addWidget(mem_card)
 
         # Compact 4-pill segmented filter bar ("Все" active by default — all cards visible on open!)
@@ -4774,35 +4451,270 @@ class LearningPage(QWidget):
         install_ru_context_menu_tree(self)
         apply_pointing_hand_cursors(self)
 
-    def refresh_memory_card(self) -> int:
-        if self.desktop.host.closed:
-            return 0
+    def _memory_store(self):
         from skynet.nlu.cognitive_memory_v2 import CognitiveMemoryStoreV2
 
+        return CognitiveMemoryStoreV2(self.desktop.host.profile.path)
+
+    def _dismiss_memory_undo_bar(self) -> None:
+        self._memory_undo_timer.stop()
+        self._last_deleted_memory_fact = None
+        self.memory_undo_bar.hide()
+
+    def show_memory_undo_banner(self, removed_fact) -> None:
+        if removed_fact is None:
+            return
+        self._last_deleted_memory_fact = removed_fact
+        self.memory_undo_label.setText("Факт удалён.")
+        self.memory_undo_bar.show()
+        self._memory_undo_timer.start(10_000)
+
+    def _set_memory_status(self, message: str, *, is_error: bool = False) -> None:
+        msg = str(message or "").strip()
+        if not msg:
+            self.memory_status_label.clear()
+            self.memory_status_label.hide()
+            return
+        color = "#ffd27a" if is_error else "#9debe0"
+        self.memory_status_label.setStyleSheet(
+            f"color:{color};font-size:11.5px;border:none;background:transparent;"
+        )
+        self.memory_status_label.setText(msg)
+        self.memory_status_label.show()
+
+    def add_manual_memory_fact(self) -> bool:
+        if self.desktop.host.closed:
+            return False
+        raw = self.memory_add_input.text().strip()
+        if not raw:
+            self._set_memory_status("Введите текст факта, который нужно запомнить.", is_error=True)
+            return False
         try:
-            store = CognitiveMemoryStoreV2(self.desktop.host.profile.path)
-            facts = store.list_facts()
+            fact, err = self._memory_store().add_fact(raw, source="manual", origin_quote=raw)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self._set_memory_status(f"Не удалось сохранить факт: {exc}", is_error=True)
+            return False
+        if fact is None:
+            self._set_memory_status(err or "Факт отклонён.", is_error=True)
+            return False
+        self.memory_add_input.clear()
+        self._set_memory_status(f"Запомнила: {fact.fact_text}", is_error=False)
+        self.refresh_memory_view()
+        return True
+
+    def delete_memory_fact_by_id(self, fact_id: int) -> bool:
+        if self.desktop.host.closed:
+            return False
+        try:
+            removed = self._memory_store().delete_fact(int(fact_id))
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self._set_memory_status(f"Не удалось удалить факт: {exc}", is_error=True)
+            return False
+        if removed is None:
+            return False
+        self.show_memory_undo_banner(removed)
+        self._set_memory_status("")
+        self.refresh_memory_view()
+        return True
+
+    def restore_deleted_memory_fact(self) -> bool:
+        snap = self._last_deleted_memory_fact
+        if snap is None or self.desktop.host.closed:
+            self._dismiss_memory_undo_bar()
+            return False
+        try:
+            restored, err = self._memory_store().restore_fact(snap)
+        except (OSError, ValueError, sqlite3.Error) as exc:
+            self._set_memory_status(f"Не удалось восстановить факт: {exc}", is_error=True)
+            return False
+        if restored is None:
+            self._set_memory_status(err or "Не удалось восстановить факт.", is_error=True)
+            return False
+        self._dismiss_memory_undo_bar()
+        self._set_memory_status("Факт восстановлен.", is_error=False)
+        self.refresh_memory_view()
+        return True
+
+    def _build_memory_fact_card(self, fact) -> QFrame:
+        from skynet.nlu.cognitive_memory_v2 import SOURCE_LABELS_RU, format_fact_date_local_ru
+
+        card = QFrame(self.memory_cards_host)
+        card.setObjectName("MemoryFactCard")
+        card.setProperty("factId", int(fact.id))
+        cl = QVBoxLayout(card)
+        cl.setContentsMargins(10, 8, 10, 8)
+        cl.setSpacing(6)
+
+        top = QHBoxLayout()
+        top.setSpacing(8)
+        src_badge = QLabel(SOURCE_LABELS_RU.get(fact.source, fact.source), card)
+        src_badge.setObjectName("MemorySourceBadge")
+        src_badge.setProperty("memSource", fact.source)
+        src_badge.setTextFormat(Qt.PlainText)
+
+        date_lbl = QLabel(format_fact_date_local_ru(fact.updated_utc), card)
+        date_lbl.setObjectName("MutedNote")
+        date_lbl.setTextFormat(Qt.PlainText)
+
+        btn_edit = QPushButton("", card)
+        btn_edit.setObjectName("HeaderIconBtn")
+        btn_edit.setIconSize(QSize(13, 13))
+        btn_edit.setIcon(make_icon("edit", 13, "#c9e7e2"))
+        btn_edit.setFixedSize(28, 26)
+        btn_edit.setToolTip("Редактировать факт")
+        btn_edit.setAccessibleName("Редактировать факт")
+        btn_edit.setCursor(Qt.PointingHandCursor)
+
+        btn_del = QPushButton("", card)
+        btn_del.setObjectName("DangerBtn")
+        btn_del.setProperty("iconOnly", True)
+        btn_del.setIconSize(QSize(13, 13))
+        btn_del.setIcon(make_icon("trash", 13, "#ffc5cc"))
+        btn_del.setFixedSize(28, 26)
+        btn_del.setToolTip("Удалить факт")
+        btn_del.setAccessibleName("Удалить факт")
+        btn_del.setCursor(Qt.PointingHandCursor)
+
+        top.addWidget(src_badge, 0)
+        top.addWidget(date_lbl, 0)
+        top.addStretch(1)
+        top.addWidget(btn_edit, 0)
+        top.addWidget(btn_del, 0)
+        cl.addLayout(top)
+
+        lbl_text = QLabel(fact.fact_text, card)
+        lbl_text.setTextFormat(Qt.PlainText)
+        lbl_text.setWordWrap(True)
+        lbl_text.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
+        lbl_text.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
+        cl.addWidget(lbl_text)
+
+        # Inline 1-click editor row (ZERO modal dialogs, high-contrast emerald Save button at 100% & 125% DPI)
+        edit_box = QWidget(card)
+        edit_box.setObjectName("MemoryEditBox")
+        edit_box.setStyleSheet("QWidget#MemoryEditBox { background: transparent; border: none; }")
+        el = QHBoxLayout(edit_box)
+        el.setContentsMargins(0, 2, 0, 0)
+        el.setSpacing(6)
+        edit_input = QLineEdit(fact.fact_text, edit_box)
+        edit_input.setMaxLength(280)
+        btn_save = QPushButton("Сохранить", edit_box)
+        btn_save.setObjectName("PrimaryBtn")
+        btn_save.setStyleSheet(
+            "QPushButton#PrimaryBtn { background-color: #28c4ab; color: #041411; "
+            "border: 1px solid #45ebd0; border-radius: 8px; padding: 6px 14px; font-weight: 700; }"
+            "QPushButton#PrimaryBtn:hover:!disabled { background-color: #3ad4ba; color: #041411; }"
+        )
+        btn_save.setCursor(Qt.PointingHandCursor)
+        btn_cancel = QPushButton("Отмена", edit_box)
+        btn_cancel.setStyleSheet(
+            "QPushButton { background-color: #162636; color: #eaf4f2; "
+            "border: 1px solid rgba(142, 204, 196, 95); border-radius: 8px; padding: 6px 12px; }"
+            "QPushButton:hover:!disabled { background-color: #20364c; border-color: rgba(142, 224, 212, 145); }"
+        )
+        btn_cancel.setCursor(Qt.PointingHandCursor)
+        el.addWidget(edit_input, 1)
+        el.addWidget(btn_save, 0)
+        el.addWidget(btn_cancel, 0)
+        edit_box.hide()
+        cl.addWidget(edit_box)
+
+        def _enter_edit(_checked=False) -> None:
+            edit_input.setText(lbl_text.text())
+            lbl_text.hide()
+            edit_box.show()
+            edit_input.setFocus()
+            edit_input.selectAll()
+
+        def _cancel_edit(_checked=False) -> None:
+            edit_box.hide()
+            lbl_text.show()
+
+        def _save_edit(_checked=False, fid=int(fact.id)) -> None:
+            new_val = edit_input.text().strip()
+            try:
+                upd, err = self._memory_store().update_fact(fid, new_val)
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                self._set_memory_status(f"Ошибка сохранения: {exc}", is_error=True)
+                return
+            if upd is None:
+                self._set_memory_status(err or "Не удалось обновить факт.", is_error=True)
+                return
+            self._set_memory_status("Факт обновлён.", is_error=False)
+            self.refresh_memory_view()
+
+        btn_edit.clicked.connect(_enter_edit)
+        btn_cancel.clicked.connect(_cancel_edit)
+        btn_save.clicked.connect(_save_edit)
+        edit_input.returnPressed.connect(_save_edit)
+        btn_del.clicked.connect(lambda _c=False, fid=int(fact.id): self.delete_memory_fact_by_id(fid))
+
+        card.lbl_text = lbl_text  # type: ignore[attr-defined]
+        card.src_badge = src_badge  # type: ignore[attr-defined]
+        card.btn_edit = btn_edit  # type: ignore[attr-defined]
+        card.btn_delete = btn_del  # type: ignore[attr-defined]
+        card.edit_box = edit_box  # type: ignore[attr-defined]
+        card.edit_input = edit_input  # type: ignore[attr-defined]
+        card.btn_save = btn_save  # type: ignore[attr-defined]
+        card.btn_cancel = btn_cancel  # type: ignore[attr-defined]
+        install_ru_context_menu_tree(card)
+        return card
+
+    def refresh_memory_view(self) -> int:
+        if self.desktop.host.closed:
+            return 0
+        query = self.memory_search_input.text().strip() if hasattr(self, "memory_search_input") else ""
+        try:
+            store = self._memory_store()
+            total_cnt = store.count_facts()
+            facts = store.list_facts(query=query)
         except Exception:
+            total_cnt = 0
             facts = []
-        cnt = len(facts)
-        self.memory_card_cap.setText(f"ДОЛГОВРЕМЕННАЯ ПАМЯТЬ ЯДРА · ЧТО Я ПОМНЮ ({cnt})")
+        self.memory_card_cap.setText(f"ДОЛГОВРЕМЕННАЯ ПАМЯТЬ ЯДРА · ЧТО Я ПОМНЮ ({total_cnt})")
+
+        while self.memory_cards_layout.count() > 0:
+            item = self.memory_cards_layout.takeAt(0)
+            w = item.widget() if item is not None else None
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
+        self._memory_card_widgets.clear()
+
         if not facts:
-            self.memory_preview_label.setText("Скажите «Скайнет, запомни…» или добавьте факт вручную.")
-        else:
-            lines: list[str] = []
-            for f in facts[:3]:
-                snippet = f.fact_text.strip()
-                if len(snippet) > 96:
-                    snippet = snippet[:95].rstrip() + "…"
-                lines.append(f"• {snippet}")
-            if cnt > 3:
-                lines.append(f"И ещё фактов в памяти: {cnt - 3}.")
-            self.memory_preview_label.setText("\n".join(lines))
-        return cnt
+            empty = QLabel(
+                "По вашему фильтру ничего не найдено."
+                if query
+                else "В долговременной памяти пока нет фактов. Добавьте запись выше или скажите: «Скайнет, запомни…».",
+                self.memory_cards_host,
+            )
+            empty.setObjectName("MutedNote")
+            empty.setWordWrap(True)
+            self.memory_cards_layout.addWidget(empty)
+            self._memory_card_widgets.append(empty)
+            return total_cnt
+
+        for fact in facts:
+            card = self._build_memory_fact_card(fact)
+            self.memory_cards_layout.addWidget(card)
+            self._memory_card_widgets.append(card)
+        return total_cnt
+
+    def refresh_memory_card(self) -> int:
+        return self.refresh_memory_view()
+
+    def focus_memory_card(self) -> None:
+        """Show the top «Что я помню» card inside LearningPage and scroll to the top."""
+        if self._section_filter != "all":
+            self.set_section_filter("all")
+        self.refresh_memory_view()
+        sb = self.scroll.verticalScrollBar()
+        if sb is not None:
+            sb.setValue(0)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        self.refresh_memory_card()
+        self.refresh_memory_view()
 
     def set_section_filter(self, key: str) -> None:
         want = key if key in self.filter_buttons else "all"
@@ -6705,7 +6617,6 @@ class SettingsPage(QWidget):
     switch_to_classic_requested = Signal()
     compact_mode_changed = Signal(str)
     open_updates_requested = Signal()
-    open_memory_requested = Signal()
     global_hotkey_changed = Signal(bool)
 
     _SPEAKER_WIZARD_PHRASES: tuple[str, ...] = (
@@ -7045,23 +6956,6 @@ class SettingsPage(QWidget):
             "(для лёгкого эко-контура 1.7B CPU безопасно ограничивается до 8 192 токенов)."
         )
 
-        # Direct 1-click entry point to «Что я помню» inside Card 1 (0 extra top-level cards!)
-        mem_row_w = QWidget(c1_card)
-        mem_row_lay = QHBoxLayout(mem_row_w)
-        mem_row_lay.setContentsMargins(0, 0, 0, 0)
-        mem_row_lay.setSpacing(10)
-        self.memory_count_label = QLabel("Сохранено фактов: 0", mem_row_w)
-        self.memory_count_label.setTextFormat(Qt.PlainText)
-        self.memory_count_label.setStyleSheet("color:#cde8e3;font-size:12px;font-weight:600;")
-        self.btn_open_memory = QPushButton("Открыть «Что я помню» →", mem_row_w)
-        self.btn_open_memory.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        self.btn_open_memory.setCursor(Qt.PointingHandCursor)
-        self.btn_open_memory.clicked.connect(self.open_memory_requested.emit)
-        mem_row_lay.addWidget(self.memory_count_label, 0)
-        mem_row_lay.addWidget(self.btn_open_memory, 0)
-        mem_row_lay.addStretch(1)
-        form_voice.addRow("Долговременная память", mem_row_w)
-
         # Multi-User Trusted Timbre Verification Panel («Доверенные голоса (Speaker ID)») inside Card 1
         self.speaker_passport_panel = self._build_speaker_passport_panel(c1_card)
         _c1_lay.addWidget(self.speaker_passport_panel)
@@ -7094,6 +6988,12 @@ class SettingsPage(QWidget):
             form_voice_tail,
             "live_streaming_dictation",
             "Живая печать диктовки на лету (с автоправкой пунктуации)",
+        )
+        add_check(
+            c1_card,
+            form_voice_tail,
+            "dialogue_followup_window",
+            "Окно живой беседы (8 с после ответа без «Скайнет»)",
         )
 
         add_slider_spin(c1_card, form_voice_tail, "seconds", "Одиночный ввод и ответ, с", 2, 9, suffix=" с")
@@ -7527,6 +7427,8 @@ class SettingsPage(QWidget):
                 saved = saved_vp.get("gpu_idle_park_sec", 1200)
             elif key == "live_streaming_dictation":
                 saved = bool(saved_vp.get("live_streaming_dictation", True))
+            elif key == "dialogue_followup_window":
+                saved = bool(saved_vp.get("dialogue_followup_window", True))
             elif key == "orb_style":
                 saved = str(saved_vp.get("orb_style") or "salvation_ruby")
             elif key == "orb_voice_wave":
@@ -7604,6 +7506,7 @@ class SettingsPage(QWidget):
             opts["llm_ctx_size"] = int(saved_vp.get("llm_ctx_size", 4096) or 4096)
             opts["gpu_idle_park_sec"] = saved_vp.get("gpu_idle_park_sec", 1200)
             opts["live_streaming_dictation"] = bool(saved_vp.get("live_streaming_dictation", True))
+            opts["dialogue_followup_window"] = bool(saved_vp.get("dialogue_followup_window", True))
             from skynet.nlu.tts_local_v2 import voice_prefs_path
 
             prof_p = None if self.desktop.host.closed else self.desktop.host.profile.path
@@ -7649,6 +7552,8 @@ class SettingsPage(QWidget):
                     val = saved_vp.get("gpu_idle_park_sec", 1200)
                 elif key == "live_streaming_dictation":
                     val = bool(saved_vp.get("live_streaming_dictation", True))
+                elif key == "dialogue_followup_window":
+                    val = bool(saved_vp.get("dialogue_followup_window", True))
                 elif key == "orb_style":
                     val = str(opts.get("orb_style") or "salvation_ruby")
                 elif key == "orb_voice_wave":
@@ -7695,7 +7600,6 @@ class SettingsPage(QWidget):
             self._clear_dirty_ui()
             self.pack_view.refresh()
             self._sync_c4_card_visibility()
-            self.refresh_memory_summary()
             self.sync_speaker_passport_ui()
         finally:
             self._syncing = False
@@ -7767,7 +7671,6 @@ class SettingsPage(QWidget):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        self.refresh_memory_summary()
         if not self._speaker_recording_busy and not self._speaker_wizard_mode:
             self.sync_speaker_passport_ui()
         if not self._syncing:
@@ -7922,6 +7825,7 @@ class SettingsPage(QWidget):
             raw_idle_data = self._controls["gpu_idle_park_sec"].currentData()
             gpu_idle_val = raw_idle_data if type(raw_idle_data) is int else 1200
             live_dict_val = bool(self._controls["live_streaming_dictation"].isChecked())
+            dialogue_fw_val = bool(self._controls["dialogue_followup_window"].isChecked())
             d.options["voice_acoustics"] = ac_val
             d.options["reply_pace"] = rp_val
             d.options["voice_register"] = vr_val
@@ -7930,6 +7834,7 @@ class SettingsPage(QWidget):
             d.options["llm_ctx_size"] = llm_ctx_val
             d.options["gpu_idle_park_sec"] = gpu_idle_val
             d.options["live_streaming_dictation"] = live_dict_val
+            d.options["dialogue_followup_window"] = dialogue_fw_val
             d.options["orb_style"] = orb_style_val
             d.options["orb_voice_wave"] = orb_wave_val
             d.options["stage_neural_bg"] = neural_bg_val
@@ -7950,6 +7855,7 @@ class SettingsPage(QWidget):
                         llm_ctx_size=llm_ctx_val,
                         gpu_idle_park_sec=gpu_idle_val,
                         live_streaming_dictation=live_dict_val,
+                        dialogue_followup_window=dialogue_fw_val,
                         orb_style=orb_style_val,
                         orb_voice_wave=orb_wave_val,
                         stage_neural_bg=neural_bg_val,
@@ -8069,20 +7975,8 @@ class SettingsPage(QWidget):
         self._sync_import_wizard_visibility()
 
     # ------------------------------------------------------------------
-    # Long-Term Memory Summary & Multi-User Speaker ID Passport UI
+    # Multi-User Speaker ID Passport UI
     # ------------------------------------------------------------------
-
-    def refresh_memory_summary(self) -> int:
-        if self.desktop.host.closed or not hasattr(self, "memory_count_label"):
-            return 0
-        from skynet.nlu.cognitive_memory_v2 import CognitiveMemoryStoreV2
-
-        try:
-            cnt = CognitiveMemoryStoreV2(self.desktop.host.profile.path).count_facts()
-        except Exception:
-            cnt = 0
-        self.memory_count_label.setText(f"Сохранено фактов: {cnt}")
-        return cnt
 
     def _speaker_store(self):
         from skynet.nlu.speaker_id_v2 import SpeakerPassportStoreV2

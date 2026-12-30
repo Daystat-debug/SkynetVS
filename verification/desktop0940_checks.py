@@ -910,13 +910,14 @@ def check_group3_memory_and_ui(app: QApplication, assets: Assets) -> dict:
         prof_path = host.profile.path
         with closing(host):
             try:
-                # Save via voice command on Stage
+                # Save via voice command on Stage -> unified home in LearningPage updates immediately
+                lp = shell.learning_page
                 assert shell._try_handle_memory_command(
                     "Скайнет, запомни, что меня зовут Сергей и я живу в Москве",
                     source="voice",
                 ) is True
                 assert shell.state.last_result_text.startswith("Запомнила:")
-                assert shell.chat_page.btn_memory_view.text() == "Что я помню · 1"
+                assert "ЧТО Я ПОМНЮ (1)" in lp.memory_card_cap.text()
 
                 # DLP rejection via voice
                 assert shell._try_handle_memory_command(
@@ -924,7 +925,7 @@ def check_group3_memory_and_ui(app: QApplication, assets: Assets) -> dict:
                     source="voice",
                 ) is True
                 assert "не сохраняю" in shell.state.last_result_text.lower()
-                assert shell.chat_page.btn_memory_view.text() == "Что я помню · 1"
+                assert "ЧТО Я ПОМНЮ (1)" in lp.memory_card_cap.text()
 
                 # Verify R42: strictly inside runtime-<profile>/cognitive_memory.sqlite3, 0 files/subdirs in foundation-*
                 db_p = memory_db_path(prof_path)
@@ -937,72 +938,73 @@ def check_group3_memory_and_ui(app: QApplication, assets: Assets) -> dict:
                 shell.expanded.select_page("chat")
                 _pump(app, 5)
                 cp = shell.chat_page
+                assert not hasattr(cp, "btn_memory_view"), "Duplicate memory button must be removed from CoreChatPage"
                 cp.input.setPlainText("Запомни, что я люблю чёрный кофе без сахара")
                 cp.submit()
                 _pump(app, 4)
-                assert cp.btn_memory_view.text() == "Что я помню · 2"
+                assert "ЧТО Я ПОМНЮ (2)" in lp.memory_card_cap.text()
 
                 # Ordinary chat message MUST NOT silently scrape into memory
                 cp.input.setPlainText("Запомни? Нет, просто расскажи про погоду")
                 assert parse_memory_command_v2("Просто расскажи про мой город") is None
                 assert cp._memory_store().count_facts() == 2
 
-                # Open "Что я помню" screen inside CoreChatPage (0 additions to SectionNavBar / SectionsPopover!)
+                # Open unified "Что я помню" home inside LearningPage (0 additions to SectionNavBar / SectionsPopover!)
                 from skynet.ui.window import SectionsPopover
 
                 nav_btns = list(shell.expanded._nav_buttons.values())
                 assert len(nav_btns) == 7, f"SectionNavBar must keep 7 section buttons, got {len(nav_btns)}"
                 assert len(SectionsPopover.ITEMS) == 6, f"SectionsPopover must stay 2x3 (6 tiles), got {len(SectionsPopover.ITEMS)}"
 
-                cp.set_memory_view_open(True)
+                shell.expanded.select_page("learning")
+                lp.focus_memory_card()
                 _pump(app, 5)
-                assert cp.workspace_stack.currentWidget() is cp.memory_view_panel
 
                 # Manual add in UI + DLP rejection in UI
-                cp.memory_add_input.setText("У меня видеокарта RTX 5070 Ti 16 ГБ")
-                assert cp.add_manual_memory_fact() is True
+                lp.memory_add_input.setText("У меня видеокарта RTX 5070 Ti 16 ГБ")
+                assert lp.add_manual_memory_fact() is True
                 _pump(app, 4)
-                assert cp.btn_memory_view.text() == "Что я помню · 3"
+                assert "ЧТО Я ПОМНЮ (3)" in lp.memory_card_cap.text()
 
-                cp.memory_add_input.setText("Ключ sk-proj-secret1234567890abcdef")
-                assert cp.add_manual_memory_fact() is False
-                assert cp.memory_status_label.isVisible()
-                assert cp.btn_memory_view.text() == "Что я помню · 3"
+                lp.memory_add_input.setText("Ключ sk-proj-secret1234567890abcdef")
+                assert lp.add_manual_memory_fact() is False
+                assert lp.memory_status_label.isVisible()
+                assert "ЧТО Я ПОМНЮ (3)" in lp.memory_card_cap.text()
 
                 # Live filter
-                cp.memory_search_input.setText("кофе")
+                lp.memory_search_input.setText("кофе")
                 _pump(app, 3)
-                assert len(cp._memory_card_widgets) == 1
-                cp.memory_search_input.clear()
+                assert len(lp._memory_card_widgets) == 1
+                lp.memory_search_input.clear()
                 _pump(app, 3)
-                assert len(cp._memory_card_widgets) == 3
+                assert len(lp._memory_card_widgets) == 3
 
                 # 1-click inline edit (0 modals!)
-                card0 = cp._memory_card_widgets[0]
+                card0 = lp._memory_card_widgets[0]
                 QTest.mouseClick(card0.btn_edit, Qt.LeftButton)
                 _pump(app, 3)
                 assert card0.edit_box.isVisible()
                 card0.edit_input.setText("У меня видеокарта RTX 5070 Ti 16 ГБ и монитор 3440x1440")
                 QTest.mouseClick(card0.btn_save, Qt.LeftButton)
                 _pump(app, 4)
-                facts_after_edit = cp._memory_store().list_facts()
+                facts_after_edit = lp._memory_store().list_facts()
                 assert any("3440x1440" in f.fact_text for f in facts_after_edit)
 
                 # 1-click delete -> emerald Undo bar -> 1-click restore 1:1
-                del_card = cp._memory_card_widgets[0]
+                del_card = lp._memory_card_widgets[0]
                 QTest.mouseClick(del_card.btn_delete, Qt.LeftButton)
                 _pump(app, 4)
-                assert cp.btn_memory_view.text() == "Что я помню · 2"
-                assert cp.memory_undo_bar.isVisible()
-                QTest.mouseClick(cp.btn_restore_memory_fact, Qt.LeftButton)
+                assert "ЧТО Я ПОМНЮ (2)" in lp.memory_card_cap.text()
+                assert lp.memory_undo_bar.isVisible()
+                QTest.mouseClick(lp.btn_restore_memory_fact, Qt.LeftButton)
                 _pump(app, 4)
-                assert cp.btn_memory_view.text() == "Что я помню · 3"
-                assert not cp.memory_undo_bar.isVisible()
+                assert "ЧТО Я ПОМНЮ (3)" in lp.memory_card_cap.text()
+                assert not lp.memory_undo_bar.isVisible()
 
                 # Responsive geometry & height budget on 1280x552 (min_h <= 494 px) & 0 clipping 1180..680
                 exp = shell.expanded
                 for w_px, h_px in ((1180, 660), (960, 640), (920, 600), (680, 540)):
-                    cp.set_memory_view_open(False)
+                    exp.select_page("chat")
                     exp.resize(w_px, h_px)
                     _pump(app, 5)
                     # Verify SectionNavBar stays strictly single-row on 1180..920
@@ -1015,15 +1017,15 @@ def check_group3_memory_and_ui(app: QApplication, assets: Assets) -> dict:
                             g = btn.geometry()
                             parent_w = btn.parentWidget().width()
                             assert g.right() <= parent_w + 2, f"Clipped {btn.text()} at {w_px}x{h_px}: {g} vs {parent_w}"
-                    cp.set_memory_view_open(True)
+                    exp.select_page("learning")
                     _pump(app, 4)
-                    assert cp.memory_add_input.geometry().right() <= cp.memory_view_panel.width() + 2
+                    assert lp.memory_add_input.geometry().right() <= lp._memory_card.width() + 2
 
                 exp.resize(1280, 552)
-                cp.set_memory_view_open(False)
+                exp.select_page("chat")
                 _pump(app, 4)
                 min_h_dialog = exp.minimumSizeHint().height()
-                cp.set_memory_view_open(True)
+                exp.select_page("learning")
                 _pump(app, 4)
                 min_h_memory = exp.minimumSizeHint().height()
                 assert min_h_dialog <= 494, f"Dialog min_h {min_h_dialog} > 494"
@@ -1235,12 +1237,14 @@ def export_renders(app: QApplication, assets: Assets, out_dir: Path) -> list[str
                 _pump(app, 6)
                 _save(exp, "01_chat_web_search_and_sources_1180x660.png")
 
-                # Render 2: Open "Что я помню" screen with Voice/Chat/Manual cards + visible emerald Undo bar
-                cp.set_memory_view_open(True)
+                # Render 2: Unified "Что я помню" home in LearningPage with Voice/Chat/Manual cards + visible emerald Undo bar
+                lp = shell.learning_page
+                exp.select_page("learning")
+                lp.focus_memory_card()
                 _pump(app, 5)
-                cp.delete_memory_fact_by_id(f4.id)
+                lp.delete_memory_fact_by_id(f4.id)
                 _pump(app, 5)
-                assert cp.memory_undo_bar.isVisible()
+                assert lp.memory_undo_bar.isVisible()
                 _save(exp, "02_memory_screen_cards_and_undo_1180x660.png")
 
                 # Render 3: Narrow 680x540 "Что я помню" screen (0 clipping)

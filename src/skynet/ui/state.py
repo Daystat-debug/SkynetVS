@@ -259,6 +259,8 @@ class UIState:
     command_window_active: bool = False
     command_window_remaining_sec: int = 0
     command_window_paused: bool = False
+    dialogue_followup_active: bool = False
+    dialogue_followup_remaining_sec: int = 0
     dictation_active: bool = False
     orb_style: str = "salvation_ruby"
     orb_voice_wave: bool = True

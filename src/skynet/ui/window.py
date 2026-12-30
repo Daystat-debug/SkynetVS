@@ -312,7 +312,6 @@ class SectionsPopover(QWidget):
     """Floating rounded frosted-glass 2x3 section launcher opened by the header ⊞ button (zero settings duplicate)."""
 
     section_selected = Signal(str)
-    open_memory_requested = Signal()
     closed = Signal()
     CORNER_RADIUS = 18.0
 
@@ -364,35 +363,12 @@ class SectionsPopover(QWidget):
             self.tiles[key] = tile
         root.addLayout(grid)
 
-        self.btn_open_memory = QPushButton("Что я помню · Долговременная память (0)", self)
-        self.btn_open_memory.setObjectName("PopoverMemoryBarBtn")
-        self.btn_open_memory.setIcon(make_icon("brain", 15, "#82f7e4"))
-        self.btn_open_memory.setIconSize(QSize(15, 15))
-        self.btn_open_memory.setMinimumHeight(34)
-        self.btn_open_memory.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.btn_open_memory.setCursor(Qt.PointingHandCursor)
-        self.btn_open_memory.setToolTip("Открыть экран «Что я помню» в 1 клик")
-        self.btn_open_memory.clicked.connect(self._choose_memory)
-        root.addWidget(self.btn_open_memory)
-
-    def set_memory_fact_count(self, count: int) -> None:
-        n = max(0, int(count))
-        self.btn_open_memory.setText(f"Что я помню · Долговременная память ({n})")
-
     def set_current_page(self, current_page: str) -> None:
         for key, tile in self.tiles.items():
             tile.set_active(key == current_page)
 
     def set_anchor_global_rect(self, rect: QRect | None) -> None:
         self.anchor_global_rect = QRect(rect) if rect is not None else None
-
-    def _choose_memory(self) -> None:
-        self._closed_by_choice = True
-        try:
-            self.hide()
-        finally:
-            self._closed_by_choice = False
-        self.open_memory_requested.emit()
 
     def _choose(self, key: str) -> None:
         self._closed_by_choice = True
@@ -2114,12 +2090,10 @@ class ExpandedWindow(QWidget):
         if self.sections_popover is None:
             self.sections_popover = SectionsPopover(self, current_page=self._current_page)
             self.sections_popover.section_selected.connect(self.select_page)
-            self.sections_popover.open_memory_requested.connect(self.open_memory_screen)
             self.sections_popover.closed.connect(self._sync_header_nav_highlights)
         else:
             self.sections_popover.set_current_page(self._current_page)
         pop = self.sections_popover
-        pop.set_memory_fact_count(self._current_memory_fact_count())
         pop.set_anchor_global_rect(QRect(self.btn_sections.mapToGlobal(QPoint(0, 0)), self.btn_sections.size()))
         pop.adjustSize()
         pw = max(360, pop.sizeHint().width())
@@ -3120,14 +3094,14 @@ class ExpandedWindow(QWidget):
         return 0
 
     def open_memory_screen(self) -> None:
-        """Switch to CoreChatPage with the «Что я помню» memory view open in 1 click."""
+        """Switch directly to LearningPage («Обучение и память») scrolled to the top «Что я помню» card."""
         self.set_drawer_open(False)
-        self.select_page("chat")
-        idx = self._page_indices.get("chat")
+        self.select_page("learning")
+        idx = self._page_indices.get("learning")
         if idx is not None:
-            cp = self.stack.widget(idx)
-            if cp is not None and hasattr(cp, "set_memory_view_open"):
-                cp.set_memory_view_open(True)
+            lp = self.stack.widget(idx)
+            if lp is not None and hasattr(lp, "focus_memory_card"):
+                lp.focus_memory_card()
         self.open_memory_requested.emit()
 
     def select_page(self, key: str) -> None:
@@ -3640,6 +3614,8 @@ class ExpandedWindow(QWidget):
         cw_active = bool(getattr(state, "command_window_active", False))
         cw_rem = max(0, int(getattr(state, "command_window_remaining_sec", 0) or 0))
         cw_paused = bool(getattr(state, "command_window_paused", False))
+        df_active = bool(getattr(state, "dialogue_followup_active", False))
+        df_rem = max(0, int(getattr(state, "dialogue_followup_remaining_sec", 0) or 0))
         dict_active = bool(getattr(state, "dictation_active", False))
         sub_tone = "normal"
         if dict_active:
@@ -3647,6 +3623,12 @@ class ExpandedWindow(QWidget):
             sub_tone = "dictation"
         elif vs.core == Core.SPEAKING:
             sub_txt = "Отвечаю голосом…"
+        elif df_active:
+            sub_tone = "cmd_window"
+            if df_rem > 0:
+                sub_txt = f"Живая беседа · {df_rem} с"
+            else:
+                sub_txt = "Живая беседа"
         elif cw_active and not cw_paused and (
             vs.mic in (Mic.COMMAND, Mic.OPENING) or vs.core in (Core.RECEIVING, Core.STANDBY, Core.WAKING)
         ):

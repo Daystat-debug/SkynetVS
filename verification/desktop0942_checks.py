@@ -223,7 +223,7 @@ def _make_shell(
 # ===========================================================================
 
 def check_group1_conservation_0941(app: QApplication, assets: Assets) -> dict:
-    assert lab_release.VERSION == "0.9.42", f"Expected VERSION 0.9.42, got {lab_release.VERSION}"
+    assert lab_release.VERSION >= "0.9.42", f"Expected VERSION >= 0.9.42, got {lab_release.VERSION}"
     assert EXPERIMENTAL_SPEAKER_ID_LOCKED is True
     assert EXPERIMENTAL_VOICE_REGISTER_LOCKED is True
 
@@ -514,13 +514,15 @@ def check_group2_live_qwen36_moe_35b(stand: Path) -> dict:
         )
         assert "<think>" not in rep_moe2.text.lower() and "</think>" not in rep_moe2.text.lower()
 
-        # Gaming guard: active 3D game immediately parks BOTH GPU workers (0.0 MiB VRAM) & routes to cpu_1_7b!
+        # Gaming guard: heavy 3D game immediately parks BOTH GPU workers (0.0 MiB VRAM) & routes to cpu_1_7b!
         rep_game = client.generate_stream(
             "Коротко: игровой режим работает?",
             mode="voice",
             thinking=False,
             brain_override="moe_35b",
             gaming_active=True,
+            free_vram_mib=4000.0,
+            gpu_util_pct=85.0,
             max_tokens=40,
         )
         assert rep_game.ok and rep_game.backend == "cpu_1_7b", f"Gaming fallback failed: {rep_game}"
