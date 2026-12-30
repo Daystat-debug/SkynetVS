@@ -2361,6 +2361,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self.cognitive_core = CognitiveCoreClientV2(
             mode=desktop.options["llm_mode"],
             assets_root=getattr(desktop.port.assets, "root", None),
+            profile_path=prof_path,
             idle_exit_sec=float(vp.get("gpu_idle_park_sec", 1200) or 1200),
             n_ctx=int(desktop.options["llm_ctx_size"]),
             before_gpu_wake_cb=self._evict_peers_before_llm_wake,
@@ -2452,6 +2453,9 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         sc_run_sig = getattr(self.learning_page, "scenario_run_requested", None)
         if sc_run_sig is not None:
             sc_run_sig.connect(self._run_personal_scenario)
+        seed_chat_sig = getattr(self.learning_page, "open_seed_in_chat_requested", None)
+        if seed_chat_sig is not None:
+            seed_chat_sig.connect(self._open_seed_in_chat)
         self.windows_page.command_requested.connect(
             lambda txt: self._run_page_command(txt, stay_on_page=True, source_page="capture")
         )
@@ -4214,11 +4218,62 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         return (True, msg)
 
     def open_memory_screen(self) -> None:
-        """Open ExpandedWindow directly on LearningPage («Обучение и память») scrolled to the top memory card."""
+        """Open ExpandedWindow directly on LearningPage («Обучение и память») on the «Что я помню» tab."""
         self.open_expanded("learning")
         lp = getattr(self, "learning_page", None)
         if lp is not None and hasattr(lp, "focus_memory_card"):
             lp.focus_memory_card()
+
+    def open_seed_lab_screen(self) -> None:
+        """Open ExpandedWindow directly on LearningPage («Обучение и память») on the «Своя сеть · Skynet-Seed» tab."""
+        self.open_expanded("learning")
+        lp = getattr(self, "learning_page", None)
+        if lp is not None and hasattr(lp, "focus_seed_lab_card"):
+            lp.focus_seed_lab_card()
+
+    def _open_seed_in_chat(self, seed_id: str = "") -> None:
+        cp = getattr(self, "chat_page", None)
+        if cp is not None and hasattr(cp, "set_chat_brain_mode"):
+            cp.ensure_open()
+            cp.set_chat_brain_mode("own_seed", own_seed_id=str(seed_id or ""))
+        self.open_expanded("chat")
+
+    def _run_open_seed_lab_screen_command(
+        self,
+        cmd: str,
+        *,
+        source: str = "text",
+        speak: bool = True,
+    ) -> tuple[bool, str]:
+        msg = "Открыла лабораторию и дневник взросления «Своя сеть · Skynet-Seed»."
+        self.state.last_user_text = cmd
+        self.state.blocked_second_request = None
+        self.state.teachable_phrase = None
+        self.state.voice_suggestion = None
+        self.state.quick_actions = []
+        self.state.last_result_text = msg
+        self.state.add_journal(cmd, "Skynet-Seed", "ok", msg, source=source)
+        self._trace_execution("OPEN_SEED_LAB_SCREEN", "SUCCEEDED", msg)
+        self.open_seed_lab_screen()
+        if speak:
+            spoken_reply = self._pick_open_memory_reply()
+            perf = self._active_turn_perf
+            self._active_turn_perf = None
+            will_want = bool(spoken_reply and self._will_speak_shell_phrase(spoken_reply, source=source))
+            if perf is not None:
+                perf.mark_exec_end(skill="OPEN_SEED_LAB_SCREEN")
+                self._bind_perf_for_tts(perf, will_speak=will_want)
+            will_speak = self._speak_shell_phrase(spoken_reply, source=source) if spoken_reply else False
+            if self.desktop.is_command_window_open():
+                if will_speak:
+                    self.desktop.pause_command_window()
+                else:
+                    self.desktop.client.voice.awaiting = None
+                    self.desktop.reset_command_window_timer()
+                    if not self.desktop.worker and self.desktop.standby and not self.desktop.exiting:
+                        self.desktop.schedule_resume(80)
+        self.poll_voice(force=True)
+        return (True, msg)
 
     def _run_open_memory_screen_command(
         self,
@@ -6015,9 +6070,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                         self._run_help_drawer_command(clean, source="text", speak=True)
                         return
                     if ctx_cmd.shell_kind == "memory_screen":
-                        self._trace_nlu_single(clean, source="text", route="OPEN_MEMORY_SCREEN")
                         self.state.draft_text = ""
-                        self._run_open_memory_screen_command(clean, source="text", speak=True)
+                        if ctx_cmd.shell_target == "seed_lab":
+                            self._trace_nlu_single(clean, source="text", route="OPEN_SEED_LAB_SCREEN")
+                            self._run_open_seed_lab_screen_command(clean, source="text", speak=True)
+                        else:
+                            self._trace_nlu_single(clean, source="text", route="OPEN_MEMORY_SCREEN")
+                            self._run_open_memory_screen_command(clean, source="text", speak=True)
                         return
                     if ctx_cmd.shell_kind == "devtunnel":
                         self._trace_nlu_single(clean, source="text", route=f"DEVTUNNEL ({ctx_cmd.shell_target})")
@@ -6123,9 +6182,13 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     self._run_help_drawer_command(clean, source="text", speak=True)
                     return
                 if canon.shell_kind == "memory_screen":
-                    self._trace_nlu_single(clean, source="text", route="OPEN_MEMORY_SCREEN")
                     self.state.draft_text = ""
-                    self._run_open_memory_screen_command(clean, source="text", speak=True)
+                    if canon.shell_target == "seed_lab":
+                        self._trace_nlu_single(clean, source="text", route="OPEN_SEED_LAB_SCREEN")
+                        self._run_open_seed_lab_screen_command(clean, source="text", speak=True)
+                    else:
+                        self._trace_nlu_single(clean, source="text", route="OPEN_MEMORY_SCREEN")
+                        self._run_open_memory_screen_command(clean, source="text", speak=True)
                     return
                 if canon.shell_kind == "devtunnel":
                     self._trace_nlu_single(clean, source="text", route=f"DEVTUNNEL ({canon.shell_target})")
@@ -6186,11 +6249,19 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 and not self.state.has_active_clarification()
                 and not self.desktop.host.pending
             ):
-                from skynet.nlu.cognitive_memory_v2 import is_open_memory_screen_command_v2
+                from skynet.nlu.cognitive_memory_v2 import (
+                    is_open_memory_screen_command_v2,
+                    is_open_seed_lab_screen_command_v2,
+                )
 
                 if self._try_handle_speaker_filter_toggle(stripped_text_cmd, source="text"):
                     self.state.draft_text = ""
                     self._apply_all()
+                    return
+                if is_open_seed_lab_screen_command_v2(stripped_text_cmd):
+                    self._trace_nlu_single(clean, source="text", route="OPEN_SEED_LAB_SCREEN")
+                    self.state.draft_text = ""
+                    self._run_open_seed_lab_screen_command(clean, source="text", speak=True)
                     return
                 if is_open_memory_screen_command_v2(stripped_text_cmd):
                     self._trace_nlu_single(clean, source="text", route="OPEN_MEMORY_SCREEN")
@@ -6679,8 +6750,12 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 self._run_help_drawer_command(spoken_cmd, source="voice", speak=True)
                 return
             if kind == "memory_screen":
-                self._trace_nlu_single(spoken_cmd, source="voice", route="OPEN_MEMORY_SCREEN")
-                self._run_open_memory_screen_command(spoken_cmd, source="voice", speak=True)
+                if target == "seed_lab":
+                    self._trace_nlu_single(spoken_cmd, source="voice", route="OPEN_SEED_LAB_SCREEN")
+                    self._run_open_seed_lab_screen_command(spoken_cmd, source="voice", speak=True)
+                else:
+                    self._trace_nlu_single(spoken_cmd, source="voice", route="OPEN_MEMORY_SCREEN")
+                    self._run_open_memory_screen_command(spoken_cmd, source="voice", speak=True)
                 return
             if kind == "devtunnel" and target:
                 if spk_role == "guest":
@@ -7001,7 +7076,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     and cog is not None
                     and cog.is_available()
                 )
-                from skynet.nlu.cognitive_memory_v2 import is_open_memory_screen_command_v2
+                from skynet.nlu.cognitive_memory_v2 import (
+                    is_open_memory_screen_command_v2,
+                    is_open_seed_lab_screen_command_v2,
+                )
                 from skynet.nlu.self_diag_v2 import (
                     collect_flight_recorder_context_v2,
                     format_offline_self_diagnosis_ru,
@@ -7027,6 +7105,10 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                 ):
                     self._apply_all()
                     self.poll_voice(force=True)
+                    return
+
+                if len(body_norm) >= 6 and is_open_seed_lab_screen_command_v2(unrec_body):
+                    self._run_open_seed_lab_screen_command(unrec_body, source="voice", speak=True)
                     return
 
                 if len(body_norm) >= 6 and is_open_memory_screen_command_v2(unrec_body):
@@ -8354,6 +8436,11 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             if speech.park_gpu_daemons_async():
                 parked_any = True
 
+        lp_seed = getattr(self, "learning_page", None)
+        if lp_seed is not None and hasattr(lp_seed, "on_external_gaming_load"):
+            if lp_seed.on_external_gaming_load(game_level):
+                parked_any = True
+
         cog = getattr(self, "cognitive_core", None)
         if cog is not None:
             if game_level == "heavy_3d":
@@ -8586,11 +8673,18 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         )
         cur_mic = self.state.voice_state.mic
         if cur_mic in (Mic.ADDRESS, Mic.COMMAND) and cur_mic != prev_mic:
+            if cur_mic == Mic.COMMAND:
+                lp_seed = getattr(self, "learning_page", None)
+                if lp_seed is not None and hasattr(lp_seed, "on_external_voice_activity"):
+                    lp_seed.on_external_voice_activity()
             self._maybe_prewarm_tts_smart(
                 reason="mic_address" if cur_mic == Mic.ADDRESS else "mic_command"
             )
         elif cur_mic == Mic.ADDRESS:
-            self._maybe_prewarm_tts_on_vad_onset()
+            if self._maybe_prewarm_tts_on_vad_onset():
+                lp_seed = getattr(self, "learning_page", None)
+                if lp_seed is not None and hasattr(lp_seed, "on_external_voice_activity"):
+                    lp_seed.on_external_voice_activity()
         if hasattr(self, "_stage_telemetry_timer"):
             want_tel = self._should_poll_stage_telemetry()
             if want_tel != self._stage_telemetry_timer.isActive():
@@ -9133,6 +9227,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         self._clear_queue_state()
         self.cancel_cognitive_voice_turn()
         self.orb.set_animated(False)
+        if hasattr(self.learning_page, "shutdown"):
+            self.learning_page.shutdown()
         self.chat_page.shutdown()
         self.tunnels_page.shutdown()
         self.settings_page.pack_view.shutdown()

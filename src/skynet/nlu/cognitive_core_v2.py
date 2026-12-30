@@ -175,6 +175,7 @@ class CognitiveReply:
     ok: bool
     text: str = ""
     thinking: str = ""
+    predicted_intent: str = ""
     backend: str = ""
     model_name: str = ""
     badge_label: str = ""
@@ -699,22 +700,33 @@ def _is_safe_regular_path(base: Path, target: Path) -> bool:
 
 def discover_own_skynet_seed_models(
     extra_roots: Sequence[Path | str] | None = None,
+    *,
+    profile_path: Path | str | None = None,
 ) -> list[CognitiveProviderSpec]:
-    """Scan `models/own/skynet-seed-*` for owner-trained Skynet-Seed checkpoints (`seed_manifest.json`)."""
+    """Scan `runtime-<profile>/skynet_seed_nursery/skynet-seed-*` and `models/own/skynet-seed-*` for Skynet-Seed checkpoints."""
     candidate_own_dirs: list[Path] = []
+
+    if profile_path is not None:
+        try:
+            rt_nursery = skynet_profile.runtime_dir(Path(profile_path)) / "skynet_seed_nursery"
+            candidate_own_dirs.append(rt_nursery)
+        except Exception:
+            pass
 
     env_seed = os.environ.get("SKYNETVS_OWN_SEED_DIR")
     if env_seed and str(env_seed).strip():
         p = Path(str(env_seed).strip())
         candidate_own_dirs.append(p)
-        if p.name != "own":
+        if p.name not in ("own", "skynet_seed_nursery"):
+            candidate_own_dirs.append(p / "skynet_seed_nursery")
             candidate_own_dirs.append(p / "own")
             candidate_own_dirs.append(p / "models" / "own")
 
     for r in extra_roots or ():
         p = Path(r)
         candidate_own_dirs.append(p)
-        if p.name != "own":
+        if p.name not in ("own", "skynet_seed_nursery"):
+            candidate_own_dirs.append(p / "skynet_seed_nursery")
             candidate_own_dirs.append(p / "own")
             candidate_own_dirs.append(p / "models" / "own")
 
@@ -780,7 +792,7 @@ def discover_own_skynet_seed_models(
                     continue
                 seen_ids.add(pid)
                 disp = str(doc.get("display_name") or doc.get("name") or f"Skynet-Seed ({sdir.name})").strip()
-                badge = str(doc.get("badge_label") or disp).strip()
+                badge = str(doc.get("badge_label") or f"{disp} · Своя сеть").strip()
                 if not badge.lower().startswith("skynet-seed"):
                     badge = f"Skynet-Seed · {badge}"
                 found.append(
@@ -1177,6 +1189,7 @@ def strip_markdown_for_voice_v2(text: str) -> str:
 
 _ABBREV_END_RE = re.compile(r"(?i)(?:\b(?:т\.д|т\.п|т\.е|и\s+т\.д|и\s+т\.п|г|гг|с|мс|мин|сек|см|др|пр|руб|кб|мб|гб|в|н\.э))\.$")
 _SENTENCE_BREAK_RE = re.compile(r"([.!?…]+)(?:\s+|$)")
+_SOFT_CONJ_SPLIT_RE = re.compile(r"(?i)(,\s+(?:а|но)\s+|;\s+)")
 
 
 class VoiceSentenceChunker:
@@ -1219,6 +1232,28 @@ class VoiceSentenceChunker:
                     emitted.append(piece)
                 continue
 
+            # Soft conjunction syntagma cut when accumulated sentence exceeds 130 chars (`, а ` / `, но ` / `; `)
+            if len(self._buf) > 130:
+                soft_cut = -1
+                soft_next = -1
+                for m_conj in _SOFT_CONJ_SPLIT_RE.finditer(self._buf):
+                    cand_left = strip_markdown_for_voice_v2(self._buf[: m_conj.start() + 1])
+                    if len(cand_left) >= self.min_chars and m_conj.end() < len(self._buf):
+                        if m_conj.start() <= 165 or soft_cut < 0:
+                            soft_cut = m_conj.start() + 1
+                            sep_txt = m_conj.group(1)
+                            if sep_txt.startswith(";"):
+                                soft_next = m_conj.end()
+                            else:
+                                comma_len = len(sep_txt) - len(sep_txt.lstrip(", \t"))
+                                soft_next = m_conj.start() + comma_len
+                if soft_cut > 0 and soft_next >= soft_cut:
+                    piece = strip_markdown_for_voice_v2(self._buf[:soft_cut]).rstrip(" ,;")
+                    self._buf = self._buf[soft_next:].lstrip()
+                    if piece:
+                        emitted.append(piece)
+                    continue
+
             # Hard safety cap so very long comma-only sentences still begin speaking smoothly
             if len(self._buf) >= self.max_chars:
                 sp = self._buf.rfind(" ", self.min_chars, self.max_chars)
@@ -1255,6 +1290,8 @@ class CognitiveDaemonProcess:
         n_ctx: int = DEFAULT_LLM_CTX_SIZE,
         model_override: Path | None = None,
         model_label: str = "",
+        model_format: str = "gguf",
+        seed_dir: Path | None = None,
     ) -> None:
         self.backend = str(backend).strip().lower()
         self._explicit_manifest = manifest_path
@@ -1263,6 +1300,8 @@ class CognitiveDaemonProcess:
         self._n_ctx = max(0, int(n_ctx))
         self._model_override = model_override
         self._model_label = str(model_label or "")
+        self._model_format = str(model_format or "gguf").strip().lower()
+        self._seed_dir = seed_dir
         self._lock = threading.Lock()
         self._proc: subprocess.Popen | None = None
         self._reader_thread: threading.Thread | None = None
@@ -1358,6 +1397,26 @@ class CognitiveDaemonProcess:
             )
 
     def _resolve_launch_spec(self) -> tuple[Path, Path, Path, dict] | None:
+        if self.backend == "own_seed" and self._model_format == "pytorch":
+            from .skynet_seed_v2 import discover_seed_engine_manifest
+
+            man_path = discover_seed_engine_manifest()
+            if man_path is None or not man_path.is_file():
+                return None
+            try:
+                doc = json.loads(man_path.read_text(encoding="utf-8"))
+                if not isinstance(doc, dict):
+                    return None
+                py_exe = Path(str(doc.get("python_exe") or ""))
+                daemon_py = Path(str(doc.get("daemon_script") or ""))
+                if not py_exe.is_file() or not daemon_py.is_file():
+                    return None
+                if self._model_override is None or not self._model_override.is_file():
+                    return None
+                return (py_exe, daemon_py, man_path, doc)
+            except Exception:
+                return None
+
         man_path = self._explicit_manifest or discover_cognitive_engine_manifest()
         if man_path is None or not man_path.is_file():
             return None
@@ -1536,32 +1595,61 @@ class CognitiveDaemonProcess:
                 self._ready_event.clear()
                 self._ready_info = {}
                 self._last_vram_mib = 0.0
-                from .vram_governor_v2 import build_engine_launch_cmd
+                if self.backend == "own_seed" and self._model_format == "pytorch":
+                    from .skynet_seed_v2 import build_seed_engine_launch_cmd
 
-                daemon_args = [
-                    "--backend",
-                    self.backend,
-                    "--manifest",
-                    str(man_path),
-                    "--parent-pid",
-                    str(os.getpid()),
-                    "--idle-exit-sec",
-                    str(self._idle_exit_sec),
-                ]
-                if self._n_ctx > 0:
-                    daemon_args.extend(["--n-ctx", str(int(self._n_ctx))])
-                if self._model_override is not None:
-                    daemon_args.extend(["--model-path", str(self._model_override)])
-                if self._model_label:
-                    daemon_args.extend(["--model-label", self._model_label])
+                    sdir = self._seed_dir or (self._model_override.parent if self._model_override is not None else None)
+                    daemon_args = [
+                        "--mode",
+                        "infer",
+                        "--backend",
+                        "own_seed",
+                        "--manifest",
+                        str(man_path),
+                        "--parent-pid",
+                        str(os.getpid()),
+                        "--idle-exit-sec",
+                        str(self._idle_exit_sec),
+                    ]
+                    if sdir is not None:
+                        daemon_args.extend(["--seed-dir", str(sdir)])
+                    if self._model_override is not None:
+                        daemon_args.extend(["--model-path", str(self._model_override)])
+                    if self._model_label:
+                        daemon_args.extend(["--model-label", self._model_label])
+                    cmd, hosted = build_seed_engine_launch_cmd(
+                        py_exe,
+                        daemon_py,
+                        daemon_args,
+                        assets_root=self._assets_root,
+                    )
+                else:
+                    from .vram_governor_v2 import build_engine_launch_cmd
 
-                cmd, hosted = build_engine_launch_cmd(
-                    py_exe,
-                    daemon_py,
-                    daemon_args,
-                    role="core",
-                    assets_root=self._assets_root,
-                )
+                    daemon_args = [
+                        "--backend",
+                        self.backend,
+                        "--manifest",
+                        str(man_path),
+                        "--parent-pid",
+                        str(os.getpid()),
+                        "--idle-exit-sec",
+                        str(self._idle_exit_sec),
+                    ]
+                    if self._n_ctx > 0:
+                        daemon_args.extend(["--n-ctx", str(int(self._n_ctx))])
+                    if self._model_override is not None:
+                        daemon_args.extend(["--model-path", str(self._model_override)])
+                    if self._model_label:
+                        daemon_args.extend(["--model-label", self._model_label])
+
+                    cmd, hosted = build_engine_launch_cmd(
+                        py_exe,
+                        daemon_py,
+                        daemon_args,
+                        role="core",
+                        assets_root=self._assets_root,
+                    )
                 self._hosted_by_engine_exe = bool(hosted)
                 env = dict(os.environ)
                 env["PYTHONIOENCODING"] = "utf-8"
@@ -1721,6 +1809,7 @@ class CognitiveDaemonProcess:
                 return CognitiveReply(ok=False, backend=self.backend, error="send_failed")
 
             gen_deadline = time.monotonic() + max(10.0, float(gen_timeout_s))
+            pred_intent = ""
             while True:
                 if cancel_event is not None and cancel_event.is_set() and not sent_cancel:
                     sent_cancel = True
@@ -1734,7 +1823,9 @@ class CognitiveDaemonProcess:
                 except queue.Empty:
                     continue
                 evt = str(msg.get("event") or "")
-                if evt == "delta":
+                if evt == "intent":
+                    pred_intent = str(msg.get("intent") or "").strip()
+                elif evt == "delta":
                     txt = str(msg.get("text") or "")
                     if txt and on_delta is not None:
                         on_delta(txt)
@@ -1747,6 +1838,7 @@ class CognitiveDaemonProcess:
                         ok=True,
                         text=str(msg.get("text") or ""),
                         thinking=str(msg.get("thinking") or ""),
+                        predicted_intent=str(msg.get("predicted_intent") or pred_intent or ""),
                         backend=str(msg.get("backend") or self.backend),
                         model_name=str(msg.get("model_name") or self.model_name),
                         tokens=int(msg.get("tokens") or 0),
@@ -1761,6 +1853,7 @@ class CognitiveDaemonProcess:
                         cancelled=True,
                         text=str(msg.get("text") or ""),
                         thinking=str(msg.get("thinking") or ""),
+                        predicted_intent=str(msg.get("predicted_intent") or pred_intent or ""),
                         backend=str(msg.get("backend") or self.backend),
                         model_name=str(msg.get("model_name") or self.model_name),
                         tokens=int(msg.get("tokens") or 0),
@@ -1792,6 +1885,7 @@ class CognitiveCoreClientV2:
         mode: str = DEFAULT_LLM_MODE,
         manifest_path: Path | None = None,
         assets_root: Path | None = None,
+        profile_path: Path | None = None,
         idle_exit_sec: float = 1200.0,
         n_ctx: int = DEFAULT_LLM_CTX_SIZE,
         hw_tier: int = 3,
@@ -1803,6 +1897,7 @@ class CognitiveCoreClientV2:
         self._mode = mode if mode in VALID_LLM_MODES else DEFAULT_LLM_MODE
         self._manifest_path = manifest_path
         self._assets_root = assets_root
+        self._profile_path: Path | None = Path(profile_path) if profile_path is not None else None
         self._idle_exit_sec = max(0.0, float(idle_exit_sec))
         init_ctx = int(n_ctx) if (type(n_ctx) is int and int(n_ctx) in VALID_LLM_CTX_SIZES) else DEFAULT_LLM_CTX_SIZE
         self._n_ctx: int = init_ctx
@@ -1840,9 +1935,14 @@ class CognitiveCoreClientV2:
         )
         self._own_seed_proc: CognitiveDaemonProcess | None = None
         self._own_seed_id: str = ""
+        self._own_seed_mtime_ns: int = 0
         self._active_cancel_events: set[threading.Event] = set()
         with _ACTIVE_COGNITIVE_LOCK:
             _ACTIVE_COGNITIVE_CLIENTS.add(self)
+
+    def set_profile_path(self, profile_path: Path | None) -> None:
+        with self._lock:
+            self._profile_path = Path(profile_path) if profile_path is not None else None
 
     @property
     def mode(self) -> str:
@@ -2040,12 +2140,38 @@ class CognitiveCoreClientV2:
         if seed_proc is not None:
             seed_proc.set_idle_park_sec(val)
 
+    def has_own_seed_available(self) -> bool:
+        with self._lock:
+            prof = self._profile_path
+        seeds = discover_own_skynet_seed_models(profile_path=prof)
+        if not seeds:
+            return False
+        from .skynet_seed_v2 import discover_seed_engine_manifest
+
+        has_pt_engine = discover_seed_engine_manifest() is not None
+        for sp in seeds:
+            if sp.model_format == "pytorch" and has_pt_engine:
+                return True
+            if sp.model_format == "gguf" and (
+                self._cuda_8b._explicit_manifest is not None
+                or discover_cognitive_engine_manifest() is not None
+            ):
+                return True
+        return False
+
     def is_available(self) -> bool:
-        return self._cuda_8b.available() or self._moe_35b.available() or self._cpu_1_7b.available()
+        return (
+            self._cuda_8b.available()
+            or self._moe_35b.available()
+            or self._cpu_1_7b.available()
+            or self.has_own_seed_available()
+        )
 
     def is_gpu_active(self) -> bool:
-        return (self._cuda_8b.is_running() and self._cuda_8b.vram_mib > 0.0) or (
-            self._moe_35b.is_running() and self._moe_35b.vram_mib > 0.0
+        return (
+            (self._cuda_8b.is_running() and self._cuda_8b.vram_mib > 0.0)
+            or (self._moe_35b.is_running() and self._moe_35b.vram_mib > 0.0)
+            or (self._own_seed_proc is not None and self._own_seed_proc.is_running() and self._own_seed_proc.vram_mib > 0.0)
         )
 
     def live_pids(self) -> tuple[int, ...]:
@@ -2075,6 +2201,10 @@ class CognitiveCoreClientV2:
             state = "warm"
             backend = "cuda_8b"
             model_name = self._cuda_8b.model_name
+        elif self._own_seed_proc is not None and self._own_seed_proc.is_running():
+            state = "warm" if self._own_seed_proc.vram_mib > 0.0 else "cpu_warm"
+            backend = "own_seed"
+            model_name = self._own_seed_proc.model_name
         elif self._cpu_1_7b.is_running():
             state = "cpu_warm"
             backend = "cpu_1_7b"
@@ -2159,17 +2289,28 @@ class CognitiveCoreClientV2:
         return model_name or "Доказательный контур"
 
     def _ensure_own_seed_worker(self, own_seed_id: str = "") -> tuple[CognitiveDaemonProcess | None, CognitiveProviderSpec | None]:
-        seeds = discover_own_skynet_seed_models()
+        with self._lock:
+            prof = self._profile_path
+        seeds = discover_own_skynet_seed_models(profile_path=prof)
         if not seeds:
             return (None, None)
         chosen = next((s for s in seeds if s.provider_id == own_seed_id), seeds[0])
-        if chosen.model_format != "gguf":
+        if chosen.model_format not in ("gguf", "pytorch"):
             return (None, chosen)
+        try:
+            cur_mtime = int(chosen.model_path.stat().st_mtime_ns)
+        except OSError:
+            cur_mtime = 0
         with self._lock:
-            if self._own_seed_proc is not None and self._own_seed_id == chosen.provider_id:
+            if (
+                self._own_seed_proc is not None
+                and self._own_seed_id == chosen.provider_id
+                and self._own_seed_mtime_ns == cur_mtime
+            ):
                 return (self._own_seed_proc, chosen)
             old = self._own_seed_proc
             self._own_seed_id = chosen.provider_id
+            self._own_seed_mtime_ns = cur_mtime
             self._own_seed_proc = CognitiveDaemonProcess(
                 backend="own_seed",
                 manifest_path=self._manifest_path,
@@ -2177,7 +2318,9 @@ class CognitiveCoreClientV2:
                 idle_exit_sec=self._idle_exit_sec,
                 n_ctx=self._n_ctx,
                 model_override=chosen.model_path,
-                model_label=chosen.badge_label,
+                model_label=chosen.display_name,
+                model_format=chosen.model_format,
+                seed_dir=chosen.manifest_path.parent if chosen.manifest_path is not None else chosen.model_path.parent,
             )
             cur = self._own_seed_proc
         if old is not None:
@@ -2220,10 +2363,15 @@ class CognitiveCoreClientV2:
             gpu_util_pct=gpu_util_pct,
         )
         if game_level == "heavy_3d":
+            from .skynet_seed_v2 import park_all_active_seed_trainers_sync
+
+            park_all_active_seed_trainers_sync()
             if self._cuda_8b.is_running():
                 self._cuda_8b.park()
             if self._moe_35b.is_running():
                 self._moe_35b.park()
+            if self._own_seed_proc is not None and self._own_seed_proc.is_running():
+                self._own_seed_proc.park()
         elif game_level == "light_3d":
             self.set_light_game_idle_park(True)
         else:
@@ -2269,7 +2417,12 @@ class CognitiveCoreClientV2:
         worker: CognitiveDaemonProcess | None = None
         seed_spec: CognitiveProviderSpec | None = None
         if backend == "moe_35b":
-            # HARD VRAM MUTUAL EXCLUSION & RAM DIET: park cuda_8b and idle game cpu_1_7b BEFORE starting moe_35b!
+            from .skynet_seed_v2 import park_all_active_seed_trainers_sync
+
+            # HARD VRAM MUTUAL EXCLUSION & RAM DIET: park own_seed, Seed trainers, cuda_8b, and cpu_1_7b BEFORE starting moe_35b!
+            if self._own_seed_proc is not None and self._own_seed_proc.is_running():
+                self._own_seed_proc.park()
+            park_all_active_seed_trainers_sync()
             if self._cuda_8b.is_running():
                 self._cuda_8b.park()
             if self._cpu_1_7b.is_running():
@@ -2284,7 +2437,12 @@ class CognitiveCoreClientV2:
                     pass
             worker = self._moe_35b
         elif backend == "cuda_8b":
-            # HARD VRAM MUTUAL EXCLUSION & RAM DIET: park moe_35b and idle game cpu_1_7b BEFORE starting cuda_8b!
+            from .skynet_seed_v2 import park_all_active_seed_trainers_sync
+
+            # HARD VRAM MUTUAL EXCLUSION & RAM DIET: park own_seed, Seed trainers, moe_35b, and cpu_1_7b BEFORE starting cuda_8b!
+            if self._own_seed_proc is not None and self._own_seed_proc.is_running():
+                self._own_seed_proc.park()
+            park_all_active_seed_trainers_sync()
             if self._moe_35b.is_running():
                 self._moe_35b.park()
             if self._cpu_1_7b.is_running():
@@ -2299,16 +2457,27 @@ class CognitiveCoreClientV2:
                     pass
             worker = self._cuda_8b
         elif backend == "cpu_1_7b":
+            from .skynet_seed_v2 import pause_all_active_seed_trainers_sync
+
+            if self._own_seed_proc is not None and self._own_seed_proc.is_running():
+                self._own_seed_proc.park()
+            pause_all_active_seed_trainers_sync()
             if self._cuda_8b.is_running():
                 self._cuda_8b.park()
             if self._moe_35b.is_running():
                 self._moe_35b.park()
             worker = self._cpu_1_7b
         elif backend == "own_seed":
+            from .skynet_seed_v2 import park_all_active_seed_trainers_sync
+
+            # Park active Seed trainer FIRST so `weights_latest.pt` has fresh `st_mtime_ns` and trainer + infer never share VRAM
+            park_all_active_seed_trainers_sync()
             if self._cuda_8b.is_running():
                 self._cuda_8b.park()
             if self._moe_35b.is_running():
                 self._moe_35b.park()
+            if self._cpu_1_7b.is_running():
+                self._cpu_1_7b.park()
             worker, seed_spec = self._ensure_own_seed_worker(own_seed_id)
             if worker is None:
                 return CognitiveReply(ok=False, backend="own_seed", error="own_seed_unavailable")
@@ -2367,16 +2536,19 @@ class CognitiveCoreClientV2:
             ev.set()
 
     def park(self, *, only_gpu: bool = True) -> dict:
+        from .skynet_seed_v2 import park_all_active_seed_trainers_sync
+
+        park_all_active_seed_trainers_sync()
         res_8b = self._cuda_8b.park()
         res_moe = self._moe_35b.park()
+        res_seed = self._own_seed_proc.park() if self._own_seed_proc is not None else {"event": "parked", "vram_mib": 0.0}
         if not only_gpu:
             self._cpu_1_7b.park()
-            if self._own_seed_proc is not None:
-                self._own_seed_proc.park()
-        return {"event": "parked", "vram_mib": 0.0, "cuda_8b": res_8b, "moe_35b": res_moe}
+        return {"event": "parked", "vram_mib": 0.0, "cuda_8b": res_8b, "moe_35b": res_moe, "own_seed": res_seed}
 
     def park_async(self, *, only_gpu: bool = True) -> bool:
-        if only_gpu and not (self._cuda_8b.is_running() or self._moe_35b.is_running()):
+        seed_running = self._own_seed_proc is not None and self._own_seed_proc.is_running()
+        if only_gpu and not (self._cuda_8b.is_running() or self._moe_35b.is_running() or seed_running):
             return False
         threading.Thread(
             target=self.park,

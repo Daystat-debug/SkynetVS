@@ -936,10 +936,10 @@ def check_group6_controls_pages_and_toast(app: QApplication, assets: Assets) -> 
             assert desk.options["capture"] is False, "F06 violation: chk_capture mutated desk.options!"
             wp.chk_capture.setChecked(False)
 
-            # 6D. LearningPage 4-pill filter, 0 technical jargon, fill_lesson auto-filter
+            # 6D. LearningPage pill filter, 0 technical jargon, fill_lesson auto-filter
             shell.open_expanded("learning")
             _pump(app, 4)
-            assert list(lp.filter_buttons.keys()) == ["all", "scenarios", "phrases", "queue"]
+            assert list(lp.filter_buttons.keys()) == ["all", "seed", "memory", "scenarios", "phrases", "queue"]
             assert lp.filter_buttons["all"].isChecked()
             assert lp._sc_card.isVisible() and lp._ph_card.isVisible() and lp._q_card.isVisible() and lp._ex_card.isVisible()
             for lbl in lp.findChildren(QLabel):
@@ -1228,7 +1228,7 @@ def check_group7_voice_tts_and_invariants(app: QApplication, assets: Assets) -> 
         assert stt_calls[0] == 2
 
     # 7E. Hard 0.9.36+ invariants
-    assert lab_release.VERSION in ("0.9.36", "0.9.37", "0.9.38", "0.9.39", "0.9.40", "0.9.41", "0.9.42"), f"Expected VERSION in ('0.9.36'..'0.9.42'), got {lab_release.VERSION!r}"
+    assert tuple(int(p) for p in lab_release.VERSION.split(".")[:3]) >= (0, 9, 36), f"Expected VERSION >= 0.9.36, got {lab_release.VERSION!r}"
     diff_res = subprocess.run(
         ["git", "diff", "--name-only", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0936],
         cwd=str(ROOT),

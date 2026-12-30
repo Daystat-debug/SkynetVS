@@ -385,7 +385,9 @@ def check_group1_vram_kv_and_game_guard(app: QApplication, assets: Assets, stand
              patch.object(cog_mock._cuda_8b, "is_running", return_value=False), \
              patch("skynet.nlu.cognitive_core_v2.detect_gaming_foreground", return_value=False), \
              patch("skynet.nlu.cognitive_core_v2.detect_running_game_process_v2", return_value="exefile.exe"):
-            assert cog_mock.resolve_effective_backend(free_vram_mib=12000.0) == "cpu_1_7b"
+            # 3-tier game guard (0.9.43+): >= 9216 MiB free VRAM is light_3d (cuda_8b allowed); < 9216 MiB is heavy_3d (cpu_1_7b)
+            assert cog_mock.resolve_effective_backend(free_vram_mib=7500.0) == "cpu_1_7b"
+            assert cog_mock.resolve_effective_backend(free_vram_mib=12000.0, gpu_util_pct=30.0) == "cuda_8b"
 
         with patch.object(cog_mock._cuda_8b, "available", return_value=True), \
              patch.object(cog_mock._cpu_1_7b, "available", return_value=True), \
@@ -395,13 +397,14 @@ def check_group1_vram_kv_and_game_guard(app: QApplication, assets: Assets, stand
             assert cog_mock.resolve_effective_backend(free_vram_mib=MIN_FREE_VRAM_FOR_CUDA_8B_MIB - 200.0) == "cpu_1_7b"
             assert cog_mock.resolve_effective_backend(free_vram_mib=MIN_FREE_VRAM_FOR_CUDA_8B_MIB + 500.0) == "cuda_8b"
 
-        # When cuda_8b is running and a background 3D game appears, generate_stream parks cuda_8b -> 0.0 MiB & uses cpu_1_7b
+        # When cuda_8b is running and a heavy 3D game appears (< 9216 MiB free VRAM), generate_stream parks cuda_8b -> 0.0 MiB & uses cpu_1_7b
         parked_called = []
         with patch.object(cog_mock._cuda_8b, "available", return_value=True), \
              patch.object(cog_mock._cpu_1_7b, "available", return_value=True), \
              patch.object(cog_mock._cuda_8b, "is_running", return_value=True), \
              patch.object(cog_mock._cuda_8b, "park", side_effect=lambda: (parked_called.append(True), {"event": "parked", "vram_mib": 0.0})[1]), \
              patch.object(cog_mock._cpu_1_7b, "generate_stream", return_value=CognitiveReply(ok=True, text="Ответ на CPU.", backend="cpu_1_7b", model_name="Qwen3-1.7B", vram_mib=0.0)), \
+             patch.object(cog_mock, "gaming_load_level", return_value="heavy_3d"), \
              patch("skynet.nlu.cognitive_core_v2.detect_gaming_foreground", return_value=False), \
              patch("skynet.nlu.cognitive_core_v2.detect_running_game_process_v2", return_value="exefile.exe"):
             rep_bg = cog_mock.generate_stream("Привет!", mode="chat")

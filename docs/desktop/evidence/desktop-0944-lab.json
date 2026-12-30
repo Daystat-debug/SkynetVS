@@ -1,0 +1,348 @@
+{
+  "release": "0.9.44",
+  "channel": "lab",
+  "build": "build100-lab-0944-a1",
+  "previous_build": "build100-lab-0944",
+  "base_commit": "460bac95f764668333f63fac0aaa02922d55dc97",
+  "stage": "STAGE_B_LIVE_WIN11_PASS",
+  "title": "Рождение собственного интеллекта Skynet-Seed v0.1 с полного нуля (Ступень 0: собственный русский BPE-токенизатор, декодер с <|intent|>, холодный Тренер, Дневник взросления и живой чат) + верхняя навигация вкладок в Обучении и памяти",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230",
+  "artifacts": {
+    "pin": "5509e1443930dcb40f0af03c488b71f5c05ef4ad8942238cd32cd48afce6cad1",
+    "slot": "slot-5bb4645a4b90",
+    "previous_slot": "slot-d662a42c35d3",
+    "zip_bytes": 252608884,
+    "zip_files": 696,
+    "zip_gguf_count": 0,
+    "zip_pytorch_weights_count": 0,
+    "zip_speaker_id_weights_count": 0,
+    "zip_sha256": "9d630166ed01b8fd4ee7cf32c670becd92a93cd3e4e8fbfcd53437b198bb39fe",
+    "zip_receipt_tree": "a7e34194d42f9bf8aae7c58de8462c9c28a8fd77",
+    "exe_bytes": 7047877,
+    "exe_sha256": "d3492f1d36c75d459087681486198ff693e8130fe3871e3a561c417fb8066a50",
+    "setup_exe_built": false,
+    "contents_json": "contents-14fb308d43c4.json",
+    "probe_json": "desk-probe-63636823eb.json",
+    "cycle_json": "desk-cycle-4c2a3fcfc1e7776777b6234b.json",
+    "pyz_excludes_ui_lab_and_verification": true,
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "disk_d_free_bytes": 211803770880
+  },
+  "blocks": {
+    "block1_learning_top_tabs": {
+      "tabs_order": [
+        "all",
+        "seed",
+        "memory",
+        "scenarios",
+        "phrases",
+        "queue"
+      ],
+      "top_tabs_strictly_above_all_cards": true,
+      "dynamic_memory_counter_pill": true,
+      "isolated_memory_and_seed_views": true,
+      "voice_and_text_routes": [
+        "focus_memory_card -> key='memory' (scroll=0)",
+        "focus_seed_lab_card -> key='seed' (scroll=0)"
+      ],
+      "btn_save_contrast_125dpi": {
+        "median_green": 196.0,
+        "delta_lum": 144.65
+      },
+      "min_height_1280x552_125dpi": 128
+    },
+    "block2_russian_bpe_tokenizer": {
+      "class": "SkynetSeedTokenizerV1",
+      "pure_stdlib_zero_external_weights": true,
+      "special_tokens_count": 10,
+      "base_utf8_bytes": 256,
+      "default_vocab_size": 4096,
+      "max_supported_vocab_size": 32768,
+      "train_sec_stage0": 0.123,
+      "chars_per_token_ru": 4.691,
+      "exact_utf8_reversibility_100pct": true
+    },
+    "block3_stage0_curriculum_and_teacher_validator": {
+      "stage0_lessons_count": 1075,
+      "intent_classes_count": 12,
+      "held_out_benchmark_probes": 4,
+      "systematic_single_digit_math_2_to_9": true,
+      "imperative_zapusti_open_app_variants": true,
+      "digit_timer_variants": true,
+      "universal_memory_a2_zero_coffee_parroting": true,
+      "feminine_first_person_100pct": true,
+      "action_authority_a2_compliant_100pct": true,
+      "validator_fn": "validate_seed_lesson_v2",
+      "validator_blocked_cases_verified": 10,
+      "teacher_lessons_r42_path": "runtime-<profile>/skynet_seed_nursery/skynet-seed-v0.1/teacher_lessons.jsonl"
+    },
+    "block4_skynet_seed_transformer_and_cold_trainer": {
+      "architecture": "SkynetSeedTransformerV1 (RMSNorm + RoPE + GQA + SwiGLU + tied embeddings)",
+      "config": {
+        "vocab_size": 4096,
+        "d_model": 384,
+        "n_layers": 6,
+        "n_heads": 6,
+        "n_kv_heads": 2,
+        "d_ff": 1024,
+        "max_seq_len": 320
+      },
+      "trainable_parameters": 11015040,
+      "host_binary": "SkynetVSEngine.exe --role core",
+      "child_python_exe_count": 0,
+      "daemon_sha256": "5e4d00fcaab99c290bd1a6f0de6dc746c6e3d272ccd09e32e67d7a61d16ce893",
+      "runtime_manifest": "D:\\SkynetVS-Lab\\desktop-b-runtime\\seed-engine-v1\\engine_manifest.json",
+      "default_ui_step_increment": 320,
+      "continuation_lr_decay_formula": "max(1.2e-4, lr / (1.0 + step / 280.0)) with 6-step warmup",
+      "loss_step0_random_init": 8.3709,
+      "loss_step320_cuda_trained": 0.1477,
+      "loss_step520_continuation": 0.0232,
+      "loss_drop_factor": 360.81,
+      "held_out_intent_accuracy": "4/4",
+      "nvml_cold_thermostat_threshold_c": 58.0,
+      "voice_and_game_pause_ms": 57.0,
+      "parked_vram_mib": 0.0,
+      "sync_mutual_vram_eviction_verified": true,
+      "r42_nursery_and_immutable_checkpoints": true
+    },
+    "block5_seed_lab_ui_live_chat_and_tts_chunker": {
+      "zero_modal_dialogs": true,
+      "growth_diary_human_readable_intent_zero_raw_tags": true,
+      "growth_diary_midpoint_loss_selection_zero_duplicates": true,
+      "native_pytorch_own_seed_in_cognitive_core": true,
+      "intent_tag_cleanly_separated_from_speech_and_bubble": true,
+      "chat_badge": "Skynet-Seed v0.1 · Своя сеть",
+      "mini_exam_unseen_open_questions": {
+        "math_6_plus_7": "Сумма 6 и 7 равна 13 (6 + 7 = 13).",
+        "launch_calc": "Я не запускаю приложения в обход Host. Произнесите голосовую команду: «Скайнет, открой калькулятор».",
+        "memory_night_code": "В свободном диалоге Skynet-Seed я не записываю факты в базу напрямую. Произнесите голосом или введите команду памяти: «Скайнет, запомни, что …» — и назовите ваш факт."
+      },
+      "voice_sentence_chunker_soft_conjunction_split_130": true
+    }
+  },
+  "verification": {
+    "desktop0944_checks": "6/6 PASS (incl. Stage A.1 mutual VRAM eviction, 320+200 LR decay, 3/3 unseen mini-exam)",
+    "desktop0943_checks": "6/6 PASS",
+    "desktop0942_checks": "5/5 PASS",
+    "desktop0941_checks": "4/4 PASS",
+    "desktop0940_checks": "4/4 PASS",
+    "desktop0939_checks": "3/3 PASS",
+    "desktop0936_checks": "7/7 PASS",
+    "desktop0916_checks": "6/6 PASS",
+    "desktop0914_checks": "4/4 PASS",
+    "desktop0911_checks": "5/5 PASS",
+    "desktop096_checks_exe": "4/4 PASS (2984/1922 ms, 0 orphans)",
+    "modern_release_checks": "5/5 PASS",
+    "r36_unit_checks": "PASS",
+    "sv_cadence_turns": "PASS",
+    "sv_interruptions": "PASS",
+    "sv_migration": "PASS",
+    "sv_models": "11/11 PASS",
+    "sv_test_contracts": "161980 PASS (p95 9.358 ms)",
+    "context_validate_and_strict_frozen": "PASS (0 frozen diff, 0 CRLF)"
+  },
+  "renders_125dpi": [
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\renders-0944\\render_0944_learning_top_tabs_memory_125dpi.png",
+      "bytes": 116911,
+      "sha256_prefix": "d48ca26e3d98e377"
+    },
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\renders-0944\\render_0944_learning_seed_lab_diary_125dpi.png",
+      "bytes": 201235,
+      "sha256_prefix": "7976474b4d658b9c"
+    },
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\renders-0944\\render_0944_learning_all_overview_125dpi.png",
+      "bytes": 191973,
+      "sha256_prefix": "944bd060dd1dd4b8"
+    },
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\renders-0944\\render_0944_chat_own_skynet_seed_125dpi.png",
+      "bytes": 103895,
+      "sha256_prefix": "5c77a7ef5d6cdaf2"
+    },
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\renders-0944\\render_0944_chat_model_menu_open_125dpi.png",
+      "bytes": 121740,
+      "sha256_prefix": "b0de06adeacf3767"
+    }
+  ],
+  "live_win11": {
+    "status": "PASS",
+    "duration_s": 34.28,
+    "qpa_platform": "windows",
+    "dpi_ratio": 1.25,
+    "orb_backend": "gpu",
+    "report_json": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\live-win11-0944\\live_0944_report.json",
+    "zip_unchanged_sha256": "9d630166ed01b8fd4ee7cf32c670becd92a93cd3e4e8fbfcd53437b198bb39fe",
+    "owner_environment_untouched": {
+      "baseline_tracked_pids_count": 5,
+      "clipboard_before": {
+        "len": 3524,
+        "sha16": "07cb08882bcc09e8"
+      },
+      "clipboard_after": {
+        "len": 3524,
+        "sha16": "07cb08882bcc09e8"
+      },
+      "leaked_test_processes": 0,
+      "leaked_gpu_vram_processes": 0
+    },
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\slot-5bb4645a4b90\\SkynetVS.exe",
+      "exe_sha256": "d3492f1d36c75d459087681486198ff693e8130fe3871e3a561c417fb8066a50",
+      "supervisor_pid": 22668,
+      "worker_pid": 20732,
+      "hwnd": 1116740,
+      "window_title": "SkynetVS 0.9.44",
+      "ready_ms": 3125.0,
+      "has_icon": true,
+      "dwm_title_rgb": [
+        11,
+        19,
+        30
+      ],
+      "phys_size": [
+        1493,
+        872
+      ],
+      "opengl_sphere_peak_rgb": 248,
+      "python_child_count": 0,
+      "exit_code": 0,
+      "r42_subdirs": 0
+    },
+    "live_ui_screenshots": {
+      "shell_hwnd": 5441968,
+      "window_title": "SkynetVS 0.9.44",
+      "visually_verified_via_read_file": true,
+      "btn_save_contrast_live_125dpi": {
+        "median_green": 196.0,
+        "dark_text_lum": 16.38,
+        "bright_bg_lum": 161.03,
+        "delta_lum": 144.65
+      },
+      "r42_subdirs": 0,
+      "screenshots": {
+        "learning_top_tabs_memory": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\live-win11-0944\\live_0944_learning_top_tabs_memory.png",
+          "bytes": 113467,
+          "sha256": "1da8b5c30b34a0ceff0148f0b48c790bb935112ccf1cee7df5513eee9fe63818",
+          "size_px": [
+            1493,
+            972
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "learning_seed_lab_trained": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\live-win11-0944\\live_0944_learning_seed_lab_trained.png",
+          "bytes": 172468,
+          "sha256": "70586ab467fc643cb7aff4f2c9c04348f5f33aae59f3ca707896c7385b0e9132",
+          "size_px": [
+            1493,
+            1035
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "chat_own_seed_reply": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\live-win11-0944\\live_0944_chat_own_seed_reply.png",
+          "bytes": 114122,
+          "sha256": "51373d6a66b597e195a2a0242edc62d1f01a1595b73ca62855a1da7a28e0ff8d",
+          "size_px": [
+            1493,
+            947
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "chat_brain_menu_checkpoints": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\live-win11-0944\\live_0944_chat_brain_menu_checkpoints.png",
+          "bytes": 121352,
+          "sha256": "6976e26fb9a972f7fd417f53c5d54aaa384e93626f0c49f20bd7447225b3981f",
+          "size_px": [
+            1493,
+            947
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        }
+      }
+    },
+    "live_seed_cuda_training": {
+      "trainer_pid": 19152,
+      "trainer_image": "SkynetVSEngine.exe",
+      "python_children": 0,
+      "device": "cuda",
+      "steps_snapshot_png": 320,
+      "steps_final": 520,
+      "tokens_seen": 387032,
+      "loss_step0": 8.3709,
+      "loss_step320": 0.1477,
+      "loss_step520": 0.0232,
+      "loss_drop_factor": 360.81,
+      "gpu_temp_c": 54.0,
+      "train_vram_before_park_mib": 694.0,
+      "train_parked_vram_mib": 0.0,
+      "frozen_checkpoint_id": "skynet-seed-v0.1-step0320-7efecc82fb4b",
+      "elapsed_s": 15.27
+    },
+    "live_seed_chat_win11": {
+      "infer_pid": 17272,
+      "infer_image": "SkynetVSEngine.exe",
+      "python_children": 0,
+      "discovered_models": [
+        "skynet-seed-v0.1",
+        "skynet-seed-v0.1-step0320-7efecc82fb4b"
+      ],
+      "turn1_question": "Кто ты такая и где ты работаешь?",
+      "turn1_intent_caption": "Намерение: dialogue.identity_capabilities · Личность и возможности",
+      "turn1_reply": "Я — Скайнет, ваша локальная интеллектуальная помощница на компьютере с Windows 11, а сейчас отвечает моя растущая сеть Skynet-Seed.",
+      "turn2_question": "Сколько будет 6 плюс 7?",
+      "turn2_intent_caption": "Намерение: reasoning.basic_math_logic · Счёт и базовая логика",
+      "turn2_reply": "Сумма 6 и 7 равна 13 (6 + 7 = 13).",
+      "infer_vram_before_park_mib": 288.0,
+      "infer_parked_vram_mib": 0.0
+    },
+    "live_espeech_syntagma_wav": {
+      "tts_engine_pid": 2332,
+      "tts_engine_image": "SkynetVSEngine.exe",
+      "tts_python_child_count": 0,
+      "input_text": "Я — Скайнет, ваша локальная интеллектуальная помощница на компьютере с Windows 11, а сейчас вам отвечает моя собственная нейронная сеть Skynet-Seed нулевой ступени, обученная с полного нуля прямо на вашей видеокарте.",
+      "input_chars": 216,
+      "chunker_syntagmas": [
+        "Я — Скайнет, ваша локальная интеллектуальная помощница на компьютере с Windows 11",
+        "а сейчас вам отвечает моя собственная нейронная сеть Skynet-Seed нулевой ступени, обученная с полного нуля прямо на вашей видеокарте."
+      ],
+      "played_to_speakers": false,
+      "auditioned_via_read_file": true,
+      "synth_ms": 4655.4,
+      "wav_path": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\live-win11-0944\\live_0944_espeech_seed_syntagma.wav",
+      "wav_bytes": 768380,
+      "wav_sha256": "62f3badceca7af73d74694037a263228423b4ad7430b22dc0fc85646e544dc39",
+      "sample_rate": 24000,
+      "duration_s": 16.01,
+      "peak_int16": 24461,
+      "rms_dbfs": -17.74,
+      "tts_vram_before_park_mib": 2390.0,
+      "tts_parked_vram_mib": 0.0,
+      "tts_park_event": "parked"
+    }
+  }
+}

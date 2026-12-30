@@ -31,6 +31,9 @@
         "src/skynet/nlu/app_atlas.py",
         "src/skynet/nlu/model_v2.py",
         "src/skynet/nlu/cognitive_core_v2.py",
+        "src/skynet/nlu/skynet_seed_tokenizer_v2.py",
+        "src/skynet/nlu/skynet_seed_curriculum_v2.py",
+        "src/skynet/nlu/skynet_seed_v2.py",
         "src/skynet/nlu/cognitive_memory_v2.py",
         "src/skynet/nlu/speaker_id_v2.py",
         "src/skynet/nlu/web_grounding_v2.py",
@@ -49,6 +52,8 @@
         "src/skynet/search.py",
         "ops/fit_v2.py",
         "ops/cognitive_daemon.py",
+        "ops/skynet_seed_daemon.py",
+        "verification/desktop0944_checks.py",
         "verification/desktop0943_checks.py",
         "verification/desktop0942_checks.py",
         "verification/desktop0941_checks.py",
@@ -89,6 +94,7 @@
         "verification/audit.py:frames_transfer() (не трогать language.py и search.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0944_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0943_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0942_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0941_checks.py",
@@ -141,6 +147,9 @@
         "src/skynet/nlu/tts_local_v2.py",
         "src/skynet/nlu/vram_governor_v2.py",
         "src/skynet/nlu/cognitive_core_v2.py",
+        "src/skynet/nlu/skynet_seed_tokenizer_v2.py",
+        "src/skynet/nlu/skynet_seed_curriculum_v2.py",
+        "src/skynet/nlu/skynet_seed_v2.py",
         "src/skynet/nlu/cognitive_memory_v2.py",
         "src/skynet/nlu/speaker_id_v2.py",
         "src/skynet/nlu/web_grounding_v2.py",
@@ -155,11 +164,13 @@
         "src/skynet/vosk_ru.json",
         "src/skynet/pack_ui.py",
         "ops/cognitive_daemon.py",
+        "ops/skynet_seed_daemon.py",
         "ops/espeech_daemon.py",
         "ops/stt_daemon.py",
         "ops/engine_host.cpp",
         "ops/build_voice_bank.py",
         "ops/register_espeech_v23.py",
+        "verification/desktop0944_checks.py",
         "verification/desktop0943_checks.py",
         "verification/desktop0942_checks.py",
         "verification/desktop0941_checks.py",
@@ -198,6 +209,7 @@
         "verification/audit.py:package()->changes (skynet/sound.py, skynet/voice.py, skynet/desk.py, skynet/mp3_acm.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0944_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0943_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0942_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0941_checks.py",
@@ -244,6 +256,7 @@
         "src/skynet/chat.py",
         "ops/build_app_icon.py",
         "verification/modern_release_checks.py",
+        "verification/desktop0944_checks.py",
         "verification/desktop0943_checks.py",
         "verification/desktop0942_checks.py",
         "verification/desktop0941_checks.py",
@@ -286,6 +299,7 @@
         "verification/audit.py:package()->changes (skynet/desk.py, skynet/chat.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0944_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0943_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0942_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0941_checks.py",
@@ -361,6 +375,7 @@
         "verification/audit.py:package()->changes (skynet/host.py, skynet/native.py, skynet/applications.py, skynet/recycle.py, skynet/snapshots.py)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0944_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0943_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0942_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0941_checks.py",
@@ -419,6 +434,7 @@
         "verification/audit.py:package()->changes (skynet/ducking.py, skynet/music.py, skynet/recording.py, skynet/media_check.cpp)"
       ],
       "fast_checks": [
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0944_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0943_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0942_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0941_checks.py",
@@ -486,6 +502,9 @@
         "src/skynet/examples.py",
         "src/skynet/nlu/scenarios_v2.py",
         "src/skynet/nlu/lesson_export_v2.py",
+        "src/skynet/nlu/skynet_seed_tokenizer_v2.py",
+        "src/skynet/nlu/skynet_seed_curriculum_v2.py",
+        "src/skynet/nlu/skynet_seed_v2.py",
         "src/skynet/transfer.py",
         "docs/desktop/models.md"
       ],
@@ -501,7 +520,9 @@
         "ops/fit.py",
         "ops/fit_v2.py",
         "ops/review_exported_lessons.py",
+        "ops/skynet_seed_daemon.py",
         "ops/vault.py",
+        "verification/desktop0944_checks.py",
         "verification/desktop0918_checks.py",
         "verification/desktop0917_checks.py",
         "verification/desktop099_checks.py",
@@ -559,6 +580,7 @@
         "docs/desktop/evidence/sha256.json",
         "docs/desktop/evidence/desktop-*-lab.json",
         "verification/audit.py",
+        "verification/desktop0944_checks.py",
         "verification/desktop0943_checks.py",
         "verification/desktop0942_checks.py",
         "verification/desktop0941_checks.py",
@@ -601,6 +623,7 @@
       "fast_checks": [
         ".\\.venv\\Scripts\\python.exe -I -S -B ops/context.py --validate",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/context_v2_checks.py",
+        ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0944_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0943_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0942_checks.py",
         ".\\.venv\\Scripts\\python.exe -I -B -X utf8 verification/desktop0941_checks.py",

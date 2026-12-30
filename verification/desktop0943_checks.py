@@ -277,7 +277,9 @@ def _measure_button_contrast(btn) -> dict[str, float]:
 # ===========================================================================
 
 def check_group1_ram_diet_and_integrity(stand: Path) -> dict:
-    assert lab_release.VERSION == "0.9.43", f"Expected VERSION='0.9.43', got {lab_release.VERSION!r}"
+    assert tuple(int(p) for p in lab_release.VERSION.split(".")[:3]) >= (0, 9, 43), (
+        f"Expected VERSION >= 0.9.43, got {lab_release.VERSION!r}"
+    )
 
     # 1A. 0 bytes diff in all 14 frozen paths + extra frozen paths
     for rel in (*FROZEN_PATHS_14, *EXTRA_FROZEN_0943):

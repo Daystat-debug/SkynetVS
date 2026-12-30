@@ -3094,7 +3094,7 @@ class ExpandedWindow(QWidget):
         return 0
 
     def open_memory_screen(self) -> None:
-        """Switch directly to LearningPage («Обучение и память») scrolled to the top «Что я помню» card."""
+        """Switch directly to LearningPage («Обучение и память») on the «Что я помню» tab scrolled to top."""
         self.set_drawer_open(False)
         self.select_page("learning")
         idx = self._page_indices.get("learning")
@@ -3103,6 +3103,16 @@ class ExpandedWindow(QWidget):
             if lp is not None and hasattr(lp, "focus_memory_card"):
                 lp.focus_memory_card()
         self.open_memory_requested.emit()
+
+    def open_seed_lab_screen(self) -> None:
+        """Switch directly to LearningPage («Обучение и память») on the «Своя сеть · Skynet-Seed» tab."""
+        self.set_drawer_open(False)
+        self.select_page("learning")
+        idx = self._page_indices.get("learning")
+        if idx is not None:
+            lp = self.stack.widget(idx)
+            if lp is not None and hasattr(lp, "focus_seed_lab_card"):
+                lp.focus_seed_lab_card()
 
     def select_page(self, key: str) -> None:
         idx = self._page_indices.get(key)

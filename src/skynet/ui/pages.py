@@ -1463,6 +1463,11 @@ class _ChatCognitiveBridge(QObject):
     finished = Signal(int, object)
 
 
+class _SeedTrainerBridge(QObject):
+    progress = Signal(dict)
+    finished = Signal(str, object)
+
+
 class _ChatSidebarItemDelegate(QStyledItemDelegate):
     """QPainter-rendered 2-line glass card delegate with guaranteed mouse-hover highlighting."""
 
@@ -1956,7 +1961,7 @@ class CoreChatPage(QWidget):
         elif m == "moe_35b":
             txt = "Экспертный контур · Qwen3.6-35B MoE"
         elif m == "own_seed":
-            txt = "Своя сеть · Skynet-Seed"
+            txt = "Своя сеть · Skynet-Seed v0.1"
         else:
             txt = "Нейро-контур · Qwen3-8B"
         self.contour_badge.setText(txt)
@@ -2011,6 +2016,18 @@ class CoreChatPage(QWidget):
     def _on_web_search_toggled(self, _checked: bool) -> None:
         self._save_chat_prefs()
 
+    def _resolve_active_own_seed_spec(self):
+        from skynet.nlu.cognitive_core_v2 import discover_own_skynet_seed_models
+
+        seeds = discover_own_skynet_seed_models(profile_path=self.profile_path)
+        if not seeds:
+            return None
+        if self._chat_own_seed_id:
+            for sp in seeds:
+                if sp.provider_id == self._chat_own_seed_id:
+                    return sp
+        return seeds[0]
+
     def _refresh_model_picker_label(self, *, compact: bool | None = None) -> None:
         if compact is None:
             compact = self.width() > 0 and self.width() < 780
@@ -2020,9 +2037,11 @@ class CoreChatPage(QWidget):
         elif m == "cpu_1_7b":
             lbl = "1.7B CPU" if compact else "Эко · Qwen3-1.7B"
         elif m == "own_seed":
-            lbl = "Seed" if compact else f"Своя · {self._chat_own_seed_id or 'Skynet-Seed'}"
-            if len(lbl) > 22:
-                lbl = lbl[:21].rstrip() + "…"
+            sp = self._resolve_active_own_seed_spec()
+            disp = sp.display_name if sp is not None else (self._chat_own_seed_id or "Skynet-Seed v0.1")
+            lbl = "Skynet-Seed" if compact else f"Своя сеть · {disp}"
+            if len(lbl) > 32:
+                lbl = lbl[:31].rstrip() + "…"
         elif m == "proof_core":
             lbl = "Ядро" if compact else "Доказательное ядро"
         else:
@@ -2069,22 +2088,20 @@ class CoreChatPage(QWidget):
         grp.addAction(act_eco)
         act_eco.triggered.connect(lambda _c=False: self.set_chat_brain_mode("cpu_1_7b"))
 
-        seeds = discover_own_skynet_seed_models()
+        seeds = discover_own_skynet_seed_models(profile_path=self.profile_path)
         if seeds:
+            active_id = self._chat_own_seed_id or seeds[0].provider_id
             for spec in seeds:
                 act_s = menu.addAction(f"Своя сеть · {spec.display_name}")
                 act_s.setCheckable(True)
-                act_s.setChecked(
-                    self._chat_brain_mode == "own_seed"
-                    and (not self._chat_own_seed_id or self._chat_own_seed_id == spec.provider_id)
-                )
+                act_s.setChecked(self._chat_brain_mode == "own_seed" and active_id == spec.provider_id)
                 act_s.setData(("own_seed", spec.provider_id))
                 grp.addAction(act_s)
                 act_s.triggered.connect(
                     lambda _c=False, sid=spec.provider_id: self.set_chat_brain_mode("own_seed", own_seed_id=sid)
                 )
         else:
-            act_seed_empty = menu.addAction("Своя сеть · Skynet-Seed (ожидает обучения)")
+            act_seed_empty = menu.addAction("Своя сеть · Skynet-Seed v0.1 (ожидает рождения)")
             act_seed_empty.setEnabled(False)
             act_seed_empty.setData(("own_seed", ""))
 
@@ -2801,6 +2818,7 @@ class CoreChatPage(QWidget):
             badge = self._infer_turn_badge(ver, impl, snap, diag_raw)
             is_cog_md = self._is_cognitive_markdown_turn(ver, diag_raw, badge)
             web_doms = self._extract_turn_web_domains(diag_raw)
+            pred_intent = self._extract_turn_predicted_intent(diag_raw)
             self._add_message(
                 tid,
                 q_txt,
@@ -2809,11 +2827,24 @@ class CoreChatPage(QWidget):
                 model_badge=badge,
                 rich_markdown=is_cog_md,
                 web_domains=web_doms,
+                predicted_intent=pred_intent,
             )
         self._sync_empty_welcome()
         self.status_label.setText(
             self.runtime_error or ("Ожидается ответ на уточнение" if self.pending else "Готов к вопросу")
         )
+
+    @staticmethod
+    def _extract_turn_predicted_intent(diag_raw) -> str:
+        if not diag_raw:
+            return ""
+        try:
+            doc = json.loads(diag_raw)
+            if isinstance(doc, dict):
+                return str(doc.get("predicted_intent") or "").strip()
+        except Exception:
+            pass
+        return ""
 
     @staticmethod
     def _extract_turn_web_domains(diag_raw) -> tuple[str, ...]:
@@ -2861,6 +2892,8 @@ class CoreChatPage(QWidget):
                 return "Qwen3-8B"
             if impl_s == "cpu_1_7b":
                 return "Qwen3-1.7B Эко"
+            if impl_s == "own_seed":
+                return "Skynet-Seed v0.1 · Своя сеть"
             if impl_s == "self_diag_offline":
                 return "Самодиагностика"
             if snapshot:
@@ -2919,6 +2952,18 @@ class CoreChatPage(QWidget):
             if w is not None:
                 self._size_bubble_item(item, w)
 
+    @staticmethod
+    def _format_intent_caption_ru(intent_tag: str) -> str:
+        clean_it = str(intent_tag or "").strip()
+        if not clean_it:
+            return ""
+        from skynet.nlu.skynet_seed_curriculum_v2 import INTENT_LABELS_RU
+
+        ru_lbl = INTENT_LABELS_RU.get(clean_it)
+        if ru_lbl:
+            return f"Намерение: {clean_it} · {ru_lbl}"
+        return f"Намерение: {clean_it}"
+
     def _build_message_bubble(
         self,
         user_text: str,
@@ -2929,6 +2974,7 @@ class CoreChatPage(QWidget):
         user_reply: str | None = None,
         rich_markdown: bool = False,
         web_domains: tuple[str, ...] | list[str] = (),
+        predicted_intent: str = "",
     ) -> QWidget:
         container = QWidget(self.messages)
         cl = QVBoxLayout(container)
@@ -3020,6 +3066,22 @@ class CoreChatPage(QWidget):
         k_top.addWidget(btn_copy)
         kl.addLayout(k_top)
 
+        k_intent = QLabel("", core_frame)
+        k_intent.setObjectName("ChatIntentBadge")
+        k_intent.setTextFormat(Qt.PlainText)
+        k_intent.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
+        k_intent.setStyleSheet(
+            "color:#8df5e5; background-color:rgba(40, 196, 171, 24); "
+            "border:1px solid rgba(74, 224, 202, 72); border-radius:6px; "
+            "padding:2px 8px; font-size:11px; font-weight:600;"
+        )
+        init_intent_txt = self._format_intent_caption_ru(predicted_intent)
+        if init_intent_txt:
+            k_intent.setText(init_intent_txt)
+        else:
+            k_intent.hide()
+        kl.addWidget(k_intent)
+
         k_body = QLabel(
             render_chat_markdown_html_v2(initial_plain) if use_rich else initial_plain,
             core_frame,
@@ -3043,12 +3105,20 @@ class CoreChatPage(QWidget):
         kl.addWidget(k_sources)
         cl.addWidget(core_frame)
 
-        def _set_answer(new_txt: str, new_badge: str | None = None, new_domains=None) -> None:
+        def _set_answer(new_txt: str, new_badge: str | None = None, new_domains=None, new_intent: str | None = None) -> None:
             plain = strip_assistant_self_prefix_v2(str(new_txt)) if use_rich else str(new_txt)
             answer_box[0] = plain
             k_body.setText(render_chat_markdown_html_v2(plain) if use_rich else plain)
             if new_badge:
                 k_badge.setText(str(new_badge).replace("Core 0.53", "Доказательный контур"))
+            if new_intent is not None:
+                it_cap = self._format_intent_caption_ru(new_intent)
+                if it_cap:
+                    k_intent.setText(it_cap)
+                    k_intent.show()
+                else:
+                    k_intent.clear()
+                    k_intent.hide()
             if new_domains is not None:
                 doms = [str(d).strip() for d in new_domains if str(d).strip()]
                 if doms:
@@ -3062,6 +3132,7 @@ class CoreChatPage(QWidget):
         container.answer_label = k_body  # type: ignore[attr-defined]
         container.web_sources_label = k_sources  # type: ignore[attr-defined]
         container.model_badge_label = k_badge  # type: ignore[attr-defined]
+        container.intent_badge_label = k_intent  # type: ignore[attr-defined]
         container.set_answer_text = _set_answer  # type: ignore[attr-defined]
         container.raw_answer_box = answer_box  # type: ignore[attr-defined]
         return container
@@ -3078,6 +3149,7 @@ class CoreChatPage(QWidget):
         select: bool = False,
         rich_markdown: bool = False,
         web_domains: tuple[str, ...] | list[str] = (),
+        predicted_intent: str = "",
     ) -> QListWidgetItem:
         item = QListWidgetItem("")
         item.setData(Qt.UserRole, data)
@@ -3089,6 +3161,7 @@ class CoreChatPage(QWidget):
             user_reply=user_reply,
             rich_markdown=rich_markdown,
             web_domains=web_domains,
+            predicted_intent=predicted_intent,
         )
         self.messages.addItem(item)
         self.messages.setItemWidget(item, bubble)
@@ -3110,6 +3183,7 @@ class CoreChatPage(QWidget):
         model_badge: str = "Доказательный контур",
         rich_markdown: bool = False,
         web_domains: tuple[str, ...] | list[str] = (),
+        predicted_intent: str = "",
     ) -> None:
         self._append_bubble_item(
             ident,
@@ -3121,6 +3195,7 @@ class CoreChatPage(QWidget):
             select=True,
             rich_markdown=rich_markdown,
             web_domains=web_domains,
+            predicted_intent=predicted_intent,
         )
 
     def _show_details(self, item, previous=None) -> None:
@@ -3184,6 +3259,8 @@ class CoreChatPage(QWidget):
             ):
                 return True
         cog = self._cognitive_client()
+        if cog is not None and hasattr(cog, "set_profile_path"):
+            cog.set_profile_path(self.profile_path)
         if cog is None or not cog.is_available():
             return True
         return False
@@ -3425,6 +3502,8 @@ class CoreChatPage(QWidget):
         cog = self._cognitive_client()
         if cog is None or self.db is None:
             return
+        if hasattr(cog, "set_profile_path"):
+            cog.set_profile_path(self.profile_path)
         dialog_id = self.dialogs.currentData()
         if not isinstance(dialog_id, int) or dialog_id in self.archive:
             return
@@ -3455,13 +3534,17 @@ class CoreChatPage(QWidget):
 
         brain_mode = self._chat_brain_mode
         own_seed_id = self._chat_own_seed_id
-        if str(self.desktop.options.get("llm_mode") or "").strip().lower() == "cpu_eco":
+        if brain_mode == "own_seed":
+            use_web = False
+        if str(self.desktop.options.get("llm_mode") or "").strip().lower() == "cpu_eco" and brain_mode != "own_seed":
             expected_badge = "Qwen3-1.7B Эко"
+        elif brain_mode == "own_seed":
+            sp = self._resolve_active_own_seed_spec()
+            expected_badge = sp.badge_label if sp is not None else "Skynet-Seed v0.1 · Своя сеть"
         else:
             expected_badge = {
                 "moe_35b": "Qwen3.6-35B MoE",
                 "cpu_1_7b": "Qwen3-1.7B Эко",
-                "own_seed": own_seed_id or "Skynet-Seed",
             }.get(brain_mode, "Qwen3-8B")
 
         self._cog_run_seq += 1
@@ -3641,11 +3724,15 @@ class CoreChatPage(QWidget):
             strip_assistant_self_prefix_v2,
         )
 
+        final_raw = re.sub(
+            r"<\|/?(?:pad|bos|eos|system|user|intent|assistant|code)\|>",
+            "",
+            str(getattr(reply, "text", "") or st.get("text_acc") or ""),
+        )
         final_text = normalize_feminine_first_person_ru(
-            strip_assistant_self_prefix_v2(
-                str(getattr(reply, "text", "") or st.get("text_acc") or "")
-            )
+            strip_assistant_self_prefix_v2(final_raw)
         ).strip()
+        pred_intent = str(getattr(reply, "predicted_intent", "") or "").strip()
         web_domains = list(st.get("web_domains") or [])
         badge = str(getattr(reply, "badge_label", "") or getattr(reply, "model_name", "") or "Qwen3-8B")
         backend = str(getattr(reply, "backend", "") or "")
@@ -3655,8 +3742,9 @@ class CoreChatPage(QWidget):
         vram_mib = float(getattr(reply, "vram_mib", 0.0) or 0.0)
         tokens = int(getattr(reply, "tokens", 0) or 0)
 
+        intent_line = f"\nРаспознано намерение (<|intent|>): {pred_intent}" if pred_intent else ""
         interp = (
-            f"Модель: {model_name} ({backend})\n"
+            f"Модель: {model_name} ({backend}){intent_line}\n"
             f"Скорость: {tok_s:.1f} tok/s · первый токен: {ttft_ms:.0f} мс · токенов: {tokens}\n"
             f"Видеопамять VRAM: {vram_mib:.1f} МБ · режим: {'Глубокий разбор' if st['deep_think'] else 'Стандартный (/no_think)'}"
         )
@@ -3694,6 +3782,7 @@ class CoreChatPage(QWidget):
         passport = {
             "mode": "cognitive_v2",
             "badge_label": badge,
+            "predicted_intent": pred_intent,
             "web_domains": web_domains,
             "interpretation": interp,
             "canonical": canon,
@@ -3703,7 +3792,7 @@ class CoreChatPage(QWidget):
 
         if bubble is not None:
             try:
-                bubble.set_answer_text(final_text, badge, web_domains)
+                bubble.set_answer_text(final_text, badge, web_domains, pred_intent)
                 self._size_bubble_item(item, bubble)
             except RuntimeError:
                 pass
@@ -3731,7 +3820,12 @@ class CoreChatPage(QWidget):
                 self._show_details(item)
                 self._refresh_dialog_item_label(dialog_id)
                 self.messages.scrollToBottom()
-                self.status_label.setText(f"Готово · {badge} ({tok_s:.0f} tok/s)")
+                if backend == "own_seed":
+                    self.status_label.setText(
+                        f"Готово · {tok_s:.0f} tok/s" if tok_s > 0 else "Готово · Своя сеть"
+                    )
+                else:
+                    self.status_label.setText(f"Готово · {badge} ({tok_s:.0f} tok/s)")
         except sqlite3.Error as exc:
             self._preserve_failed_text(question)
             self.status_label.setText(f"Не удалось сохранить ответ в историю: {exc}")
@@ -3749,7 +3843,10 @@ class CoreChatPage(QWidget):
                 self.status_label.setText(err)
             return
 
-        from skynet.nlu.cognitive_memory_v2 import is_open_memory_screen_command_v2
+        from skynet.nlu.cognitive_memory_v2 import (
+            is_open_memory_screen_command_v2,
+            is_open_seed_lab_screen_command_v2,
+        )
         from skynet.nlu.speaker_id_v2 import (
             EXPERIMENTAL_SPEAKER_ID_LOCKED,
             SPEAKER_ID_LOCKED_REPLY_RU,
@@ -3757,12 +3854,20 @@ class CoreChatPage(QWidget):
             parse_speaker_filter_toggle_command_v2,
         )
 
+        if is_open_seed_lab_screen_command_v2(text):
+            self.input.clear()
+            shell = getattr(self.desktop, "modern_shell", None)
+            if shell is not None and hasattr(shell, "open_seed_lab_screen"):
+                shell.open_seed_lab_screen()
+            self.status_label.setText("Открыта лаборатория «Своя сеть · Skynet-Seed».")
+            return
+
         if is_open_memory_screen_command_v2(text):
             self.input.clear()
             shell = getattr(self.desktop, "modern_shell", None)
             if shell is not None and hasattr(shell, "open_memory_screen"):
                 shell.open_memory_screen()
-            self.status_label.setText("Открыт раздел «Обучение и память».")
+            self.status_label.setText("Открыт раздел «Что я помню».")
             return
 
         spk_toggle = parse_speaker_filter_toggle_command_v2(text)
@@ -3987,11 +4092,12 @@ def format_steps_ru(count: int) -> str:
 
 
 class LearningPage(QWidget):
-    """Real personal phrases, long-term memory («Что я помню»), short aliases/durations, scenarios, and export bridge."""
+    """Real personal phrases, long-term memory («Что я помню»), Skynet-Seed Lab & Growth Diary, scenarios, and export."""
 
     decision_proposed = Signal(str, dict)
     state_refreshed = Signal()
     scenario_run_requested = Signal(str, list)
+    open_seed_in_chat_requested = Signal(str)
 
     def __init__(self, desktop, parent=None):
         super().__init__(parent)
@@ -4001,6 +4107,13 @@ class LearningPage(QWidget):
         self._last_erased_fact: dict | None = None
         self._last_deleted_memory_fact = None
         self._memory_card_widgets: list[QWidget] = []
+        self._seed_diary_widgets: list[QWidget] = []
+        self._seed_trainer = None
+        self._seed_training_busy: bool = False
+        self._seed_bg_loop_active: bool = False
+        self._seed_bridge = _SeedTrainerBridge(self)
+        self._seed_bridge.progress.connect(self._on_seed_train_progress)
+        self._seed_bridge.finished.connect(self._on_seed_job_finished)
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -4033,13 +4146,173 @@ class LearningPage(QWidget):
         root.addLayout(head)
 
         banner = QLabel(
-            "Личные фразы, короткие имена и голосовые сценарии работают сразу после сохранения в выбранном контексте.",
+            "Личные фразы, короткие имена, долговременная память и собственная нейросеть Skynet-Seed работают локально в вашем профиле.",
             body,
         )
         banner.setObjectName("MutedNote")
         banner.setWordWrap(True)
         banner.setMinimumWidth(0)
         root.addWidget(banner)
+
+        # Top 6-pill navigation bar STRICTLY ABOVE all cards (zero orphan cards above the menu!)
+        self.top_tabs_host = QWidget(body)
+        self.top_tabs_host.setObjectName("LearningTopTabsBar")
+        self.top_tabs_host.setStyleSheet("QWidget#LearningTopTabsBar { background: transparent; border: none; }")
+        seg_row = _CompactFlowLayout(self.top_tabs_host, h_spacing=6, v_spacing=6)
+        self._section_filter = "all"
+        self.filter_buttons: dict[str, QPushButton] = {}
+        self._filter_group = QButtonGroup(self)
+        self._filter_group.setExclusive(True)
+        for f_key, f_label in (
+            ("all", "Все"),
+            ("seed", "Своя сеть · Skynet-Seed"),
+            ("memory", "Что я помню (0)"),
+            ("scenarios", "Сценарии-макросы"),
+            ("phrases", "Личные фразы и имена"),
+            ("queue", "Очередь и экспорт"),
+        ):
+            pill = QPushButton(f_label, self.top_tabs_host)
+            pill.setObjectName("SegmentPill")
+            pill.setCheckable(True)
+            pill.setChecked(f_key == "all")
+            pill.setCursor(Qt.PointingHandCursor)
+            pill.clicked.connect(lambda _c=False, k=f_key: self.set_section_filter(k))
+            self._filter_group.addButton(pill)
+            self.filter_buttons[f_key] = pill
+            seg_row.addWidget(pill)
+        root.addWidget(self.top_tabs_host)
+
+        # Own Neural Network Laboratory & Growth Diary («Своя сеть · Skynet-Seed v0.1», 0 modal dialogs!)
+        seed_card, sdl = _card(body, spacing=8)
+        self._seed_card = seed_card
+        seed_hdr = QHBoxLayout()
+        seed_hdr.setSpacing(8)
+        self.seed_card_cap = QLabel("СОБСТВЕННАЯ НЕЙРОСЕТЬ · ЛАБОРАТОРИЯ SKYNET-SEED V0.1", seed_card)
+        self.seed_card_cap.setObjectName("SectionCap")
+        self.seed_card_cap.setWordWrap(True)
+        self.seed_card_cap.setMinimumWidth(0)
+        self.seed_status_pill = QLabel("Ожидает рождения", seed_card)
+        self.seed_status_pill.setObjectName("ChatModelBadge")
+        self.seed_status_pill.setTextFormat(Qt.PlainText)
+        seed_hdr.addWidget(self.seed_card_cap, 1)
+        seed_hdr.addWidget(self.seed_status_pill, 0)
+        sdl.addLayout(seed_hdr)
+
+        self.seed_subtitle_label = QLabel(
+            "Ступень 0: собственный русский UTF-8 BPE-токенизатор (4096) и трансформер RoPE-GQA-SwiGLU со случайных весов. "
+            "Автоматически уступает ресурсы речи и 3D-играм за < 100 мс.",
+            seed_card,
+        )
+        self.seed_subtitle_label.setObjectName("MutedNote")
+        self.seed_subtitle_label.setWordWrap(True)
+        self.seed_subtitle_label.setMinimumWidth(0)
+        sdl.addWidget(self.seed_subtitle_label)
+
+        self.seed_metrics_frame = QFrame(seed_card)
+        self.seed_metrics_frame.setObjectName("SeedMetricsCard")
+        self.seed_metrics_frame.setStyleSheet(
+            "QFrame#SeedMetricsCard { background-color: rgba(11, 22, 34, 185); "
+            "border: 1px solid rgba(90, 210, 192, 55); border-radius: 10px; }"
+        )
+        sml = QVBoxLayout(self.seed_metrics_frame)
+        sml.setContentsMargins(10, 8, 10, 8)
+        sml.setSpacing(4)
+        self.seed_arch_label = QLabel("Архитектура: Skynet-Seed v0.1 · RoPE-GQA-SwiGLU", self.seed_metrics_frame)
+        self.seed_arch_label.setTextFormat(Qt.PlainText)
+        self.seed_arch_label.setWordWrap(True)
+        self.seed_arch_label.setStyleSheet("color:#eaf4f2;font-size:12px;font-weight:600;border:none;background:transparent;")
+        self.seed_progress_label = QLabel("Шагов: 0 · Прочитано токенов: 0 · Уроков: 0", self.seed_metrics_frame)
+        self.seed_progress_label.setTextFormat(Qt.PlainText)
+        self.seed_progress_label.setWordWrap(True)
+        self.seed_progress_label.setStyleSheet("color:#c7ebe4;font-size:12px;border:none;background:transparent;")
+        self.seed_loss_label = QLabel("Loss: — (зерно ещё не создано)", self.seed_metrics_frame)
+        self.seed_loss_label.setTextFormat(Qt.PlainText)
+        self.seed_loss_label.setWordWrap(True)
+        self.seed_loss_label.setStyleSheet("color:#7ff5e3;font-size:12px;font-weight:700;border:none;background:transparent;")
+        self.seed_hw_label = QLabel("GPU: — °C · VRAM: 0.0 МБ", self.seed_metrics_frame)
+        self.seed_hw_label.setTextFormat(Qt.PlainText)
+        self.seed_hw_label.setWordWrap(True)
+        self.seed_hw_label.setStyleSheet("color:#9ab8b3;font-size:11.5px;border:none;background:transparent;")
+        self.seed_loss_bar = QProgressBar(self.seed_metrics_frame)
+        self.seed_loss_bar.setRange(0, 100)
+        self.seed_loss_bar.setValue(0)
+        self.seed_loss_bar.setTextVisible(False)
+        self.seed_loss_bar.setFixedHeight(7)
+        self.seed_loss_bar.setStyleSheet(
+            "QProgressBar { background-color: rgba(20, 38, 54, 190); border: none; border-radius: 3px; }"
+            "QProgressBar::chunk { background-color: #28c4ab; border-radius: 3px; }"
+        )
+        sml.addWidget(self.seed_arch_label)
+        sml.addWidget(self.seed_progress_label)
+        sml.addWidget(self.seed_loss_label)
+        sml.addWidget(self.seed_loss_bar)
+        sml.addWidget(self.seed_hw_label)
+        sdl.addWidget(self.seed_metrics_frame)
+
+        seed_btns = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        self.btn_seed_primary = QPushButton("Создать зерно с нуля", seed_card)
+        self.btn_seed_primary.setObjectName("PrimaryBtn")
+        self.btn_seed_primary.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_bg = QPushButton("Фоновое обучение", seed_card)
+        self.btn_seed_bg.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_pause = QPushButton("Пауза", seed_card)
+        self.btn_seed_pause.setEnabled(False)
+        self.btn_seed_pause.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_teacher = QPushButton("+ Уроки от Учителя (35B)", seed_card)
+        self.btn_seed_teacher.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_checkpoint = QPushButton("Зафиксировать чекпоинт", seed_card)
+        self.btn_seed_checkpoint.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_open_chat = QPushButton("Открыть в Диалоге с Ядром →", seed_card)
+        self.btn_seed_open_chat.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_clear_teacher = QPushButton("Очистить уроки Учителя", seed_card)
+        self.btn_seed_clear_teacher.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_clear_teacher.hide()
+        self.btn_seed_reinit = QPushButton("Новое зерно с нуля", seed_card)
+        self.btn_seed_reinit.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_reinit.hide()
+        for sb_btn in (
+            self.btn_seed_primary,
+            self.btn_seed_bg,
+            self.btn_seed_pause,
+            self.btn_seed_teacher,
+            self.btn_seed_checkpoint,
+            self.btn_seed_open_chat,
+            self.btn_seed_clear_teacher,
+            self.btn_seed_reinit,
+        ):
+            seed_btns.addWidget(sb_btn)
+        sdl.addLayout(seed_btns)
+
+        self.seed_note_label = QLabel("", seed_card)
+        self.seed_note_label.setTextFormat(Qt.PlainText)
+        self.seed_note_label.setWordWrap(True)
+        self.seed_note_label.setMinimumWidth(0)
+        self.seed_note_label.setStyleSheet("color:#8df5e5;font-size:12px;border:none;background:transparent;")
+        self.seed_note_label.hide()
+        sdl.addWidget(self.seed_note_label)
+
+        self.seed_diary_cap = QLabel("ДНЕВНИК ВЗРОСЛЕНИЯ (ДО И ПОСЛЕ · ЭТАЛОННЫЕ ВОПРОСЫ)", seed_card)
+        self.seed_diary_cap.setObjectName("SectionCap")
+        self.seed_diary_cap.setWordWrap(True)
+        self.seed_diary_cap.setMinimumWidth(0)
+        sdl.addWidget(self.seed_diary_cap)
+
+        self.seed_diary_host = QWidget(seed_card)
+        self.seed_diary_host.setStyleSheet("background: transparent;")
+        self.seed_diary_layout = QVBoxLayout(self.seed_diary_host)
+        self.seed_diary_layout.setContentsMargins(0, 2, 0, 2)
+        self.seed_diary_layout.setSpacing(6)
+        sdl.addWidget(self.seed_diary_host)
+        root.addWidget(seed_card)
+
+        self.btn_seed_primary.clicked.connect(self._on_seed_primary_clicked)
+        self.btn_seed_reinit.clicked.connect(self.create_seed_from_scratch)
+        self.btn_seed_bg.clicked.connect(self.start_seed_background_training)
+        self.btn_seed_pause.clicked.connect(self.pause_seed_training)
+        self.btn_seed_teacher.clicked.connect(self.request_seed_teacher_lessons)
+        self.btn_seed_clear_teacher.clicked.connect(self.clear_seed_teacher_lessons)
+        self.btn_seed_checkpoint.clicked.connect(self.freeze_seed_checkpoint)
+        self.btn_seed_open_chat.clicked.connect(self.open_seed_in_core_chat)
 
         # Unified home for Long-Term Core Memory («Что я помню») directly inside LearningPage (zero redirects!)
         mem_card, mcl = _card(body, spacing=8)
@@ -4134,29 +4407,6 @@ class LearningPage(QWidget):
         self.memory_cards_layout.setSpacing(6)
         mcl.addWidget(self.memory_cards_host)
         root.addWidget(mem_card)
-
-        # Compact 4-pill segmented filter bar ("Все" active by default — all cards visible on open!)
-        seg_row = _CompactFlowLayout(h_spacing=6, v_spacing=6)
-        self._section_filter = "all"
-        self.filter_buttons: dict[str, QPushButton] = {}
-        self._filter_group = QButtonGroup(self)
-        self._filter_group.setExclusive(True)
-        for f_key, f_label in (
-            ("all", "Все"),
-            ("scenarios", "Сценарии-макросы"),
-            ("phrases", "Личные фразы и имена"),
-            ("queue", "Очередь и экспорт"),
-        ):
-            pill = QPushButton(f_label, body)
-            pill.setObjectName("SegmentPill")
-            pill.setCheckable(True)
-            pill.setChecked(f_key == "all")
-            pill.setCursor(Qt.PointingHandCursor)
-            pill.clicked.connect(lambda _c=False, k=f_key: self.set_section_filter(k))
-            self._filter_group.addButton(pill)
-            self.filter_buttons[f_key] = pill
-            seg_row.addWidget(pill)
-        root.addLayout(seg_row)
 
         # Short names card
         alias_card, al = _card(body, spacing=8)
@@ -4448,6 +4698,7 @@ class LearningPage(QWidget):
         self.btn_export_lessons.clicked.connect(self.export_approved_lessons)
         self.btn_open_exports_dir.clicked.connect(self.open_exports_folder)
         self.refresh_memory_card()
+        self.refresh_seed_lab_view()
         install_ru_context_menu_tree(self)
         apply_pointing_hand_cursors(self)
 
@@ -4672,6 +4923,9 @@ class LearningPage(QWidget):
             total_cnt = 0
             facts = []
         self.memory_card_cap.setText(f"ДОЛГОВРЕМЕННАЯ ПАМЯТЬ ЯДРА · ЧТО Я ПОМНЮ ({total_cnt})")
+        mem_pill = self.filter_buttons.get("memory")
+        if mem_pill is not None:
+            mem_pill.setText(f"Что я помню ({total_cnt})")
 
         while self.memory_cards_layout.count() > 0:
             item = self.memory_cards_layout.takeAt(0)
@@ -4704,17 +4958,525 @@ class LearningPage(QWidget):
         return self.refresh_memory_view()
 
     def focus_memory_card(self) -> None:
-        """Show the top «Что я помню» card inside LearningPage and scroll to the top."""
-        if self._section_filter != "all":
-            self.set_section_filter("all")
+        """Switch to the dedicated «Что я помню (N)» top tab inside LearningPage and scroll to the top."""
         self.refresh_memory_view()
+        if self._section_filter != "memory":
+            self.set_section_filter("memory")
         sb = self.scroll.verticalScrollBar()
         if sb is not None:
             sb.setValue(0)
 
+    def focus_seed_lab_card(self) -> None:
+        """Switch to the dedicated «Своя сеть · Skynet-Seed» top tab inside LearningPage and scroll to the top."""
+        self.refresh_seed_lab_view()
+        if self._section_filter != "seed":
+            self.set_section_filter("seed")
+        sb = self.scroll.verticalScrollBar()
+        if sb is not None:
+            sb.setValue(0)
+
+    def _get_seed_trainer(self):
+        if self.desktop.host.closed:
+            return None
+        prof = Path(self.desktop.host.profile.path).resolve()
+        if self._seed_trainer is None or self._seed_trainer.profile_path.resolve() != prof:
+            if self._seed_trainer is not None:
+                try:
+                    self._seed_trainer.close()
+                except Exception:
+                    pass
+            from skynet.nlu.skynet_seed_v2 import SkynetSeedTrainerClientV1
+
+            self._seed_trainer = SkynetSeedTrainerClientV1(
+                prof,
+                assets_root=getattr(self.desktop.port.assets, "root", None),
+                idle_exit_sec=180.0,
+            )
+        return self._seed_trainer
+
+    def _set_seed_note(self, message: str, *, is_error: bool = False) -> None:
+        msg = str(message or "").strip()
+        if not msg:
+            self.seed_note_label.clear()
+            self.seed_note_label.hide()
+            return
+        color = "#ffd27a" if is_error else "#8df5e5"
+        self.seed_note_label.setStyleSheet(f"color:{color};font-size:12px;border:none;background:transparent;")
+        self.seed_note_label.setText(msg)
+        self.seed_note_label.show()
+
+    def _sync_seed_buttons(self, *, initialized: bool) -> None:
+        busy = bool(self._seed_training_busy)
+        self.btn_seed_primary.setText(
+            "Продолжить обучение (+320 шагов)" if initialized else "Создать зерно с нуля"
+        )
+        self.btn_seed_primary.setEnabled(not busy)
+        self.btn_seed_bg.setEnabled(not busy)
+        self.btn_seed_pause.setEnabled(busy)
+        self.btn_seed_teacher.setEnabled(not busy)
+        self.btn_seed_clear_teacher.setEnabled(not busy)
+        self.btn_seed_checkpoint.setEnabled((not busy) and initialized)
+        self.btn_seed_open_chat.setEnabled((not busy) and initialized)
+        self.btn_seed_reinit.setVisible(initialized)
+        self.btn_seed_reinit.setEnabled(not busy)
+
+    def _rebuild_seed_diary_cards(self, diary_entries: list[dict]) -> None:
+        while self.seed_diary_layout.count() > 0:
+            item = self.seed_diary_layout.takeAt(0)
+            w = item.widget() if item is not None else None
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
+        self._seed_diary_widgets.clear()
+
+        if not diary_entries:
+            empty = QLabel(
+                "Дневник пока пуст. Нажмите «Создать зерно с нуля», чтобы инициализировать случайные веса "
+                "Skynet-Seed v0.1, зафиксировать честный «Шаг 0 · Рождение» и начать обучение на вашем ПК.",
+                self.seed_diary_host,
+            )
+            empty.setObjectName("MutedNote")
+            empty.setWordWrap(True)
+            self.seed_diary_layout.addWidget(empty)
+            self._seed_diary_widgets.append(empty)
+            return
+
+        # Milestone summary timeline bar (Step 0 -> Step 100 -> Step N)
+        ms_frame = QFrame(self.seed_diary_host)
+        ms_frame.setObjectName("SeedMilestoneStrip")
+        ms_frame.setStyleSheet(
+            "QFrame#SeedMilestoneStrip { background-color: rgba(16, 31, 46, 175); "
+            "border: 1px solid rgba(112, 214, 198, 50); border-radius: 8px; }"
+        )
+        ms_lay = QHBoxLayout(ms_frame)
+        ms_lay.setContentsMargins(10, 6, 10, 6)
+        ms_parts = [
+            f"Шаг {int(e.get('step', 0))} (Loss {float(e.get('loss', 0.0)):.2f})"
+            for e in diary_entries
+        ]
+        ms_lbl = QLabel("Вехи взросления:  " + "  →  ".join(ms_parts), ms_frame)
+        ms_lbl.setTextFormat(Qt.PlainText)
+        ms_lbl.setWordWrap(True)
+        ms_lbl.setStyleSheet("color:#9ef7e8;font-size:11.5px;font-weight:600;border:none;background:transparent;")
+        ms_lay.addWidget(ms_lbl, 1)
+        self.seed_diary_layout.addWidget(ms_frame)
+        self._seed_diary_widgets.append(ms_frame)
+
+        first_entry = diary_entries[0]
+        last_entry = diary_entries[-1]
+        first_step_val = int(first_entry.get("step", -1))
+        last_step_val = int(last_entry.get("step", -2))
+        first_loss_val = float(first_entry.get("loss", 0.0))
+        last_loss_val = float(last_entry.get("loss", 0.0))
+        target_mid_loss = 0.5 * (first_loss_val + last_loss_val)
+        mid_candidates = [
+            e
+            for e in diary_entries[1:-1]
+            if int(e.get("step", -3)) not in (first_step_val, last_step_val)
+        ]
+        mid_entry = (
+            min(mid_candidates, key=lambda e: abs(float(e.get("loss", 0.0)) - target_mid_loss))
+            if len(diary_entries) >= 3 and mid_candidates
+            else None
+        )
+
+        first_samples = {str(s.get("probe_id") or i): s for i, s in enumerate(first_entry.get("samples") or ())}
+        mid_samples = (
+            {str(s.get("probe_id") or i): s for i, s in enumerate(mid_entry.get("samples") or ())}
+            if mid_entry is not None
+            else {}
+        )
+        last_list = list(last_entry.get("samples") or ())
+
+        for idx, s_now in enumerate(last_list):
+            pid = str(s_now.get("probe_id") or idx)
+            s_zero = first_samples.get(pid, s_now)
+            s_mid = mid_samples.get(pid)
+
+            card = QFrame(self.seed_diary_host)
+            card.setObjectName("SeedDiaryCard")
+            card.setStyleSheet(
+                "QFrame#SeedDiaryCard { background-color: rgba(10, 20, 31, 205); "
+                "border: 1px solid rgba(110, 188, 178, 48); border-radius: 10px; }"
+            )
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(10, 8, 10, 8)
+            cl.setSpacing(5)
+
+            q_title = str(s_now.get("title_ru") or f"Вопрос {idx + 1}")
+            q_txt = str(s_now.get("user_text") or "")
+            q_lbl = QLabel(f"{q_title} · «{q_txt}»", card)
+            q_lbl.setTextFormat(Qt.PlainText)
+            q_lbl.setWordWrap(True)
+            q_lbl.setStyleSheet("color:#eaf4f2;font-size:12px;font-weight:700;border:none;background:transparent;")
+            cl.addWidget(q_lbl)
+
+            # Step 0 (Before — honest untrained random weights)
+            z_step = int(first_entry.get("step", 0))
+            z_loss = float(first_entry.get("loss", 0.0))
+            z_ans = " ".join(str(s_zero.get("answer_text") or "").split())
+            if len(z_ans) > 125:
+                z_ans = z_ans[:124].rstrip() + "…"
+            z_it_raw = str(s_zero.get("predicted_intent") or "").strip()
+            z_it_cap = CoreChatPage._format_intent_caption_ru(z_it_raw) if z_it_raw else "Намерение: нет тега"
+            before_lbl = QLabel(
+                f"Шаг {z_step} · Рождение (Loss {z_loss:.2f} · {z_it_cap}):  «{z_ans or '(пустой лепет)'}»",
+                card,
+            )
+            before_lbl.setTextFormat(Qt.PlainText)
+            before_lbl.setWordWrap(True)
+            before_lbl.setStyleSheet("color:#bfa39a;font-size:11.5px;border:none;background:transparent;")
+            cl.addWidget(before_lbl)
+
+            n_step = int(last_entry.get("step", 0))
+            n_loss = float(last_entry.get("loss", 0.0))
+            n_ans_full = " ".join(str(s_now.get("answer_text") or "").split())
+
+            # Optional intermediate milestone (e.g. Step 100): omit if already identical to final answer & loss
+            if (
+                s_mid is not None
+                and mid_entry is not None
+                and int(mid_entry.get("step", -1)) not in (z_step, n_step)
+            ):
+                m_step = int(mid_entry.get("step", 0))
+                m_loss = float(mid_entry.get("loss", 0.0))
+                m_ans_full = " ".join(str(s_mid.get("answer_text") or "").split())
+                if not (m_ans_full == n_ans_full and abs(m_loss - n_loss) < 0.05):
+                    m_ans = m_ans_full[:124].rstrip() + "…" if len(m_ans_full) > 125 else m_ans_full
+                    m_it_raw = str(s_mid.get("predicted_intent") or "").strip()
+                    m_it_cap = (
+                        CoreChatPage._format_intent_caption_ru(m_it_raw)
+                        if m_it_raw
+                        else "Намерение: формируется…"
+                    )
+                    mid_lbl = QLabel(
+                        f"Шаг {m_step} · Формирование речи (Loss {m_loss:.2f} · {m_it_cap}):  «{m_ans}»",
+                        card,
+                    )
+                    mid_lbl.setTextFormat(Qt.PlainText)
+                    mid_lbl.setWordWrap(True)
+                    mid_lbl.setStyleSheet("color:#d5dca8;font-size:11.5px;border:none;background:transparent;")
+                    cl.addWidget(mid_lbl)
+
+            # Latest trained step (After — clean Russian answer + human-readable intent badge)
+            if n_step > z_step:
+                n_it = str(s_now.get("predicted_intent") or "").strip()
+                n_it_cap = (
+                    CoreChatPage._format_intent_caption_ru(n_it)
+                    if n_it
+                    else "Намерение: —"
+                )
+                after_top = QHBoxLayout()
+                after_top.setSpacing(6)
+                step_tag = QLabel(f"Шаг {n_step} · Loss {n_loss:.2f}", card)
+                step_tag.setTextFormat(Qt.PlainText)
+                step_tag.setStyleSheet(
+                    "color:#041614; background-color:#28c4ab; border-radius:5px; "
+                    "padding:1px 7px; font-size:11px; font-weight:700;"
+                )
+                it_tag = QLabel(n_it_cap, card)
+                it_tag.setTextFormat(Qt.PlainText)
+                it_tag.setStyleSheet(
+                    "color:#8df5e5; background-color:rgba(40, 196, 171, 26); "
+                    "border:1px solid rgba(74, 224, 202, 76); border-radius:5px; "
+                    "padding:1px 7px; font-size:11px; font-weight:600;"
+                )
+                after_top.addWidget(step_tag, 0)
+                after_top.addWidget(it_tag, 0)
+                after_top.addStretch(1)
+                cl.addLayout(after_top)
+
+                after_lbl = QLabel(f"«{n_ans_full}»", card)
+                after_lbl.setTextFormat(Qt.PlainText)
+                after_lbl.setWordWrap(True)
+                after_lbl.setStyleSheet("color:#eaf8f5;font-size:12px;font-weight:600;border:none;background:transparent;")
+                cl.addWidget(after_lbl)
+
+            self.seed_diary_layout.addWidget(card)
+            self._seed_diary_widgets.append(card)
+
+    def refresh_seed_lab_view(self) -> dict:
+        if self.desktop.host.closed:
+            return {}
+        tr = self._get_seed_trainer()
+        if tr is None:
+            return {}
+        st = tr.read_nursery_state()
+        init = bool(st.get("initialized"))
+        step = int(st.get("step") or 0)
+        params = int(st.get("params_count") or 11_015_040)
+        toks = int(st.get("tokens_seen") or 0)
+        l0 = float(st.get("loss_initial") or 0.0)
+        lc = float(st.get("loss_current") or 0.0)
+        base_cnt = int(st.get("base_lessons_count") or 0)
+        teach_cnt = int(st.get("teacher_lessons_count") or 0)
+        frozen_list = st.get("frozen_checkpoints") or []
+        vram = float(st.get("vram_mib") or 0.0)
+        temp_c = st.get("gpu_temp_c")
+        if temp_c is None:
+            shell = getattr(self.desktop, "modern_shell", None)
+            tel = getattr(getattr(shell, "state", None), "telemetry", None)
+            if tel is not None and getattr(tel, "gpu_temp_c", None) is not None:
+                temp_c = tel.gpu_temp_c
+
+        params_m = params / 1_000_000.0
+        self.seed_arch_label.setText(
+            f"Ступень 0 · Skynet-Seed v0.1 · RoPE-GQA-SwiGLU · {params_m:.2f} млн параметров (FP16, BPE 4096)"
+        )
+        ckpt_suffix = f" · Чекпоинтов: {len(frozen_list)}" if frozen_list else ""
+        self.seed_progress_label.setText(
+            f"Шагов: {step} · Прочитано токенов: {toks:,} · Учебник: {base_cnt} базовых + {teach_cnt} от Учителя{ckpt_suffix}".replace(",", " ")
+        )
+        if not init:
+            self.seed_status_pill.setText("Ожидает рождения")
+            self.seed_loss_label.setText("Ошибка Loss: — (нажмите «Создать зерно с нуля»)")
+            self.seed_loss_bar.setValue(0)
+        else:
+            if self._seed_training_busy:
+                self.seed_status_pill.setText(f"Обучается · Шаг {step}")
+            elif vram > 0.0:
+                self.seed_status_pill.setText(f"Готова · Шаг {step}")
+            else:
+                self.seed_status_pill.setText(f"Шаг {step} · 0 МБ VRAM")
+            if l0 > 0.0 and lc > 0.0 and step > 0:
+                drop_x = l0 / max(0.01, lc)
+                self.seed_loss_label.setText(
+                    f"Ошибка Loss: {l0:.2f} → {lc:.2f} (реальное падение ↓ {drop_x:.1f}×)"
+                )
+                pct = int(max(4.0, min(100.0, (1.0 - (lc / max(l0, 8.0))) * 100.0)))
+                self.seed_loss_bar.setValue(pct)
+            else:
+                self.seed_loss_label.setText(
+                    f"Начальный Loss (Шаг 0 · случайные веса): {l0:.2f}"
+                )
+                self.seed_loss_bar.setValue(2)
+
+        temp_txt = f"{float(temp_c):.0f} °C" if isinstance(temp_c, (int, float)) else "н/д"
+        self.seed_hw_label.setText(
+            f"Термостат GPU: {temp_txt} (авто-охлаждение >= 58 °C) · VRAM тренера: {vram:.1f} МБ"
+        )
+        self.btn_seed_clear_teacher.setVisible(teach_cnt > 0)
+        self._sync_seed_buttons(initialized=init)
+        self._rebuild_seed_diary_cards(list(st.get("diary_entries") or ()))
+        return st
+
+    def _on_seed_primary_clicked(self) -> None:
+        tr = self._get_seed_trainer()
+        if tr is None or self._seed_training_busy:
+            return
+        st = tr.read_nursery_state()
+        if not st.get("initialized"):
+            self.create_seed_from_scratch()
+        else:
+            self.run_seed_training_steps(steps=320, background_loop=False)
+
+    def create_seed_from_scratch(self) -> None:
+        tr = self._get_seed_trainer()
+        if tr is None or self._seed_training_busy:
+            return
+        self._seed_training_busy = True
+        self._seed_bg_loop_active = False
+        self.seed_status_pill.setText("Рождение зерна…")
+        self._set_seed_note("Обучаю русский BPE-токенизатор (4096) и инициализирую случайные веса Skynet-Seed v0.1…")
+        self._sync_seed_buttons(initialized=False)
+
+        def _job() -> None:
+            res = tr.init_from_scratch(seed=int(time.time()) & 0x7FFFFFFF)
+            self._seed_bridge.finished.emit("init", res)
+
+        threading.Thread(target=_job, name="skynet-seed-ui-init", daemon=True).start()
+
+    def run_seed_training_steps(self, *, steps: int = 320, background_loop: bool = False) -> None:
+        tr = self._get_seed_trainer()
+        if tr is None or self._seed_training_busy:
+            return
+        self._seed_training_busy = True
+        self._seed_bg_loop_active = bool(background_loop)
+        mode_lbl = "Фоновое обучение" if background_loop else f"Обучение (+{int(steps)} шагов)"
+        self.seed_status_pill.setText(f"{mode_lbl}…")
+        self._set_seed_note(f"{mode_lbl} запущено в холодном режиме под защитой термостата NVML…")
+        self._sync_seed_buttons(initialized=True)
+
+        def _job() -> None:
+            if not background_loop:
+                res = tr.train_steps(
+                    steps=int(steps),
+                    diary_milestones=[100, 320, 640, 960],
+                    on_progress=lambda p: self._seed_bridge.progress.emit(p),
+                )
+                self._seed_bridge.finished.emit("train", res)
+                return
+            last_res: dict = {"ok": True, "paused": False}
+            for _ in range(8):
+                if not self._seed_bg_loop_active:
+                    break
+                last_res = tr.train_steps(
+                    steps=160,
+                    diary_milestones=[100, 320, 640, 960],
+                    on_progress=lambda p: self._seed_bridge.progress.emit(p),
+                )
+                if not last_res.get("ok") or last_res.get("paused"):
+                    break
+            self._seed_bridge.finished.emit("bg_train", last_res)
+
+        threading.Thread(target=_job, name="skynet-seed-ui-train", daemon=True).start()
+
+    def start_seed_background_training(self) -> None:
+        self.run_seed_training_steps(steps=160, background_loop=True)
+
+    def pause_seed_training(self) -> None:
+        self._seed_bg_loop_active = False
+        tr = self._seed_trainer
+        if tr is not None and tr.is_running():
+            tr.pause_async()
+            self._set_seed_note("Останавливаю текущий микро-батч (< 100 мс) с сохранением прогресса…")
+
+    def on_external_voice_activity(self) -> bool:
+        """Automatically pause background Seed training (< 100 ms) when the owner speaks into the microphone."""
+        if not self._seed_training_busy:
+            return False
+        self._seed_bg_loop_active = False
+        tr = self._seed_trainer
+        if tr is not None and tr.is_running():
+            tr.pause_async()
+            self._set_seed_note("Обучение мягко поставлено на паузу на время вашего голосового обращения.")
+            return True
+        return False
+
+    def on_external_gaming_load(self, game_level: str) -> bool:
+        """Automatically pause / park Seed trainer to 0.0 MiB VRAM when a 3D game is running."""
+        if game_level not in ("light_3d", "heavy_3d"):
+            return False
+        self._seed_bg_loop_active = False
+        tr = self._seed_trainer
+        if tr is None or not tr.is_running():
+            return False
+        if game_level == "heavy_3d":
+            tr.park_async()
+            self._set_seed_note("Обнаружена 3D-игра: тренер Skynet-Seed припаркован в 0.0 МБ VRAM.")
+        else:
+            tr.pause_async()
+            self._set_seed_note("Обнаружена игра: фоновое обучение Skynet-Seed поставлено на паузу.")
+        return True
+
+    def request_seed_teacher_lessons(self) -> None:
+        if self._seed_training_busy or self.desktop.host.closed:
+            return
+        shell = getattr(self.desktop, "modern_shell", None)
+        cog = getattr(shell, "cognitive_core", None) or getattr(self.desktop, "cognitive_core", None)
+        if cog is None or not cog.is_available():
+            self._set_seed_note("Локальный Учитель (Qwen3.6-35B / 8B) сейчас недоступен.", is_error=True)
+            return
+        tr = self._get_seed_trainer()
+        if tr is not None and tr.is_running():
+            tr.park()
+
+        self._seed_training_busy = True
+        self.seed_status_pill.setText("Генерация уроков Учителя…")
+        self._set_seed_note("Учитель 35B генерирует и проверяет новые русские уроки через валидатор A2/DLP…")
+        self._sync_seed_buttons(initialized=bool(tr and tr.read_nursery_state().get("initialized")))
+        prof = Path(self.desktop.host.profile.path).resolve()
+
+        def _job() -> None:
+            from skynet.nlu.skynet_seed_curriculum_v2 import generate_teacher_lessons_via_core_v2
+
+            res = generate_teacher_lessons_via_core_v2(cog, prof, count=8, preferred_brain="moe_35b")
+            self._seed_bridge.finished.emit("teacher", res)
+
+        threading.Thread(target=_job, name="skynet-seed-teacher", daemon=True).start()
+
+    def clear_seed_teacher_lessons(self) -> int:
+        if self._seed_training_busy or self.desktop.host.closed:
+            return 0
+        from skynet.nlu.skynet_seed_curriculum_v2 import clear_teacher_lessons_v2
+
+        removed = clear_teacher_lessons_v2(Path(self.desktop.host.profile.path).resolve())
+        self._set_seed_note(f"Очищено уроков от Учителя: {removed}. Базовый Кристалл-Букварь сохранён.")
+        self.refresh_seed_lab_view()
+        return removed
+
+    def freeze_seed_checkpoint(self) -> dict:
+        tr = self._get_seed_trainer()
+        if tr is None or self._seed_training_busy:
+            return {"ok": False}
+        res = tr.freeze_checkpoint()
+        if res.get("ok"):
+            cid = res.get("checkpoint_id")
+            self._set_seed_note(f"Зафиксирован неизменяемый чекпоинт: {cid} (доступен в меню выбора мозга).")
+        else:
+            self._set_seed_note(f"Не удалось зафиксировать чекпоинт: {res.get('error')}", is_error=True)
+        self.refresh_seed_lab_view()
+        return res
+
+    def open_seed_in_core_chat(self) -> None:
+        tr = self._get_seed_trainer()
+        if tr is not None and tr.is_running():
+            # Park trainer so inference worker takes minimal clean VRAM
+            tr.park_async()
+        st = tr.read_nursery_state() if tr is not None else {}
+        seed_id = str(st.get("id") or "skynet-seed-v0.1")
+        self.open_seed_in_chat_requested.emit(seed_id)
+
+    def _on_seed_train_progress(self, msg: dict) -> None:
+        step = int(msg.get("step") or 0)
+        loss = float(msg.get("loss") or 0.0)
+        l0 = float(msg.get("loss_initial") or 8.3)
+        toks = int(msg.get("tokens_seen") or 0)
+        temp_c = msg.get("gpu_temp_c")
+        vram = float(msg.get("vram_mib") or 0.0)
+        cooling = bool(msg.get("thermostat_cooling"))
+        self.seed_status_pill.setText(f"Обучается · Шаг {step}")
+        drop_x = l0 / max(0.01, loss) if loss > 0.0 else 1.0
+        self.seed_loss_label.setText(f"Ошибка Loss: {l0:.2f} → {loss:.2f} (↓ {drop_x:.1f}×)")
+        pct = int(max(4.0, min(100.0, (1.0 - (loss / max(l0, 8.0))) * 100.0)))
+        self.seed_loss_bar.setValue(pct)
+        t_str = f"{float(temp_c):.0f} °C" if isinstance(temp_c, (int, float)) else "н/д"
+        cool_note = " · охлаждение активное" if cooling else ""
+        self.seed_hw_label.setText(f"Термостат GPU: {t_str}{cool_note} · VRAM тренера: {vram:.1f} МБ")
+        self.seed_progress_label.setText(f"Шагов: {step} · Прочитано токенов: {toks:,}".replace(",", " "))
+
+    def _on_seed_job_finished(self, kind: str, res_obj: object) -> None:
+        self._seed_training_busy = False
+        self._seed_bg_loop_active = False
+        res = res_obj if isinstance(res_obj, dict) else {"ok": False, "error": "invalid_result"}
+        if not res.get("ok"):
+            self._set_seed_note(f"Операция Skynet-Seed завершилась с ошибкой: {res.get('error')}", is_error=True)
+        elif kind == "init":
+            l0 = float(res.get("loss_initial") or 0.0)
+            self._set_seed_note(
+                f"Зерно Skynet-Seed v0.1 рождено с нуля (Шаг 0, начальный Loss {l0:.2f}). "
+                "Нажмите «Продолжить обучение (+320 шагов)», чтобы вырастить осмысленную русскую речь."
+            )
+        elif kind in ("train", "bg_train"):
+            step = int(res.get("step") or 0)
+            lc = float(res.get("loss_current") or 0.0)
+            if res.get("paused"):
+                self._set_seed_note(f"Обучение поставлено на паузу на шаге {step} (текущий Loss {lc:.2f}).")
+            else:
+                self._set_seed_note(
+                    f"Обучение завершено: шаг {step}, Loss снижен до {lc:.2f}. Дневник взросления обновлён!"
+                )
+        elif kind == "teacher":
+            added = int(res.get("added") or 0)
+            t_mod = str(res.get("teacher_model") or "Учителя")
+            self._set_seed_note(
+                f"Добавлено {added} проверенных уроков от {t_mod} (всего уроков Учителя: {res.get('total_teacher_lessons', 0)})."
+            )
+        self.refresh_seed_lab_view()
+
+    def shutdown(self) -> None:
+        self._seed_bg_loop_active = False
+        if self._seed_trainer is not None:
+            try:
+                self._seed_trainer.close()
+            except Exception:
+                pass
+            self._seed_trainer = None
+
     def showEvent(self, event) -> None:
         super().showEvent(event)
         self.refresh_memory_view()
+        self.refresh_seed_lab_view()
 
     def set_section_filter(self, key: str) -> None:
         want = key if key in self.filter_buttons else "all"
@@ -4723,7 +5485,8 @@ class LearningPage(QWidget):
         if btn is not None and not btn.isChecked():
             btn.setChecked(True)
         show_all = want == "all"
-        self._memory_card.setVisible(show_all)
+        self._seed_card.setVisible(show_all or want == "seed")
+        self._memory_card.setVisible(show_all or want == "memory")
         self._alias_card.setVisible(show_all or want == "phrases")
         self._ph_card.setVisible(show_all or want == "phrases")
         self._f_card.setVisible(show_all or want == "phrases")

@@ -83,6 +83,7 @@ def _shell_cmd(
         ("update_check", "update_check"): "VOICE_UPDATE_CHECK",
         ("help_drawer", "capabilities"): "HELP_CAPABILITIES",
         ("memory_screen", "what_i_remember"): "OPEN_MEMORY_SCREEN",
+        ("memory_screen", "seed_lab"): "OPEN_SEED_LAB_SCREEN",
     }
     if shell_kind == "devtunnel":
         act = shell_target.split(":", 1)[0]
@@ -743,6 +744,18 @@ _MEMORY_SCREEN_RE = re.compile(
     r"что\s+я\s+помню"
     r")|"
     r"перейди\s+в\s+(?:раздел\s+)?(?:долговременную\s+)?память"
+    r")$",
+    re.I,
+)
+_SEED_LAB_SCREEN_RE = re.compile(
+    r"^(?:"
+    r"(?:открой|покажи|раскрой|перейди\s+в)\s+(?:(?:раздел|экран|вкладку)\s+)?(?:"
+    r"(?:свою\s+|твою\s+|нашу\s+)?лаборатори[юи](?:\s+(?:нейросет[ией]|своей\s+сети|skynet[\s-]*seed|скайнет[\s-]*сид))?|"
+    r"(?:свой\s+|твой\s+|наш\s+)?дневник\s+взросления(?:\s+(?:нейросети|сети|skynet[\s-]*seed|скайнет[\s-]*сид))?|"
+    r"(?:свою\s+|твою\s+|собственную\s+)?(?:нейросеть|сеть)(?:\s+(?:skynet[\s-]*seed|скайнет[\s-]*сид))?|"
+    r"skynet[\s-]*seed(?:\s+v0\.1)?|"
+    r"скайнет[\s-]*сид"
+    r")"
     r")$",
     re.I,
 )
@@ -1568,6 +1581,11 @@ def _match_closed_clause(
         return _shell_cmd(
             body, "открой память", "memory_screen", "what_i_remember",
             transformed=True, healed=was_healed, reason="memory_screen_nlu",
+        )
+    if _SEED_LAB_SCREEN_RE.fullmatch(stripped_clause):
+        return _shell_cmd(
+            body, "открой лабораторию нейросети", "memory_screen", "seed_lab",
+            transformed=True, healed=was_healed, reason="seed_lab_screen_nlu",
         )
     if _UPDATE_CHECK_RE.fullmatch(stripped_clause):
         return _shell_cmd(

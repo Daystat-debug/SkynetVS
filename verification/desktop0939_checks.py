@@ -1065,7 +1065,7 @@ def check_group3_chat2_hover_archive_and_geometry(app: QApplication, assets: Ass
                 cp.set_chat_brain_mode("cpu_1_7b")
                 assert cp.contour_badge.text() == "Эко-контур · Qwen3-1.7B", cp.contour_badge.text()
                 cp.set_chat_brain_mode("own_seed", own_seed_id="skynet-seed-v0")
-                assert cp.contour_badge.text() == "Своя сеть · Skynet-Seed", cp.contour_badge.text()
+                assert cp.contour_badge.text().startswith("Своя сеть · Skynet-Seed"), cp.contour_badge.text()
                 cp.set_chat_brain_mode("proof_core")
                 assert cp.contour_badge.text() == "Доказательный контур", cp.contour_badge.text()
                 cp.set_chat_brain_mode("auto_8b")
@@ -1283,8 +1283,8 @@ def check_group3_chat2_hover_archive_and_geometry(app: QApplication, assets: Ass
         assert mh <= 494, f"125% DPI 1280x552 minSizeHint={mh} > 494 on {pk!r}"
 
     # 3G. Hard 0.9.39+ invariants
-    assert lab_release.VERSION in ("0.9.39", "0.9.40", "0.9.41", "0.9.42", "0.9.43")
-    assert any(v in APP_VERSION for v in ("0.9.39", "0.9.40", "0.9.41", "0.9.42", "0.9.43"))
+    assert tuple(int(p) for p in lab_release.VERSION.split(".")[:3]) >= (0, 9, 39)
+    assert lab_release.VERSION in APP_VERSION
     r_git = subprocess.run(
         ["git", "diff", "--name-only", "HEAD", "--", *FROZEN_PATHS_14, *EXTRA_FROZEN_0939],
         cwd=str(ROOT),

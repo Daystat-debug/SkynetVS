@@ -180,6 +180,17 @@ _OPEN_MEMORY_UI_RE = re.compile(
     r")[\s?!.]*$"
 )
 
+_OPEN_SEED_LAB_UI_RE = re.compile(
+    r"(?i)^\s*(?:пожалуйста[\s,]+)?(?:открой|покажи|раскрой|перейди\s+в)\s+"
+    r"(?:(?:раздел|экран|вкладку)\s+)?(?:"
+    r"(?:свою\s+|твою\s+|нашу\s+)?лаборатори[юи](?:\s+(?:нейросет[ией]|своей\s+сети|skynet[\s-]*seed|скайнет[\s-]*сид))?"
+    r"|(?:свой\s+|твой\s+|наш\s+)?дневник\s+взросления(?:\s+(?:нейросети|сети|skynet[\s-]*seed|скайнет[\s-]*сид))?"
+    r"|(?:свою\s+|твою\s+|собственную\s+)?(?:нейросеть|сеть)(?:\s+(?:skynet[\s-]*seed|скайнет[\s-]*сид))?"
+    r"|skynet[\s-]*seed(?:\s+v0\.1)?"
+    r"|скайнет[\s-]*сид"
+    r")[\s?!.]*$"
+)
+
 
 def is_open_memory_screen_command_v2(text: str) -> bool:
     """Return True if user asks to open the «Что я помню» UI screen."""
@@ -190,6 +201,17 @@ def is_open_memory_screen_command_v2(text: str) -> bool:
     if not body:
         return False
     return bool(_OPEN_MEMORY_UI_RE.match(body))
+
+
+def is_open_seed_lab_screen_command_v2(text: str) -> bool:
+    """Return True if user asks to open the «Своя сеть · Skynet-Seed» Laboratory & Growth Diary tab."""
+    raw = " ".join(str(text or "").strip().split())
+    if len(raw) < 6:
+        return False
+    body = _WAKE_PREFIX_RE.sub("", raw).strip()
+    if not body:
+        return False
+    return bool(_OPEN_SEED_LAB_UI_RE.match(body))
 
 _FORGET_CMD_RE = re.compile(
     r"(?i)^\s*(?:пожалуйста[\s,]+)?(?:забудь|удали\s+из\s+памяти|сотри\s+из\s+памяти)"
