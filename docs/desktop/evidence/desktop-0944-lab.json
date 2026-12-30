@@ -4,7 +4,8 @@
   "build": "build100-lab-0944-a1",
   "previous_build": "build100-lab-0944",
   "base_commit": "460bac95f764668333f63fac0aaa02922d55dc97",
-  "stage": "STAGE_B_LIVE_WIN11_PASS",
+  "accepted_checkpoint": "af21d56475160af3f47990cc8e65ffdeecc95522",
+  "stage": "PUBLISHED_LAB",
   "title": "Рождение собственного интеллекта Skynet-Seed v0.1 с полного нуля (Ступень 0: собственный русский BPE-токенизатор, декодер с <|intent|>, холодный Тренер, Дневник взросления и живой чат) + верхняя навигация вкладок в Обучении и памяти",
   "stand": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230",
   "artifacts": {
@@ -20,7 +21,7 @@
     "zip_receipt_tree": "a7e34194d42f9bf8aae7c58de8462c9c28a8fd77",
     "exe_bytes": 7047877,
     "exe_sha256": "d3492f1d36c75d459087681486198ff693e8130fe3871e3a561c417fb8066a50",
-    "setup_exe_built": false,
+    "setup_exe_built": true,
     "contents_json": "contents-14fb308d43c4.json",
     "probe_json": "desk-probe-63636823eb.json",
     "cycle_json": "desk-cycle-4c2a3fcfc1e7776777b6234b.json",
@@ -29,7 +30,7 @@
       "active": "slot-313507a12468",
       "previous": "slot-cb651611a285"
     },
-    "disk_d_free_bytes": 211803770880
+    "disk_d_free_bytes": 214070665216
   },
   "blocks": {
     "block1_learning_top_tabs": {
@@ -343,6 +344,72 @@
       "tts_vram_before_park_mib": 2390.0,
       "tts_parked_vram_mib": 0.0,
       "tts_park_event": "parked"
+    }
+  },
+  "lab_publication": {
+    "status": "PUBLISHED",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "accepted_checkpoint": "af21d56475160af3f47990cc8e65ffdeecc95522",
+    "accepted_commit_tree": "5b7eb653afd338b09831ac4a3699f7c95945c689",
+    "active_catalog": "catalog-0.9.44-9d630166ed01",
+    "active_compose": "deploy\\updates-0.9.44-9d630166ed01\\updates.yaml",
+    "recovery_catalog": "catalog-0.9.43-cd8d4ef3efd6",
+    "recovery_compose": "deploy\\updates-0.9.43-cd8d4ef3efd6\\updates.yaml",
+    "recovery_zip_sha256": "cd8d4ef3efd691ef97a52af289c73fc5bc761e465c094fe216b1f945483cec9e",
+    "release_tree": "a7e34194d42f9bf8aae7c58de8462c9c28a8fd77",
+    "manifest_sha256": "00b59302ceb3f6a590935be68d0dd68ad66d9324182858a2202fab12626be6a2",
+    "pinned_signature_verified": true,
+    "zip_bytes": 252608884,
+    "zip_sha256": "9d630166ed01b8fd4ee7cf32c670becd92a93cd3e4e8fbfcd53437b198bb39fe",
+    "delta_0943_to_0944": {
+      "bytes": 7382323,
+      "sha256": "bbffbc36463f71cbb652de023a3964c9c55c66f625c59a47dcfb7caf07bc8354",
+      "records": 1339,
+      "reused_compressed_bytes": 245238620,
+      "reconstructed_verified": true
+    },
+    "setup_exe": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0944-Lab-20261230\\build100-lab-0944-a1\\SkynetVS-Setup-0.9.44.exe",
+      "installers_copy": "C:\\Project\\SkynetVS-Installers\\SkynetVS-Setup-0.9.44.exe",
+      "bytes": 242372066,
+      "sha256": "766b718450befa7ae4d1aa03bb7a5088f0e5309dffd1761d01f96bb78d75aa44",
+      "stub_bytes": 449024,
+      "stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+      "verify_payload_rc": 0,
+      "project_root_clean_no_setup_exe": true,
+      "preserved_previous_installers": [
+        "SkynetVS-Setup-0.9.36.exe",
+        "SkynetVS-Setup-0.9.37.exe",
+        "SkynetVS-Setup-0.9.38.exe",
+        "SkynetVS-Setup-0.9.39.exe",
+        "SkynetVS-Setup-0.9.40.exe",
+        "SkynetVS-Setup-0.9.41.exe",
+        "SkynetVS-Setup-0.9.42.exe",
+        "SkynetVS-Setup-0.9.43.exe",
+        "SkynetVS-Setup-0.9.44.exe"
+      ]
+    },
+    "container_id": "34a053008a8fc4395b7780d0ee0afc7a3374cff634bcec50288794a46377f816",
+    "health": "healthy",
+    "diagnostics_unchanged": true,
+    "inspect_archive_extract_verified": true,
+    "inspect_archive_postcheck_verified": true,
+    "small_vosk_http": 200,
+    "preview_http": 404,
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0944-9d630166ed01\\published.json",
+    "cleanup_lab": {
+      "removed": 339,
+      "total": 339,
+      "errors": 0,
+      "freed_gib": 2.49,
+      "free_after_gib": 199.37,
+      "free_after_bytes": 214070665216,
+      "appdata_history_cleaned": [
+        "42fb68a2cba009ac29a9",
+        "SkynetVS-0.9.41-42fb68a2cba009ac.zip",
+        "catalog-0.9.42-c2ca29f0af2f",
+        "updates-0.9.42-c2ca29f0af2f"
+      ]
     }
   }
 }
