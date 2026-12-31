@@ -4,7 +4,7 @@
   "build": "build101-lab-0945-a1",
   "previous_build": "build100-lab-0944-a1",
   "base_commit": "12deb1a9aa42f97447b47f2181e24b48624d71a7",
-  "stage": "STAGE_B_LIVE_WIN11_PASS_READY_FOR_LAB",
+  "stage": "PUBLISHED_TO_LAB",
   "title": "Осмысленный рост Skynet-Seed без зубрёжки (Val-Loss Auto-Stop, Dropout 0.08, 8192 BPE, 3150 уроков), нейро-символьный счёт <|calc|> и слоты A2, двухродовая персона Ж / М без переобучения, Живой .md-Гид, Арена чекпоинтов (24/24) и 5-й журнал seed_training_*.log",
   "stand": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230",
   "artifacts": {
@@ -21,7 +21,7 @@
     "zip_sha256": "e09df674573554bb2a4cb714e27225e0333a32f149f42d008cb97c1e89d11d0e",
     "exe_bytes": 7123510,
     "exe_sha256": "9a0e3fd5f0eeb8938e5012058bd883d1ec14e26e91d874c493f8d9da7a020264",
-    "setup_exe_built": false,
+    "setup_exe_built": true,
     "contents_json": "contents-95866502ea9a.json",
     "probe_json": "desk-probe-71b9f76de1.json",
     "cycle_json": "desk-cycle-2ab07c41d5f6a373c0321fbc.json",
@@ -450,6 +450,73 @@
       "tts_vram_before_park_mib": 2290.0,
       "tts_parked_vram_mib": 0.0,
       "tts_park_event": "parked"
+    }
+  },
+  "lab_publication": {
+    "status": "PUBLISHED",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "accepted_checkpoint": "babe506bf2ed7d850bcfa3ccfc5dd8ea3786c23b",
+    "accepted_commit_tree": "4cc8055617f86ed925c23da4e797faf759d076bc",
+    "active_catalog": "catalog-0.9.45-e09df6745735",
+    "active_compose": "deploy\\updates-0.9.45-e09df6745735\\updates.yaml",
+    "recovery_catalog": "catalog-0.9.44-9d630166ed01",
+    "recovery_compose": "deploy\\updates-0.9.44-9d630166ed01\\updates.yaml",
+    "recovery_zip_sha256": "9d630166ed01b8fd4ee7cf32c670becd92a93cd3e4e8fbfcd53437b198bb39fe",
+    "release_tree": "971d22b597b222e3182b8f24928789cc8c297e63",
+    "manifest_sha256": "6b95c161b5fde66b4f71731b24a9f7f10257afdf81c66fbe1c30081436ecac28",
+    "pinned_signature_verified": true,
+    "zip_bytes": 252687864,
+    "zip_sha256": "e09df674573554bb2a4cb714e27225e0333a32f149f42d008cb97c1e89d11d0e",
+    "delta_0944_to_0945": {
+      "bytes": 7461303,
+      "sha256": "0ab1340fab3dca8a906057e3f2a04b12a10071782ac9f98355ca8bbba06274fd",
+      "records": 1339,
+      "reused_compressed_bytes": 245238620,
+      "reconstructed_verified": true
+    },
+    "setup_exe": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\build101-lab-0945-a1\\SkynetVS-Setup-0.9.45.exe",
+      "installers_copy": "C:\\Project\\SkynetVS-Installers\\SkynetVS-Setup-0.9.45.exe",
+      "bytes": 242434904,
+      "sha256": "72cd71d5b87aff8e197e4e3f397c920b702a23a9e178cf677f15ceb28eb8faa0",
+      "stub_bytes": 449024,
+      "stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+      "verify_payload_rc": 0,
+      "project_root_clean_no_setup_exe": true,
+      "preserved_previous_installers": [
+        "SkynetVS-Setup-0.9.36.exe",
+        "SkynetVS-Setup-0.9.37.exe",
+        "SkynetVS-Setup-0.9.38.exe",
+        "SkynetVS-Setup-0.9.39.exe",
+        "SkynetVS-Setup-0.9.40.exe",
+        "SkynetVS-Setup-0.9.41.exe",
+        "SkynetVS-Setup-0.9.42.exe",
+        "SkynetVS-Setup-0.9.43.exe",
+        "SkynetVS-Setup-0.9.44.exe",
+        "SkynetVS-Setup-0.9.45.exe"
+      ]
+    },
+    "container_id": "1232e32a79142d92c518662899f521844421b51a07560ba2b89061055e215e1b",
+    "health": "healthy",
+    "diagnostics_unchanged": true,
+    "inspect_archive_extract_verified": true,
+    "inspect_archive_postcheck_verified": true,
+    "small_vosk_http": 200,
+    "preview_http": 404,
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0945-e09df6745735\\published.json",
+    "cleanup_lab": {
+      "removed": 353,
+      "total": 353,
+      "errors": 0,
+      "freed_gib": 1.84,
+      "free_after_gib": 199.35,
+      "free_after_bytes": 214049329152,
+      "appdata_history_cleaned": [
+        "c2ca29f0af2f307460bb",
+        "SkynetVS-0.9.42-c2ca29f0af2f3074.zip",
+        "catalog-0.9.43-cd8d4ef3efd6",
+        "updates-0.9.43-cd8d4ef3efd6"
+      ]
     }
   }
 }
