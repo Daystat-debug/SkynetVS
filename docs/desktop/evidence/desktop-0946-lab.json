@@ -5,7 +5,7 @@
   "previous_build": "build102-lab-0946",
   "active_lab_build": "build101-lab-0945-a1",
   "base_commit": "bff31bb2c74d7d41aed0e5f26c5d8cd4bdb66d40",
-  "stage": "STAGE_B_LIVE_WIN11_PASS",
+  "stage": "PUBLISHED",
   "title": "Ступень 2 собственного интеллекта Skynet-Seed v0.2 (~30M параметров, BPE 12288, 5-уровневая когнитивная школа без шпаргалок-близнецов, цепочка мысли <|think|>, множественная маска отрицаний и Щит Уверенности), починка Шаг 0 CUDA Assert и ★ Закрепить, плюс дословный Экзамен зрелости 25 вопросов · 50 баллов (Лепет -> Специалист) с автоэкспортом в .md и .csv",
   "stand": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231",
   "artifacts": {
@@ -626,6 +626,74 @@
       "tts_vram_before_park_mib": 2204.0,
       "tts_parked_vram_mib": 0.0,
       "tts_park_event": "parked"
+    }
+  },
+  "lab_publication": {
+    "status": "PUBLISHED",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "accepted_checkpoint": "82ef181c931ab80ccb86a8af95d56cc1caabaa86",
+    "accepted_commit_tree": "01414beb3d07faf502443f4e1b5a47fcce64c870",
+    "active_catalog": "catalog-0.9.46-4d8a9d002810",
+    "active_compose": "deploy\\updates-0.9.46-4d8a9d002810\\updates.yaml",
+    "recovery_catalog": "catalog-0.9.45-e09df6745735",
+    "recovery_compose": "deploy\\updates-0.9.45-e09df6745735\\updates.yaml",
+    "recovery_zip_sha256": "e09df674573554bb2a4cb714e27225e0333a32f149f42d008cb97c1e89d11d0e",
+    "release_tree": "1b84cde61e7c4db8bd3135ab2d44192fbd12336c",
+    "manifest_sha256": "84e10ed3713fc3fc05ba6637305c69a434a83dae80f2105bf44da4938c0e0953",
+    "pinned_signature_verified": true,
+    "zip_bytes": 252835429,
+    "zip_sha256": "4d8a9d002810d62c248973fe872a435c86316a38ae82b2183dd83e4d0883742d",
+    "delta_0945_to_0946": {
+      "bytes": 7608868,
+      "sha256": "2acb1100450a982dfb07ced9ab2e06dd927542add995ea297984a322d4c4789d",
+      "records": 1339,
+      "reused_compressed_bytes": 245238620,
+      "reconstructed_verified": true
+    },
+    "setup_exe": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231\\build102-lab-0946-a1\\SkynetVS-Setup-0.9.46.exe",
+      "installers_copy": "C:\\Project\\SkynetVS-Installers\\SkynetVS-Setup-0.9.46.exe",
+      "bytes": 242618780,
+      "sha256": "4b88f4f2a7af2a9a2df87fbfd4feb61307e761105991a6cc70cec51e5d192321",
+      "stub_bytes": 449024,
+      "stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+      "verify_payload_rc": 0,
+      "project_root_clean_no_setup_exe": true,
+      "preserved_previous_installers": [
+        "SkynetVS-Setup-0.9.36.exe",
+        "SkynetVS-Setup-0.9.37.exe",
+        "SkynetVS-Setup-0.9.38.exe",
+        "SkynetVS-Setup-0.9.39.exe",
+        "SkynetVS-Setup-0.9.40.exe",
+        "SkynetVS-Setup-0.9.41.exe",
+        "SkynetVS-Setup-0.9.42.exe",
+        "SkynetVS-Setup-0.9.43.exe",
+        "SkynetVS-Setup-0.9.44.exe",
+        "SkynetVS-Setup-0.9.45.exe",
+        "SkynetVS-Setup-0.9.46.exe"
+      ]
+    },
+    "container_id": "828db76d74fbee2de85fa565ad4a911e6298f12a3ffd16c3bfe53eb37c205e0d",
+    "health": "healthy",
+    "diagnostics_unchanged": true,
+    "inspect_archive_extract_verified": true,
+    "inspect_archive_postcheck_verified": true,
+    "small_vosk_http": 200,
+    "preview_http": 404,
+    "receipt_path": "D:\\SkynetVS-Lab\\publish-lab-0946-4d8a9d002810\\published.json",
+    "cleanup_lab": {
+      "removed": 461,
+      "total": 461,
+      "errors": 0,
+      "freed_gib": 2.0,
+      "free_after_gib": 199.06,
+      "free_after_bytes": 213737431040,
+      "appdata_history_cleaned": [
+        "cd8d4ef3efd691ef97a5",
+        "SkynetVS-0.9.43-cd8d4ef3efd691ef.zip",
+        "catalog-0.9.44-9d630166ed01",
+        "updates-0.9.44-9d630166ed01"
+      ]
     }
   }
 }
