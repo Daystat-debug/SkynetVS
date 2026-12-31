@@ -2474,7 +2474,11 @@ class CognitiveCoreClientV2:
         seeds = discover_own_skynet_seed_models(profile_path=prof)
         if not seeds:
             return (None, None)
-        chosen = next((s for s in seeds if s.provider_id == own_seed_id), seeds[0])
+        chosen = next((s for s in seeds if s.provider_id == own_seed_id), None)
+        if chosen is None and own_seed_id in ("", "skynet-seed-v0.1", "skynet-seed-v0.2"):
+            chosen = next((s for s in seeds if "-step" not in s.provider_id), seeds[0])
+        if chosen is None:
+            chosen = seeds[0]
         if chosen.model_format not in ("gguf", "pytorch"):
             return (None, chosen)
         try:
@@ -2684,7 +2688,13 @@ class CognitiveCoreClientV2:
                 temperature=eff_temp,
                 voice_gender=short_gender,
                 on_delta=(
-                    (lambda d: on_delta(normalize_persona_gender_ru(d, gender=eff_gender) if eff_gender == "male" else d))
+                    (
+                        lambda d: on_delta(
+                            normalize_persona_gender_ru(d, gender=eff_gender)
+                            if (eff_gender == "male" and backend != "own_seed")
+                            else d
+                        )
+                    )
                     if on_delta is not None
                     else None
                 ),
@@ -2709,10 +2719,14 @@ class CognitiveCoreClientV2:
                     cancel_event=local_cancel,
                 )
             if reply.text:
-                reply.text = normalize_persona_gender_ru(
-                    strip_assistant_self_prefix_v2(reply.text),
-                    gender=eff_gender,
-                ).strip()
+                stripped_txt = strip_assistant_self_prefix_v2(reply.text)
+                if reply.predicted_intent in ("language.text_continuation", "instruction.format_logic"):
+                    reply.text = stripped_txt.strip()
+                else:
+                    reply.text = normalize_persona_gender_ru(
+                        stripped_txt,
+                        gender=eff_gender,
+                    ).strip()
             reply.badge_label = (
                 seed_spec.badge_label
                 if seed_spec is not None

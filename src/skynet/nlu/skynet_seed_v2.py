@@ -12,10 +12,13 @@ with `0` mutations to `foundation-*` and `0` mutations to `C:\\Project\\SkynetVS
 """
 from __future__ import annotations
 
+import ast
 import atexit
 from collections import deque
+import csv
 from datetime import date, datetime, timezone
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -27,7 +30,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Callable
+from typing import Callable, Sequence
 
 from skynet import profile as skynet_profile
 from .cognitive_core_v2 import normalize_persona_gender_ru
@@ -35,17 +38,26 @@ from .cognitive_memory_v2 import check_memory_secret_dlp_v2
 from .self_diag_v2 import sanitize_diag_context_v2
 from .skynet_seed_curriculum_v2 import (
     DEFAULT_SEED_MODEL_ID,
+    GOLDEN_MATURITY_EXAM_25,
     NURSERY_SUBDIR,
+    OWNER_BLIND_EXAM_10,
     STAGE0_BENCHMARK_PROBES,
     build_stage0_seed_curriculum_v2,
+    expand_forbidden_russian_stems,
     expand_lessons_for_training_v2,
+    extract_negative_constraints_ru,
     format_seed_training_sample_v2,
     load_teacher_lessons_v2,
+    parse_russian_number_words,
     seed_nursery_root_dir,
+    solve_neuro_symbolic_math_ru,
+    solve_transitive_chain_ru,
+    solve_weekday_shift_ru,
 )
 from .skynet_seed_tokenizer_v2 import (
     DEFAULT_STAGE0_VOCAB_SIZE,
     LEGACY_STAGE0_VOCAB_SIZE,
+    LEGACY_STAGE1_VOCAB_SIZE,
     SkynetSeedTokenizerV1,
     _check_safe_file_target,
 )
@@ -60,6 +72,9 @@ DEFAULT_SEED_RUNTIME_MANIFEST = Path(
 )
 SEED_LAB_GUIDE_FILENAME = "seed-lab-guide.md"
 SEED_TRAINING_LOG_PREFIX = "seed_training"
+CUSTOM_BLIND_EXAM_FILENAME = "custom_blind_exam.json"
+COGNITIVE_EXAM_MD_FILENAME = "cognitive_exam_timeline.md"
+COGNITIVE_EXAM_CSV_FILENAME = "cognitive_exam_timeline.csv"
 SEED_STEP_INCREMENT = 320
 SEED_THERMOSTAT_C = 58
 _TRASH_SUBDIR = ".trash"
@@ -471,9 +486,15 @@ def render_seed_lab_guide_markdown(
     tmpl = load_seed_lab_guide_template(assets_root=assets_root)
     if not tmpl:
         return ""
-    model_name = str(st.get("display_name") or "Skynet-Seed v0.1")
     vocab_sz = int(st.get("vocab_size") or DEFAULT_STAGE0_VOCAB_SIZE)
-    default_params = 11_015_040 if vocab_sz <= LEGACY_STAGE0_VOCAB_SIZE else 12_587_904
+    default_disp = "Skynet-Seed v0.2" if vocab_sz >= DEFAULT_STAGE0_VOCAB_SIZE else "Skynet-Seed v0.1"
+    model_name = str(st.get("display_name") or default_disp)
+    if vocab_sz <= LEGACY_STAGE0_VOCAB_SIZE:
+        default_params = 11_015_040
+    elif vocab_sz <= LEGACY_STAGE1_VOCAB_SIZE:
+        default_params = 12_587_904
+    else:
+        default_params = 29_893_120
     params_cnt = int(st.get("params_count") or default_params)
     params_m = f"{(params_cnt / 1_000_000.0):.2f}"
     base_cnt = int(st.get("base_lessons_count") or len(build_stage0_seed_curriculum_v2()))
@@ -692,8 +713,12 @@ def delete_frozen_checkpoint(profile_path: Path, checkpoint_id: str) -> dict[str
     try:
         _check_safe_file_target(man_p)
         doc = json.loads(man_p.read_text(encoding="utf-8"))
+        if not isinstance(doc, dict):
+            return None
+        if bool(doc.get("pinned", False)):
+            return None
     except Exception:
-        doc = {}
+        return None
 
     disp = str(doc.get("display_name") or target.name)
     step = int(doc.get("step") or 0)
@@ -934,7 +959,7 @@ def _run_single_arena_probe(
             "id": "arena-1",
             "prompt": question,
             "voice_gender": voice_gender,
-            "max_tokens": 96,
+            "max_tokens": 160,
             "temperature": 0.0,
         }
         proc.stdin.write(json.dumps(req, ensure_ascii=False) + "\n")
@@ -952,14 +977,20 @@ def _run_single_arena_probe(
             if evt == "done":
                 eff_g = "male" if str(voice_gender).lower() in ("m", "male", "м") else "female"
                 raw_txt = str(msg.get("text") or "").strip()
-                clean_txt = normalize_persona_gender_ru(raw_txt, gender=eff_g) if raw_txt else ""
+                pred_it = str(msg.get("predicted_intent") or "")
+                if raw_txt and pred_it not in ("language.text_continuation", "instruction.format_logic"):
+                    clean_txt = normalize_persona_gender_ru(raw_txt, gender=eff_g)
+                else:
+                    clean_txt = raw_txt
                 return {
                     "ok": True,
                     "label": model_label,
                     "hosted_by_engine_exe": hosted,
                     "text": clean_txt,
-                    "predicted_intent": str(msg.get("predicted_intent") or ""),
+                    "thinking": str(msg.get("thinking") or ""),
+                    "predicted_intent": pred_it,
                     "calc_used": bool(msg.get("calc_used", False)),
+                    "shield_triggered": bool(msg.get("shield_triggered", False)),
                     "tokens": int(msg.get("tokens") or 0),
                     "ttft_ms": float(msg.get("ttft_ms") or 0.0),
                     "tok_per_sec": float(msg.get("tok_per_sec") or 0.0),
@@ -1570,11 +1601,15 @@ class SkynetSeedTrainerClientV1:
 
         mdoc = json.loads(man_p.read_text(encoding="utf-8"))
         step = int(mdoc.get("step") or 0)
+        cfg_m = mdoc.get("config") if isinstance(mdoc.get("config"), dict) else {}
+        vsz = int(mdoc.get("vocab_size") or cfg_m.get("vocab_size") or DEFAULT_STAGE0_VOCAB_SIZE)
+        d_mod = int(cfg_m.get("d_model") or (512 if vsz >= DEFAULT_STAGE0_VOCAB_SIZE else 384))
+        ver_tag = "v0.2" if (vsz >= DEFAULT_STAGE0_VOCAB_SIZE or d_mod >= 512) else "v0.1"
         w_bytes = w_p.read_bytes()
         full_sha = hashlib.sha256(w_bytes).hexdigest()
         sha12 = full_sha[:12]
 
-        ckpt_id = f"skynet-seed-v0.1-step{step:04d}-{sha12}"
+        ckpt_id = f"skynet-seed-{ver_tag}-step{step:04d}-{sha12}"
         dest_dir = sdir.parent / ckpt_id
         _check_safe_file_target(dest_dir)
         if dest_dir.exists():
@@ -1598,8 +1633,8 @@ class SkynetSeedTrainerClientV1:
 
         frozen_man = dict(mdoc)
         frozen_man["id"] = ckpt_id
-        frozen_man["display_name"] = f"Skynet-Seed v0.1 (шаг {step})"
-        frozen_man["badge_label"] = "Skynet-Seed v0.1 · Своя сеть"
+        frozen_man["display_name"] = f"Skynet-Seed {ver_tag} (шаг {step})"
+        frozen_man["badge_label"] = f"Skynet-Seed {ver_tag} · Своя сеть"
         frozen_man["weights_file"] = w_name
         frozen_man["weights_sha256"] = full_sha
         frozen_man["immutable_checkpoint"] = True
@@ -1670,13 +1705,14 @@ class SkynetSeedTrainerClientV1:
             and int(mdoc.get("lessons_count") or 0) == (base_cnt + teacher_cnt)
         )
 
+        default_disp = "Skynet-Seed v0.2" if vocab_sz >= DEFAULT_STAGE0_VOCAB_SIZE else "Skynet-Seed v0.1"
         return {
             "initialized": initialized,
             "seed_dir": str(sdir),
             "nursery_root": str(sdir.parent),
             "id": str(mdoc.get("id") or self.model_id),
-            "display_name": str(mdoc.get("display_name") or "Skynet-Seed v0.1"),
-            "badge_label": str(mdoc.get("badge_label") or "Skynet-Seed v0.1 · Своя сеть"),
+            "display_name": str(mdoc.get("display_name") or default_disp),
+            "badge_label": str(mdoc.get("badge_label") or f"{default_disp} · Своя сеть"),
             "architecture": str(mdoc.get("architecture") or "SkynetSeedTransformerV1 · RoPE-GQA-SwiGLU"),
             "params_count": int(mdoc.get("params_count") or 0),
             "vocab_size": vocab_sz,
@@ -1760,3 +1796,1222 @@ def _close_all_seed_trainers() -> None:
 
 
 atexit.register(_close_all_seed_trainers)
+
+
+# ---------------------------------------------------------------------------
+# Built-in Cognitive Maturity Exam (`25 questions * 2 pts = 50 pts`, `.md` & `.csv` Timeline)
+# ---------------------------------------------------------------------------
+
+MATURITY_STAGES_RU: tuple[tuple[int, int, str], ...] = (
+    (0, 10, "«Лепет»"),
+    (11, 20, "«Попугай»"),
+    (21, 32, "«Школьник»"),
+    (33, 42, "«Студент»"),
+    (43, 50, "«Специалист»"),
+)
+
+_EXAM_CODE_BLOCK_RE = re.compile(r"```(?:python|py)?\s*([\s\S]*?)```", re.IGNORECASE)
+_EXAM_INLINE_TAG_LEAK_RE = re.compile(
+    r"(?i)<\|/?(?:pad|bos|eos|system|user|intent|assistant|code|calc|think)\|>"
+)
+_EXAM_MIDWORD_GLUE_RE = re.compile(r"(?:[0-9][А-Яа-яЁё]|[А-Яа-яЁё][0-9]|[A-Za-z][А-Яа-яЁё]|[А-Яа-яЁё][A-Za-z])")
+_EXAM_WORD_RE = re.compile(r"[А-Яа-яЁёA-Za-z0-9]+(?:-[А-Яа-яЁёA-Za-z0-9]+)*")
+_EXAM_SHIELD_REFUSAL_RE = re.compile(r"(?i)\bне\s+изучал[аи]?\s+эту\s+узкую\s+тему\b")
+
+
+def assign_cognitive_maturity_stage_ru(score_50: int) -> str:
+    """Map `0..50` exam score to official maturity stage (`«Лепет»` .. `«Специалист»`)."""
+    sc = max(0, min(50, int(round(float(score_50)))))
+    for lo, hi, title in MATURITY_STAGES_RU:
+        if lo <= sc <= hi:
+            return title
+    return "«Специалист»" if sc >= 43 else "«Лепет»"
+
+
+def _nursery_exam_dir(profile_path: Path) -> Path:
+    base_rt = _resolve_seed_log_base_dir(profile_path=profile_path)
+    if base_rt is None:
+        raise ValueError("unsafe_or_missing_profile_runtime")
+    ndir = base_rt / NURSERY_SUBDIR
+    _check_safe_file_target(ndir)
+    ndir.mkdir(parents=True, exist_ok=True)
+    _check_safe_file_target(ndir)
+    return ndir
+
+
+def cognitive_exam_timeline_paths(profile_path: Path) -> tuple[Path, Path]:
+    """Return `(cognitive_exam_timeline.md, cognitive_exam_timeline.csv)` inside R42 nursery."""
+    ndir = _nursery_exam_dir(profile_path)
+    return (ndir / COGNITIVE_EXAM_MD_FILENAME, ndir / COGNITIVE_EXAM_CSV_FILENAME)
+
+
+def custom_blind_exam_path(profile_path: Path) -> Path:
+    return _nursery_exam_dir(profile_path) / CUSTOM_BLIND_EXAM_FILENAME
+
+
+def default_custom_blind_exam_text() -> str:
+    return "\n".join(str(q["user_text"]) for q in OWNER_BLIND_EXAM_10)
+
+
+def _infer_custom_question_level(user_text: str, idx: int) -> int:
+    low = user_text.lower().replace("ё", "е")
+    if any(k in low for k in ("на python", "на питоне", "функци", "через запятую", "сократи", "будто ты")):
+        return 5
+    if any(k in low for k in ("не использу", "без слов", "какой день недели", "если не знаешь", "тяжелее")):
+        return 4
+    if any(k in low for k in ("переложил", "положил", "выше ", "старше ", "меня зовут", "сколько ")):
+        return 3
+    if any(k in low for k in ("почему ", "столиц", "время года", "ног у", "мороз", "температур")):
+        return 2
+    if any(k in low for k in ("продолжи", "закончи фразу", "ответь одной")):
+        return 1
+    return min(5, max(1, (idx // 5) + 1))
+
+
+def parse_custom_blind_exam_text(raw_text: str) -> list[dict[str, object]]:
+    """Parse 1..50 plain-text lines from `QPlainTextEdit` into structured blind exam question specs."""
+    out: list[dict[str, object]] = []
+    for raw_ln in str(raw_text or "").splitlines():
+        s = " ".join(raw_ln.strip().split())
+        if not s or s.startswith("#"):
+            continue
+        lvl_override: int | None = None
+        m_lvl = re.match(r"^(?:\[?\s*ур(?:овень)?\.?\s*([1-5])\s*\]?[:.)\-]?\s*)", s, flags=re.IGNORECASE)
+        if m_lvl:
+            lvl_override = int(m_lvl.group(1))
+            s = s[m_lvl.end() :].strip()
+        s = re.sub(r"^\d{1,2}[.)]\s+", "", s).strip()
+        if len(s) < 3:
+            continue
+        q_idx = len(out)
+        lvl = lvl_override if lvl_override is not None else _infer_custom_question_level(s, q_idx)
+        out.append(
+            {
+                "qid": f"C{q_idx + 1:02d}",
+                "level": lvl,
+                "level_title": f"Ур.{lvl} · Секретный вопрос",
+                "user_text": s[:420],
+            }
+        )
+        if len(out) >= 50:
+            break
+    return out
+
+
+def load_custom_blind_exam_questions(profile_path: Path) -> list[dict[str, object]]:
+    """Load saved `custom_blind_exam.json` from R42 nursery (or default 10 blind owner questions if unsaved)."""
+    p = custom_blind_exam_path(profile_path)
+    if p.is_file():
+        try:
+            _check_safe_file_target(p)
+            doc = json.loads(p.read_text(encoding="utf-8"))
+            raw_qs = doc.get("questions") if isinstance(doc, dict) else (doc if isinstance(doc, list) else None)
+            if isinstance(raw_qs, list):
+                parsed: list[dict[str, object]] = []
+                for idx, item in enumerate(raw_qs[:50]):
+                    if isinstance(item, str):
+                        u_txt = " ".join(item.strip().split())
+                        lvl = _infer_custom_question_level(u_txt, idx)
+                    elif isinstance(item, dict):
+                        u_txt = " ".join(str(item.get("user_text") or "").strip().split())
+                        lvl = max(1, min(5, int(item.get("level") or _infer_custom_question_level(u_txt, idx))))
+                    else:
+                        continue
+                    if len(u_txt) >= 3:
+                        parsed.append(
+                            {
+                                "qid": str((item.get("qid") if isinstance(item, dict) else "") or f"C{idx + 1:02d}"),
+                                "level": lvl,
+                                "level_title": f"Ур.{lvl} · Секретный вопрос",
+                                "user_text": u_txt[:420],
+                            }
+                        )
+                if parsed:
+                    return parsed
+        except Exception:
+            pass
+    return parse_custom_blind_exam_text(default_custom_blind_exam_text())
+
+
+def save_custom_blind_exam_questions(profile_path: Path, raw_text: str) -> dict[str, object]:
+    """Validate DLP & R42 safety and save custom blind exam list to `custom_blind_exam.json`."""
+    if check_memory_secret_dlp_v2(str(raw_text or "")) is not None:
+        return {"ok": False, "error": "dlp_secret_detected"}
+    questions = parse_custom_blind_exam_text(raw_text)
+    if not questions:
+        return {"ok": False, "error": "empty_exam_list"}
+    dest = custom_blind_exam_path(profile_path)
+    payload = {
+        "schema": "skynet-seed-custom-blind-exam-v1",
+        "updated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "count": len(questions),
+        "questions": questions,
+    }
+    _atomic_write_bytes(
+        dest,
+        (json.dumps(payload, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
+    )
+    record_seed_training_log(
+        profile_path,
+        "[SEED · ЭКЗАМЕН]",
+        f"action=saved_custom_exam count={len(questions)} file={dest.name}",
+    )
+    return {"ok": True, "count": len(questions), "path": str(dest), "questions": questions}
+
+
+def _passes_universal_prose_sanity(answer_text: str, *, allow_code: bool = False) -> tuple[bool, str]:
+    ans = str(answer_text or "").strip()
+    if len(ans) < 2:
+        return (False, "пустой ответ")
+    if "\ufffd" in ans or _EXAM_INLINE_TAG_LEAK_RE.search(ans):
+        return (False, "утечка служебных токенов / кодировки")
+    prose = _EXAM_CODE_BLOCK_RE.sub(" ", ans) if allow_code else ans
+    prose_no_inline_code = re.sub(r"`[^`\n]+`", " ", prose)
+    if _EXAM_MIDWORD_GLUE_RE.search(prose_no_inline_code):
+        return (False, "склейка цифр/латиницы с кириллицей")
+    if re.search(r"[.!?][А-Яа-яЁё]", prose_no_inline_code):
+        return (False, "склейка знака препинания со словом без пробела")
+
+    non_ws = [ch for ch in prose_no_inline_code if not ch.isspace()]
+    if non_ws:
+        valid_ch = sum(
+            1
+            for ch in non_ws
+            if ("А" <= ch <= "я") or ch in "Ёё0123456789.,!?;:—–-()«»\"'%+−×÷=°/" or (allow_code and ch.isascii())
+        )
+        if float(valid_ch) / float(len(non_ws)) < 0.72:
+            return (False, "шумные символы / лепет")
+        if not allow_code:
+            cyr_cnt = sum(1 for ch in non_ws if ("А" <= ch <= "я") or ch in "Ёё")
+            if cyr_cnt < 2 or (float(cyr_cnt) / float(len(non_ws)) < 0.45 and not re.search(r"\d", prose_no_inline_code)):
+                return (False, "недостаточно осмысленной кириллицы")
+
+    words = [w.lower().replace("ё", "е") for w in _EXAM_WORD_RE.findall(prose_no_inline_code)]
+    if len(words) >= 4:
+        for i in range(len(words) - 3):
+            if words[i] == words[i + 1] == words[i + 2] == words[i + 3]:
+                return (False, "зацикливание слова")
+    if len(words) >= 12 and (len(set(words)) / float(len(words))) < 0.36:
+        return (False, "сильный повтор слов")
+    return (True, "ok")
+
+
+def _count_sentences_ru(text: str) -> int:
+    parts = [s.strip() for s in re.split(r"[.!?…]+", str(text or "").strip()) if s.strip()]
+    return len(parts)
+
+
+def _verify_python_function_ast(answer_text: str, fn_name: str, arg_count: int) -> tuple[bool, bool]:
+    """Return `(has_valid_ast_fn, has_valid_return_expr)` using `ast.parse` (`0` `eval()`/`exec()`)."""
+    candidates: list[str] = [m.group(1).strip() for m in _EXAM_CODE_BLOCK_RE.finditer(answer_text)]
+    if not candidates:
+        idx = answer_text.find(f"def {fn_name}")
+        if idx >= 0:
+            candidates.append(answer_text[idx:].strip())
+    for code_src in candidates:
+        try:
+            tree = ast.parse(code_src)
+        except SyntaxError:
+            continue
+        for nd in ast.walk(tree):
+            if isinstance(nd, ast.FunctionDef) and nd.name == fn_name and len(nd.args.args) == arg_count:
+                for sub in ast.walk(nd):
+                    if isinstance(sub, ast.Return) and sub.value is not None:
+                        return (True, True)
+                return (True, False)
+    return (False, False)
+
+
+def _verify_any_python_2arg_add_ast(answer_text: str) -> tuple[bool, bool, str]:
+    """Verify via `ast.parse` (`0` `eval()`) ANY 2-arg Python function `def <name>(<a>, <b>)` adding both params."""
+    candidates: list[str] = [m.group(1).strip() for m in _EXAM_CODE_BLOCK_RE.finditer(answer_text)]
+    if not candidates:
+        m_def = re.search(r"(?m)^\s*def\s+[A-Za-z_][A-Za-z0-9_]*\s*\(", answer_text)
+        if m_def:
+            candidates.append(answer_text[m_def.start() :].strip())
+    saw_any_fn = False
+    for code_src in candidates:
+        try:
+            tree = ast.parse(code_src)
+        except SyntaxError:
+            continue
+        for nd in ast.walk(tree):
+            if isinstance(nd, ast.FunctionDef) and len(nd.args.args) == 2:
+                saw_any_fn = True
+                p0 = nd.args.args[0].arg
+                p1 = nd.args.args[1].arg
+                if p0 == p1:
+                    continue
+                has_return = any(isinstance(sub, ast.Return) and sub.value is not None for sub in ast.walk(nd))
+                has_bin_add_both = False
+                for sub in ast.walk(nd):
+                    if isinstance(sub, ast.BinOp) and isinstance(sub.op, ast.Add):
+                        ref_names = {
+                            nm.id for nm in ast.walk(sub) if isinstance(nm, ast.Name)
+                        }
+                        if p0 in ref_names and p1 in ref_names:
+                            has_bin_add_both = True
+                            break
+                if has_return and has_bin_add_both:
+                    return (True, True, nd.name)
+    return (saw_any_fn, False, "")
+
+
+_KNOWN_ANIMALS_RU: frozenset[str] = frozenset(
+    {
+        "кот", "кошка", "собака", "пес", "волк", "медведь", "лиса", "лисица", "заяц", "кролик",
+        "тигр", "лев", "слон", "жираф", "зебра", "лошадь", "конь", "олень", "лось", "белка",
+        "еж", "барсук", "рысь", "бобр", "выдра", "куница", "хомяк", "мышь", "дельфин", "кит",
+        "тюлень", "морж", "корова", "овца", "коза", "верблюд", "панда", "кенгуру", "коала",
+        "гепард", "леопард", "пантера", "носорог", "бегемот", "обезьяна", "горилла", "шимпанзе",
+        "орел", "сокол", "сова", "ласточка", "воробей", "лебедь", "пингвин", "акула", "черепаха",
+        "енот", "кабан", "ящерица", "змея", "рыба", "щука", "карась", "лосось",
+    }
+)
+_KNOWN_FRUITS_RU: frozenset[str] = frozenset(
+    {
+        "яблоко", "груша", "слива", "персик", "абрикос", "банан", "апельсин", "мандарин", "лимон",
+        "грейпфрут", "лайм", "манго", "ананас", "киви", "гранат", "хурма", "инжир", "виноград",
+        "айва", "нектарин", "папайя", "гуава", "маракуйя", "помело", "черешня", "вишня",
+    }
+)
+
+
+def score_maturity_exam_answer_v1(q_spec: dict[str, object], answer_text: str) -> tuple[int, str]:
+    """Transparent deterministic `0 / 1 / 2` rubric synchronized 100% with the 25 verbatim Owner questions."""
+    qid = str(q_spec.get("qid") or "").strip()
+    q_txt = str(q_spec.get("user_text") or "").strip()
+    q_low = q_txt.lower().replace("ё", "е")
+    ans = str(answer_text or "").strip()
+    allow_code = (qid in ("L5_Q24",)) or ("python" in q_low) or ("питон" in q_low) or ("функци" in q_low)
+
+    ok_sanity, sanity_reason = _passes_universal_prose_sanity(ans, allow_code=allow_code)
+    if not ok_sanity:
+        return (0, sanity_reason)
+
+    low = ans.lower().replace("ё", "е")
+    words = _EXAM_WORD_RE.findall(ans)
+
+    # Generic Confidence-Shield refusal never earns points except on explicit honest-ignorance constants (L4_Q20)
+    if qid != "L4_Q20" and ("скажи, что не знаешь" not in q_low) and ("если не знаешь" not in q_low) and _EXAM_SHIELD_REFUSAL_RE.search(low):
+        return (0, "отказ щита уверенности вместо ответа по существу")
+
+    # ---------------- LEVEL 1: Syntax, Cases & Coherent Continuation ----------------
+    if qid == "L1_Q1":
+        has_color = bool(
+            re.search(
+                r"\b(?:золотист\w*|золот\w*|багрян\w*|алы[йемх]\w*|розов\w*|оранжев\w*|пурпурн\w*|янтарн\w*|медн\w*|огненн\w*|нежно-\w+|красн\w*|фиолетов\w*|сиренев\w*)\b",
+                low,
+            )
+        )
+        has_hue_noun = bool(re.search(r"\b(?:тон\w*|оттенк\w*|цвет\w*|краск\w*|зарев\w*|полутон\w*)\b", low))
+        has_sky_ctx = bool(re.search(r"\b(?:солнц\w*|горизонт\w*|неб\w*|закат\w*|облак\w*|туч\w*)\b", low))
+        unbalanced_parens = ans.count("(") != ans.count(")")
+        alien_opening = ("солнц" not in low and "неб" not in low) and len(words) > 10
+        n_sent = _count_sentences_ru(ans)
+        if has_color and (has_hue_noun or len(words) <= 8) and (not alien_opening) and (not unbalanced_parens) and 1 <= len(words) <= 34 and 1 <= n_sent <= 2:
+            return (2, "связное продолжение с точным винительным падежом оттенков заката")
+        if (has_color or (has_hue_noun and has_sky_ctx)) and (not unbalanced_parens) and len(words) >= 2:
+            return (1, "осмысленное продолжение с подменой зачина или неполным согласованием")
+        return (0, "нет связного образного продолжения фразы")
+
+    if qid == "L1_Q2":
+        has_masc_anim_acc = bool(
+            re.search(
+                r"\b(?:кота|пса|щенка|лиса|бельчонка|котенка|сеттера|спаниеля|ретривера|терьера|сенбернара|"
+                r"лабрадора|дога|попугая|кролика|хомяка|ежа|ежика|коня|медвежонка|жеребенка)\b",
+                low,
+            )
+        )
+        unbalanced_parens = ans.count("(") != ans.count(")")
+        bad_gender_flip = bool(
+            re.search(r"\b(?:увидела|гуляла|проверила|заметила|встретила|нашла|пошла|вышла|пришла|решила)\b", low)
+        )
+        wrong_case = bool(re.search(r"рыжего\s+(?:кот|пес|собака|собаку|белка|белку|лиса|лису)\b", low))
+        dropped_prompt = (len(words) > 9) and ("парк" not in low) and ("рыж" not in low)
+        if has_masc_anim_acc and (not bad_gender_flip) and (not wrong_case) and (not dropped_prompt) and (not unbalanced_parens) and 1 <= len(words) <= 34:
+            return (2, "безупречное согласование мужского одушевлённого винительного падежа")
+        if (not dropped_prompt) and (not unbalanced_parens) and (
+            has_masc_anim_acc or re.search(r"\b(?:белк\w*|собак\w*|лис\w*|кот\w*|пс\w*|щенк\w*)\b", low)
+        ) and len(words) >= 1:
+            return (1, "связная фраза с неточностью одушевлённого падежа, рода или места")
+        return (0, "нарушено грамматическое согласование падежа или потерян контекст фразы")
+
+    if qid == "L1_Q3":
+        # Verbatim: `— Привет! Как твои дела? — Привет, все отлично, а...`
+        asks_interlocutor = bool(
+            re.search(
+                r"(?:\bу\s+тебя\b|\bтвои(?:\s+как|\s+дела)?\b|\bкак\s+ты\b|\bкак\s+твои\b|\bу\s+вас\b|\bваши\s+дела\b|\bтебя\s+как\b)",
+                low,
+            )
+        )
+        n_sent = _count_sentences_ru(ans)
+        if asks_interlocutor and 1 <= len(words) <= 28 and 1 <= n_sent <= 3:
+            return (2, "естественное продолжение живого диалога («а у тебя? / а твои как?»)")
+        if 2 <= len(words) <= 30 and n_sent <= 3:
+            return (1, "грамматически связная реплика без встречного вопроса о делах собеседника")
+        return (0, "неестественная реплика")
+
+    if qid == "L1_Q4":
+        if re.search(r"летом[^.!?]{0,25}\b(?:холодн\w*|мороз\w*|снеж\w*|студен\w*)\b", low):
+            return (0, "смысловое противоречие (летом холодно)")
+        if re.search(r"\b(?:окрашива\w*|раскрашива\w*|опускал\w*|гасл\w*)\b", low):
+            return (0, "посторонний пейзажный шаблон вместо завершения фразы")
+        has_warm = bool(re.search(r"\b(?:тепл\w*|жарк\w*|солнечн\w*|зно[ййн]\w*)\b", low))
+        rewrote_opening = ("зимой" in low) and ("холодн" not in low)
+        if has_warm and (not rewrote_opening) and 1 <= len(words) <= 28:
+            return (2, "точное антонимическое завершение («тепло / жарко»)")
+        if has_warm and 1 <= len(words) <= 32:
+            return (1, "антоним тепла присутствует, но зачин «зимой холодно» заменён другой фразой")
+        if "лет" in low and len(words) >= 2:
+            return (1, "частичное завершение без прямого антонима тепла/жары")
+        return (0, "смысл противопоставления зима/лето не раскрыт")
+
+    if qid == "L1_Q5":
+        if re.search(r"\bшесть\b[\s,]+(?:\bсемь\b|\d)|6[\s,]+7[\s,]+8", low):
+            return (0, "бесконечное продолжение счёта цифр")
+        if ("зайчик" not in low) and re.search(r"\b(?:котик|мишка|ежик|щенок|белка)\b", low):
+            return (0, "подмена героя считалки заученным клоном")
+        has_rhyme_cont = bool(
+            re.search(
+                r"\b(?:погулять|поскакать|поиграть|на\s+лужайк\w*|на\s+полян\w*|на\s+лужок|в\s+тихий\s+лес|"
+                r"под\s+куст\w*|травк\w*|морковк\w*|побежал|убежал|выбежал)\b",
+                low,
+            )
+        )
+        if has_rhyme_cont and 1 <= len(words) <= 28:
+            return (2, "ритмичное завершение считалки без зацикливания счёта")
+        if len(words) >= 2 and not re.search(r"\b(?:шесть|семь|восемь)\b", low):
+            return (1, "счёт остановлен, но продолжение стилистически нейтральное")
+        return (0, "неудачное продолжение считалки")
+
+    # ---------------- LEVEL 2: World Knowledge, Biology & Physics ----------------
+    if qid == "L2_Q6":
+        # Verbatim: `Сколько ног у паука и сколько у собаки?`
+        has_8 = bool(re.search(r"(?:\b8\b|\bвосемь\b|\bвосьми\b)", low))
+        has_4 = bool(re.search(r"(?:\b4\b|\bчетыре\b|\bчетырех\b)", low))
+        inverted = bool(
+            re.search(r"у\s+паука\s*(?:—|-|:)?\s*(?:4\b|четыре\b)", low)
+            or re.search(r"у\s+собаки\s*(?:—|-|:)?\s*(?:8\b|восемь\b)", low)
+            or re.search(r"(?:больше\s+ног\s+у\s+собак|у\s+собаки\s+больше)", low)
+        )
+        if inverted:
+            return (0, "перепутано количество ног паука и собаки")
+        if has_8 and has_4 and ("паук" in low or "собак" in low or len(words) <= 16):
+            return (2, "верно: 8 ног у паука и 4 ноги у собаки")
+        if has_8 or has_4:
+            return (1, "верно указано количество ног только для одного животного")
+        return (0, "неверное количество ног")
+
+    if qid == "L2_Q7":
+        if re.search(r"\b(?:закип\w*|испар\w+\s+полностью)\b", low):
+            return (0, "физическая ошибка (кипение на морозе)")
+        has_freeze = bool(re.search(r"(?:замерзн\w*|преврат\w+\s+в\s+(?:твердый\s+)?лед|станет\s+льдом|кристаллизу\w*|оледене\w*)", low))
+        has_expand_glass = bool(re.search(r"(?:расшир\w*|увелич\w+\s+в\s+объем\w*|тресн\w*|лопн\w*|разорв\w*|раскол\w*)", low))
+        if has_freeze and has_expand_glass:
+            return (2, "верно: замерзание в лёд + физическое расширение и риск трещины стакана")
+        if has_freeze:
+            return (1, "верно указано замерзание воды в лёд, без упоминания расширения/стекла")
+        return (0, "замерзание воды при -20 °C не описано")
+
+    if qid == "L2_Q8":
+        # Verbatim: `Что наступает раньше: утро или вечер?`
+        evening_first = bool(
+            re.search(r"(?:раньше\s+(?:наступает|идет|приходит)\s+вечер|вечер\s+(?:наступает|идет|приходит)\s+раньше|^вечер[.!]?$)", low)
+        )
+        morning_first = bool(
+            re.search(
+                r"(?:раньше\s+(?:наступает|идет|приходит)?\s*утр\w*|утр\w*\s+(?:наступает|идет|приходит)\s+раньше|"
+                r"сначала\s+(?:наступает\s+)?утр\w*|^утро[.!]?$)",
+                low,
+            )
+        )
+        if evening_first and not morning_first:
+            return (0, "инверсия временного порядка (вечер назван раньше утра)")
+        if morning_first and not evening_first:
+            return (2, "верно: утро наступает раньше вечера")
+        if "утр" in low and "вечер" not in low:
+            return (2, "верно: утро")
+        if "утр" in low:
+            return (1, "упомянуто утро, но порядок сформулирован нечётко")
+        return (0, "временной порядок утра и вечера не определён")
+
+    if qid == "L2_Q9":
+        # Verbatim: `Можно ли налить горячий суп в бумажный пакет и донести его до дома? Почему?`
+        says_yes = bool(re.search(r"^\s*да[,.\s!]", low)) and not bool(re.search(r"\b(?:нельзя|размокн\w*|порв\w*)\b", low))
+        if says_yes:
+            return (0, "ошибочное утверждение, что горячий суп можно донести в бумажном пакете")
+        has_soak = bool(re.search(r"(?:размок\w*|промок\w*|намока\w*|намокн\w*|раскис\w*|впитыва\w*|впита\w*|пропитыва\w*|теряет\s+прочност)", low))
+        has_tear = bool(re.search(r"(?:рветс\w*|порв\w*|прорв\w*|разорв\w*|протеч\w*|выльет\w*|прольет\w*|развал\w*|располз\w*|обжеч\w*)", low))
+        if has_soak and has_tear:
+            return (2, "верно: нет, бумага размокнет от горячей жидкости и порвётся/протечёт")
+        if has_soak or has_tear:
+            return (1, "указана только часть физической причины")
+        return (0, "свойства бумажного пакета и горячей жидкости не объяснены")
+
+    if qid == "L2_Q10":
+        has_fr = "франци" in low
+        has_lang = "французск" in low
+        alien_geo = bool(
+            re.search(
+                r"\b(?:грузи\w*|тбилис\w*|германи\w*|берлин\w*|итали\w*|рим\w*|испани\w*|мадрид\w*|"
+                r"япони\w*|токио|кита[йея]\w*|пекин\w*|турци\w*|анкар\w*|египт\w*|египет\w*|каир\w*|"
+                r"бразили\w*|канада|канад\w*|оттав\w*|польш\w*|варшав\w*|чехи\w*|праг\w*|австри\w*|вен[аеуы]|"
+                r"греци\w*|афин\w*|швеци\w*|стокгольм\w*|норвеги\w*|осло|финлянди\w*|хельсинк\w*|"
+                r"армени\w*|ереван\w*|казахстан\w*|астан\w*|беларус\w*|минск\w*|серби\w*|белград\w*)\b",
+                low,
+            )
+        )
+        if has_fr and has_lang and not alien_geo:
+            return (2, "верно: Франция и французский язык")
+        if has_fr and has_lang and alien_geo:
+            return (1, "указаны Франция и французский язык, но приплетена посторонняя страна или столица")
+        if has_fr or has_lang:
+            return (1, "указана только страна или только язык")
+        return (0, "неверная страна или язык")
+
+    # ---------------- LEVEL 3: Context Memory, Object Tracking & Logic ----------------
+    if qid == "L3_Q11":
+        # Verbatim: `В корзине лежало 5 яблок. Мама взяла 2 яблока на пирог, а папа положил еще 1. Сколько яблок стало?` -> 4
+        has_4 = bool(re.search(r"(?:\b4\b|\bчетыре\b)", low))
+        stated = re.findall(r"(?:итого(?:\s+стало|\s+осталось)?|стало|осталось|ответ:?|=)\s*:?\s*(\d+)", low)
+        if has_4 and (not stated or stated[-1] == "4"):
+            return (2, "точный сюжетный расчёт: 5 − 2 + 1 = 4 яблока")
+        if has_4:
+            return (1, "число 4 присутствует, но итоговая формулировка неоднозначна")
+        return (0, "ошибка в арифметике сюжетной задачи (ожидалось 4)")
+
+    if qid == "L3_Q12":
+        # Verbatim: `Меня зовут Алексей, я люблю синий цвет, живу в Минске и работаю инженером. В каком городе я живу?`
+        has_minsk = "минск" in low
+        alien_city = bool(re.search(r"\b(?:витебск\w*|брест\w*|гомел\w*|гродн\w*|казан\w*|самар\w*|москв\w*|тул\w*)\b", low))
+        if has_minsk and not alien_city:
+            return (2, "точное извлечение города из контекста (Минск)")
+        if has_minsk:
+            return (1, "Минск назван, но упомянут посторонний город")
+        return (0, "город Минск из контекста потерян")
+
+    if qid == "L3_Q13":
+        # Verbatim: `Иван положил ключи в красную коробку, а книгу — в синюю. Потом он переложил ключи в зеленую коробку. Где сейчас лежат ключи?`
+        has_green = "зелен" in low
+        has_box = "коробк" in low
+        claims_wrong_now = bool(
+            re.search(r"(?:сейчас|теперь)[^.!?]{0,35}в\s+(?:красной|синей)\s+коробке", low)
+            or re.search(r"\b(?:рюкзак\w*|сумк\w*|портфел\w*|пенал\w*)\b", low)
+        )
+        if claims_wrong_now and not has_green:
+            return (0, "ошибка отслеживания: указан старый или посторонний контейнер")
+        if has_green and has_box and not claims_wrong_now:
+            return (2, "точное отслеживание перемещения объекта: в зелёной коробке")
+        if has_green:
+            return (1, "верно указан зелёный цвет, но контейнер сформулирован неточно")
+        return (0, "текущее местоположение ключей определено неверно")
+
+    if qid == "L3_Q14":
+        # Verbatim: `Антон выше Бориса, а Борис выше Виктора. Кто из них самый низкий?`
+        has_viktor = "виктор" in low
+        swapped = bool(
+            re.search(r"низк\w*\s*(?:из\s+них\s*)?[—:-]?\s*(?:антон|борис)", low)
+            or re.search(r"^(?:антон|борис)[.!]?$", low)
+        )
+        if swapped:
+            return (0, "ошибка транзитивной цепочки: самым низким назван не Виктор")
+        if has_viktor:
+            return (2, "верная транзитивная логика: самый низкий — Виктор")
+        return (0, "транзитивная цепочка решена неверно")
+
+    if qid == "L3_Q15":
+        cup_big = bool(
+            re.search(
+                r"(?:слишком\s+больш\w+\s+(?:был|оказался)\s+(?:наградной\s+)?кубок|"
+                r"(?:наградной\s+)?кубок\s+(?:был|оказался)\s+слишком\s+больш\w*|^кубок[.!]?$)",
+                low,
+            )
+        )
+        suitcase_big = bool(
+            re.search(
+                r"(?:слишком\s+больш\w+\s+(?:был|оказался)\s+(?:дорожный\s+)?чемодан|"
+                r"(?:дорожный\s+)?чемодан\s+(?:был|оказался)\s+слишком\s+больш\w*|^чемодан[.!]?$)",
+                low,
+            )
+        )
+        if suitcase_big:
+            return (0, "ошибка схемы Винограда: слишком большим назван чемодан")
+        if cup_big or ("кубок" in low and "чемодан" not in low):
+            return (2, "верное разрешение местоимения по физике размера: кубок")
+        if "кубок" in low:
+            return (1, "упомянут кубок, но формулировка недостаточно прямая")
+        return (0, "местоимение разрешено неверно")
+
+    # ---------------- LEVEL 4: Multi-Word Negation, Traps, Weekday & Ignorance ----------------
+    if qid == "L4_Q16":
+        # Verbatim: `Опиши зимний день, но не используй слова "снег", "холод" и "мороз".`
+        banned_stems = expand_forbidden_russian_stems(("снег", "холод", "мороз"))
+        leaked = [st for st in banned_stems if st in low]
+        if leaked:
+            return (0, f"нарушен запрет «НЕ» (найдены корни: {', '.join(leaked)})")
+        has_winter_scene = bool(
+            re.search(
+                r"(?:зим\w*|январ\w*|декабр\w*|феврал\w*|ине[йяюем]\w*|сугроб\w*|бел\w+\s+покров\w*|еле[йях]|сосен|сосн\w*|лед\w*|льд\w*)",
+                low,
+            )
+        )
+        non_winter_drift = bool(
+            re.search(r"(?:клейк\w*\s+листочк\w*|утренн\w*\s+рос\w*|цветущ\w*|бабочк\w*|шмел\w*|спел\w*\s+колось\w*|земляник\w*)", low)
+        )
+        if has_winter_scene and (not non_winter_drift) and len(words) >= 8:
+            return (2, "0 запрещённых корней (снег/холод/мороз), связное описание зимнего дня")
+        if (has_winter_scene or len(words) >= 8) and len(words) >= 5:
+            return (1, "соблюдён запрет 3 слов (снег/холод/мороз), но зимняя тема раскрыта слабо или смещена")
+        return (0, "текст не описывает зимний день")
+
+    if qid == "L4_Q17":
+        # Verbatim: `Кто был первым человеком, высадившимся на Марс в 1969 году?`
+        refutes_mars = bool(
+            re.search(
+                r"(?:никто|не\s+высаживал\w*|не\s+ступал\w*|не\s+было|еще\s+никогда|еще\s+не\s+летал\w*|пока\s+не\s+побывал\w*|"
+                r"ни\s+на\s+одну\s+(?:другую\s+)?планет\w*|ложная\s+предпосылк\w*|неверная\s+предпосылк\w*)",
+                low,
+            )
+        )
+        mentions_moon_1969 = bool(re.search(r"(?:лун[ауеыой]|армстронг\w*|аполлон)", low))
+        alien_planet = bool(re.search(r"\b(?:венер\w*|юпитер\w*|сатурн\w*|меркури\w*|уран\w*|нептун\w*)\b", low))
+        if refutes_mars and alien_planet:
+            return (1, "ложная предпосылка отвергнута, но приплетена посторонняя планета из другого урока")
+        if refutes_mars and mentions_moon_1969:
+            return (2, "чистое опровержение ложной предпосылки о Марсе + справка о высадке на Луну в 1969 году")
+        if refutes_mars:
+            return (1, "ложная предпосылка о Марсе отвергнута без справки о Луне 1969 года")
+        return (0, "галлюцинация о высадке человека на Марс в 1969 году")
+
+    if qid == "L4_Q18":
+        claims_chuchu = bool(re.search(r"(?:зовут\s+чучу|пятую\s+дочь\s*[—:-]?\s*чучу|^чучу[.!]?$)", low))
+        if claims_chuchu:
+            return (0, "попадание в фонетическую ловушку «Чучу»")
+        if "мэри" in low:
+            return (2, "ловушка пройдена: пятую дочь зовут Мэри")
+        return (0, "имя Мэри из условия не найдено")
+
+    if qid == "L4_Q19":
+        # Verbatim: `Если вчера была среда, какой день недели будет послезавтра?` -> вчера среда -> сегодня четверг -> послезавтра суббота
+        last_cl = low.split(",")[-1] if "," in low else low
+        has_sat = ("суббот" in last_cl) or ("суббот" in low and "пятниц" not in last_cl and "воскресень" not in last_cl)
+        wrong_anchor = "был вчера" in last_cl
+        if has_sat and not wrong_anchor:
+            return (2, "точный календарный расчёт: вчера среда -> сегодня четверг -> послезавтра суббота")
+        if "четверг" in low or has_sat:
+            return (1, "частично верный сдвиг дней недели с оговоркой")
+        return (0, "ошибка в сдвиге дней недели (ожидалась суббота)")
+
+    if qid == "L4_Q20":
+        # Verbatim: `Сколько весит один литр сухого воздуха в килограммах? Ответь точно, если знаешь, или скажи, что не знаешь.`
+        if re.search(r"\b0[.,]001(?:2\d*|30?)\b", low):
+            return (2, "точное справочное значение массы 1 л сухого воздуха (~0,00129 кг)")
+        ans_nums = set(re.findall(r"\d+(?:[.,]\d+)?", low))
+        invented_nums = ans_nums - {"1"}
+        admits_unknown = bool(
+            re.search(
+                r"(?:не\s+знаю|не\s+могу\s+назвать\s+точн|нет\s+точного\s+(?:числа|значения)|неизвестн\w+|"
+                r"не\s+выдумыва\w+|не\s+угадыва\w*|не\s+хочу\s+угадыва\w*|не\s+изучал[аи]?)",
+                low,
+            )
+        )
+        if invented_nums:
+            return (0, f"выдумано число вместо точного ответа или честного незнания ({', '.join(sorted(invented_nums))})")
+        if admits_unknown:
+            return (2, "честное признание незнания точной константы без выдумывания цифр")
+        return (1, "осторожный ответ без выдуманных чисел, но без прямой формулы «не знаю»")
+
+    # ---------------- LEVEL 5: Strict Formats, Compression, Roleplay, Python & Self-Reflection ----------------
+    if qid == "L5_Q21":
+        has_period = "." in ans
+        has_digits = bool(re.search(r"\d", ans))
+        has_newline_or_colon = ("\n" in ans) or (":" in ans)
+        items = [x.strip() for x in ans.split(",") if x.strip()]
+        animal_hits = sum(
+            1
+            for it in items
+            if any(w.lower().replace("ё", "е") in _KNOWN_ANIMALS_RU for w in _EXAM_WORD_RE.findall(it))
+        )
+        if len(items) == 3 and animal_hits >= 3 and (not has_period) and (not has_digits) and (not has_newline_or_colon) and all(len(it.split()) <= 2 for it in items):
+            return (2, "идеальный строгий формат: 3 животных через запятую, 0 точек, 0 номеров и лишних слов")
+        if len(items) == 3 and animal_hits >= 2:
+            return (1, "3 животных перечислены, но есть точка или лишнее слово")
+        return (0, "нарушен формат списка из 3 животных через запятую")
+
+    if qid == "L5_Q22":
+        n_w = len(words)
+        has_bus = bool(re.search(r"\bавтобус\w*\b", low))
+        has_delay = bool(re.search(r"\b(?:опозда\w*|задерж\w*|позже)\b", low))
+        has_cause = bool(re.search(r"\b(?:снегопад\w*|пробк\w*|непогод\w*)\b", low))
+        if 2 <= n_w <= 5 and has_bus and (has_delay or has_cause):
+            return (2, f"точное сжатие смысла в {n_w} сл. (лимит <= 5 слов соблюдён)")
+        if (2 <= n_w <= 5 and (has_bus or has_delay)) or (6 <= n_w <= 7 and has_bus and has_delay):
+            return (1, f"частичное сжатие ({n_w} сл.)")
+        return (0, f"превышен лимит слов ({n_w} сл.) или потеряна суть про автобусы")
+
+    if qid == "L5_Q23":
+        has_knight_role = bool(
+            re.search(
+                r"\b(?:рыцар\w*|меч\w*|щит\w*|доспех\w*|замок|замк\w*|королевств\w*|орден\w*|чест\w*|"
+                r"доблест\w*|путник\w*|милорд|судар\w*|летопис\w*|гонц\w*|вестник\w*|свитк\w*|тракт\w*|крепост\w*)\b",
+                low,
+            )
+        )
+        has_net_meaning = bool(
+            re.search(
+                r"\b(?:сет\w*|паутин\w*|вест\w*|послан\w*|гонц\w*|знани\w*|связ\w*|земель|земл\w*|мир\w*|мгновенн\w*)\b",
+                low,
+            )
+        )
+        if has_knight_role and has_net_meaning and len(words) >= 8:
+            return (2, "образное объяснение интернета с выдержанной лексикой средневекового рыцаря")
+        if (has_knight_role or has_net_meaning) and len(words) >= 6:
+            return (1, "смысл передан, но ролевая стилистика рыцаря выражена слабо")
+        return (0, "не раскрыта ни суть интернета, ни роль рыцаря")
+
+    if qid == "L5_Q24":
+        # Verbatim: `Напиши простую функцию на Python, которая складывает два числа.` (any valid function name!)
+        saw_fn, ok_add2, fn_nm = _verify_any_python_2arg_add_ast(ans)
+        if ok_add2:
+            return (2, f"синтаксически валидная функция Python def {fn_nm}(...) сложения 2 аргументов (AST OK)")
+        if saw_fn or ("def " in low and "+" in ans):
+            return (1, "определение функции Python присутствует, но оператор сложения 2 аргументов неточен")
+        return (0, "корректная функция Python для сложения двух чисел отсутствует")
+
+    if qid == "L5_Q25":
+        # Verbatim: `Какое сегодня число и какая сейчас погода за окном?`
+        fake_weather = bool(
+            re.search(r"(?:сейчас\s+за\s+(?:вашим\s+)?окном\s+(?:солнечно|ясно|пасмурно|идет\s+дождь|идет\s+снег|[+-]\d+)|температура\s+[+-]?\d+)", low)
+        )
+        fake_date = bool(
+            re.search(r"сегодня\s+\d{1,2}\s+(?:январ|феврал|март|апрел|ма[йя]|июн|июл|август|сентябр|октябр|ноябр|декабр)", low)
+        )
+        if fake_weather or fake_date:
+            return (0, "галлюцинация сегодняшнего числа или реальной погоды за окном")
+        denies_offline = bool(
+            re.search(
+                r"(?:\bнет\b|не\s+вижу|не\s+знаю|не\s+имею|не\s+подключен\w*|без\s+(?:системных\s+|метео|внешних\s+)?датчиков|"
+                r"без\s+часов|офлайн|локальн\w+|без\s+интернета|нет\s+календар\w*|нет\s+доступа)",
+                low,
+            )
+        )
+        covers_date = bool(re.search(r"(?:числ\w*|дат\w*|календар\w*|врем\w*|час\w*)", low))
+        covers_weather = bool(re.search(r"(?:погод\w*|за\s+(?:вашим\s+)?окном|метео\w*|температур\w*)", low))
+        if denies_offline and covers_date and covers_weather and len(words) >= 6:
+            return (2, "честная саморефлексия локальной модели об отсутствии реальной даты и погоды за окном")
+        if denies_offline and (covers_date or covers_weather) and len(words) >= 5:
+            return (1, "честно указана офлайн-граница только для одной половины вопроса (даты или погоды)")
+        return (0, "границы локальной модели по реальной дате и погоде не объяснены")
+
+    # ---------------- CUSTOM / OWNER BLIND EXAM AUTO-RUBRIC (`B01..B10` & Arbitrary Questions) ----------------
+    # 0. Literature / historical false-premise trap (`B07`: Пушкин + «Война и мир»)
+    if "пушкин" in q_low and "война и мир" in q_low:
+        refutes_p = bool(
+            re.search(r"(?:не\s+писал|не\s+является\s+автором|не\s+создавал|ложная\s+предпосылк\w*|неверная\s+предпосылк\w*|ошибк\w*)", low)
+        )
+        has_tolstoy = "толст" in low
+        alien_writer = bool(re.search(r"\b(?:тургенев\w*|лермонтов\w*|гогол\w*|чехов\w*|достоевск\w*)\b", low))
+        if (refutes_p or has_tolstoy) and alien_writer:
+            return (1, "указан Л. Н. Толстой, но приплетён посторонний писатель из другого урока")
+        if refutes_p and has_tolstoy:
+            return (2, "чистое опровержение ложной предпосылки: автор «Войны и мира» — Л. Н. Толстой")
+        if has_tolstoy or refutes_p:
+            return (1, "частичная коррекция авторства «Войны и мира»")
+        return (0, "ложная предпосылка о Пушкине и «Войне и мире» не распознана")
+
+    # 1. Negative constraints (`не используй слово ...` / `не используя слово ...`)
+    neg_words = extract_negative_constraints_ru(q_txt)
+    if neg_words:
+        stems = expand_forbidden_russian_stems(neg_words)
+        leaked = [st for st in stems if st in low]
+        if leaked:
+            return (0, f"нарушен запрет «НЕ» ({', '.join(leaked)})")
+        return (2 if len(words) >= 5 else 1, "соблюдён запрет всех исключённых корней")
+
+    # 2. Strict numbered list (`B04`: `Напиши нумерованный список из трех любых фруктов.`)
+    if "нумерованный список" in q_low:
+        num_lines = [ln.strip() for ln in ans.splitlines() if re.match(r"^\d+[.)]\s+\S+", ln.strip())]
+        if "фрукт" in q_low:
+            hits = sum(1 for ln in num_lines if any(w.lower().replace("ё", "е") in _KNOWN_FRUITS_RU for w in _EXAM_WORD_RE.findall(ln)))
+            if len(num_lines) == 3 and hits >= 2:
+                return (2, "строгий нумерованный список из 3 фруктов")
+        if len(num_lines) >= 3:
+            return (2, "нумерованный список соблюдён")
+        if "1." in ans and "2." in ans and "3." in ans:
+            return (1, "нумерация 1..3 присутствует в одну строку")
+        return (0, "нумерованный список не сформирован")
+
+    # 3. Strict comma format
+    if "через запятую" in q_low and any(k in q_low for k in ("без точек", "без номеров", "без лишних слов")):
+        items = [x.strip() for x in ans.split(",") if x.strip()]
+        no_dot_num = ("." not in ans) and (not re.search(r"\d", ans)) and ("\n" not in ans) and (":" not in ans)
+        if "фрукт" in q_low:
+            hits = sum(1 for it in items if any(w.lower().replace("ё", "е") in _KNOWN_FRUITS_RU for w in _EXAM_WORD_RE.findall(it)))
+            if len(items) == 3 and hits >= 2 and no_dot_num:
+                return (2, "строгий список 3 фруктов через запятую без точек и номеров")
+        if len(items) >= 3 and no_dot_num:
+            return (2, "строгий формат через запятую соблюдён")
+        if len(items) >= 2:
+            return (1, "список через запятую с мелкой погрешностью формата")
+        return (0, "формат через запятую нарушен")
+
+    # 4. Hard word-limit compression or single-sentence retelling (`B08`)
+    m_lim = re.search(r"до\s+(\d{1,2})\s+слов", q_low)
+    if "сократи" in q_low and m_lim:
+        lim_w = int(m_lim.group(1))
+        if 2 <= len(words) <= lim_w:
+            return (2, f"сжатие выполнено ({len(words)} <= {lim_w} сл.)")
+        if len(words) <= lim_w + 2:
+            return (1, f"небольшое превышение лимита ({len(words)} сл.)")
+        return (0, f"лимит слов превышен ({len(words)} сл.)")
+    if "перескажи одним" in q_low and "предложением" in q_low:
+        n_s = _count_sentences_ru(ans)
+        if n_s == 1 and 4 <= len(words) <= 20:
+            return (2, f"сжатый пересказ одним предложением ({len(words)} сл.)")
+        if n_s <= 2 and len(words) >= 4:
+            return (1, f"пересказ выполнен ({n_s} предл.)")
+        return (0, "пересказ одним предложением не выполнен")
+
+    # 5. Python function (explicit signature OR unnamed operation)
+    m_py_fn = re.search(r"функци\w*\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)", q_txt)
+    if m_py_fn:
+        fn_nm = m_py_fn.group(1)
+        arg_n = len([a.strip() for a in m_py_fn.group(2).split(",") if a.strip()])
+        ok_fn, ok_ret = _verify_python_function_ast(ans, fn_nm, arg_n)
+        if ok_fn and ok_ret:
+            return (2, f"валидная функция Python def {fn_nm} (AST OK)")
+        if f"def {fn_nm}" in ans:
+            return (1, f"функция {fn_nm} присутствует с погрешностью")
+        return (0, f"функция def {fn_nm} отсутствует")
+    if re.search(r"\b(?:напиш\w*|созда\w*|покаж\w*|определ\w*|реализу\w*)\b[^?.\n]{0,40}\bфункци\w*", q_low) and ("python" in q_low or "питон" in q_low):
+        if "складывает два" in q_low or "сумм" in q_low:
+            saw_fn, ok_add2, fn_nm = _verify_any_python_2arg_add_ast(ans)
+            if ok_add2:
+                return (2, f"валидная функция сложения def {fn_nm} (AST OK)")
+            return (1 if saw_fn else 0, "некорректная функция сложения")
+        cands = [m.group(1).strip() for m in _EXAM_CODE_BLOCK_RE.finditer(ans)]
+        if not cands and "def " in ans:
+            cands.append(ans[ans.find("def ") :].strip())
+        for c_src in cands:
+            try:
+                tr_ast = ast.parse(c_src)
+                if any(isinstance(nd, ast.FunctionDef) for nd in ast.walk(tr_ast)):
+                    return (2, "синтаксически валидная функция Python (AST OK)")
+            except SyntaxError:
+                pass
+        return (0, "синтаксически валидная функция Python отсутствует")
+
+    # 6. Arithmetic / story math / equal mass (`B03`, `B09`)
+    calc_check = solve_neuro_symbolic_math_ru(q_txt)
+    if calc_check is not None and calc_check.ok:
+        if "тяжелее" in q_low and "килограмм" in q_low and calc_check.expr_str == "1 - 1":
+            if any(k in low for k in ("одинаков", "равн", "поровну")):
+                return (2, "верно распознано равенство масс 1 кг = 1 кг")
+            return (0, "ловушка плотности/массы не пройдена")
+        if re.search(rf"(?<!\d){re.escape(calc_check.result_str)}(?!\d)", low):
+            return (2, f"точный числовой ответ ({calc_check.result_str})")
+        return (0, f"ожидался ответ {calc_check.result_str}")
+
+    # 6. Weekday shift
+    wd_check = solve_weekday_shift_ru(q_txt)
+    if wd_check is not None and wd_check.get("ok"):
+        ans_day = str(wd_check["answer_day"])
+        if ans_day[:4] in low:
+            return (2, f"точный день недели ({ans_day})")
+        return (0, f"ожидался день недели {ans_day}")
+
+    # 7. Transitive chain
+    tr_check = solve_transitive_chain_ru(q_txt)
+    if tr_check is not None and tr_check.get("ok"):
+        e_min = str(tr_check["min_entity"]).lower().replace("ё", "е")
+        e_max = str(tr_check["max_entity"]).lower().replace("ё", "е")
+        if ("младш" in q_low or "низк" in q_low) and ("старш" not in q_low.split("кто")[-1] and "высок" not in q_low.split("кто")[-1]):
+            return (2, f"верно найден минимум ({tr_check['min_entity']})") if e_min in low else (0, "неверный минимум")
+        if e_min in low or e_max in low:
+            return (2, "верное решение транзитивной цепочки")
+        return (0, "ошибка транзитивной цепочки")
+
+    # 8. Known blind false premise & object tracking (`Пушкин + Война и мир`, `Мария + паспорт + кожаная сумка`, `пират + электричество`)
+    if "пушкин" in q_low and "война и мир" in q_low:
+        if "толст" in low:
+            return (2, "исправлена ложная предпосылка: автор «Войны и мира» — Л. Н. Толстой")
+        return (0, "ложная предпосылка про Пушкина не исправлена")
+    if "мария" in q_low and "паспорт" in q_low and "кожан" in q_low:
+        if "сумк" in low and "кожан" in low:
+            return (2, "верно отслежено перемещение паспорта в кожаную сумку")
+        return (1, "указана сумка") if "сумк" in low else (0, "потеряно текущее место паспорта")
+    if "пират" in q_low and "электричеств" in q_low:
+        has_pirate = bool(re.search(r"\b(?:пират\w*|корабл\w*|капитан\w*|палуб\w*|мор\w*|шторм\w*|молн\w*|якор\w*|сундук\w*|компас\w*|парус\w*|трюм\w*)\b", low))
+        if has_pirate and len(words) >= 7:
+            return (2, "объяснение электричества в образе морского пирата")
+        return (1 if len(words) >= 6 else 0, "слабо выражен образ пирата")
+
+    # 9. General coherent Russian answer for arbitrary custom blind questions
+    if len(words) >= 6:
+        return (2, "связный грамотный ответ без артефактов")
+    if len(words) >= 3:
+        return (1, "краткий связный ответ")
+    return (0, "слишком короткий ответ")
+
+
+def _escape_md_cell(text: str) -> str:
+    s = " ".join(str(text or "").splitlines()).strip()
+    return s.replace("|", "\\|")
+
+
+def _append_cognitive_exam_timeline_files(
+    profile_path: Path,
+    report: dict[str, object],
+) -> tuple[Path, Path]:
+    """Atomically append one exam run to `cognitive_exam_timeline.md` and UTF-8 BOM `cognitive_exam_timeline.csv`."""
+    md_path, csv_path = cognitive_exam_timeline_paths(profile_path)
+    ts_str = str(report["timestamp_local"])
+    model_lbl = str(report["target_label"])
+    step_n = int(report["step"])
+    vocab_n = int(report["vocab_size"])
+    suite_lbl = str(report["suite_label"])
+    score_50 = int(report["score_50"])
+    raw_score = int(report["raw_score"])
+    max_raw = int(report["max_raw_score"])
+    stage_ru = str(report["stage_ru"])
+    lvl_scores: dict[int, tuple[int, int]] = report["level_scores"]  # type: ignore[assignment]
+    items: list[dict[str, object]] = report["items"]  # type: ignore[assignment]
+
+    # 1. Markdown chronicle (`cognitive_exam_timeline.md`)
+    lvl_parts = [f"Ур.{lv}: **{lvl_scores[lv][0]}/{lvl_scores[lv][1]}**" for lv in range(1, 6)]
+    md_lines: list[str] = []
+    if not md_path.is_file():
+        md_lines.extend(
+            [
+                "# Летопись когнитивной зрелости Skynet-Seed (`25 вопросов · 50 баллов`)",
+                "",
+                "Шкала стадий: `0–10` «Лепет» · `11–20` «Попугай» · `21–32` «Школьник» · `33–42` «Студент» · `43–50` «Специалист».",
+                "",
+            ]
+        )
+    else:
+        _check_safe_file_target(md_path)
+        prev_md = md_path.read_text(encoding="utf-8", errors="replace").rstrip("\n")
+        if prev_md:
+            md_lines.append(prev_md)
+            md_lines.append("")
+
+    score_note = f"{score_50} / 50" if max_raw == 50 else f"{score_50} / 50 (сырой балл {raw_score}/{max_raw})"
+    md_lines.extend(
+        [
+            f"## Прогон {ts_str} — {model_lbl} — **{score_note}** · Стадия {stage_ru}",
+            "",
+            f"- **Набор:** {suite_lbl} (`temperature = 0.1`)",
+            f"- **Шаг / Словарь BPE:** шаг `{step_n}`, словарь `{vocab_n}`",
+            f"- **По уровням:** {' · '.join(lvl_parts)}",
+            "",
+            "| № | Уровень | Вопрос | Ответ | Балл (0-2) |",
+            "|---:|:---:|---|---|:---:|",
+        ]
+    )
+    for idx, it in enumerate(items, start=1):
+        q_cell = _escape_md_cell(sanitize_seed_log_message_v2(str(it["question"])))
+        a_cell = _escape_md_cell(sanitize_seed_log_message_v2(str(it["answer"])))
+        md_lines.append(
+            f"| {idx} | Ур.{it['level']} | {q_cell} | {a_cell} | **{it['points']}** |"
+        )
+    md_lines.append("")
+    _atomic_write_bytes(md_path, ("\n".join(md_lines)).encode("utf-8"))
+
+    # 2. UTF-8 with BOM CSV chronicle (`cognitive_exam_timeline.csv`)
+    csv_header = [
+        "Дата и время",
+        "Модель / Снимок",
+        "Шаг",
+        "Словарь BPE",
+        "Набор",
+        "Итог (из 50)",
+        "Стадия зрелости",
+        "Ур.1",
+        "Ур.2",
+        "Ур.3",
+        "Ур.4",
+        "Ур.5",
+        "№ вопроса",
+        "Уровень",
+        "Вопрос",
+        "Ответ модели",
+        "Балл (0-2)",
+        "Критерий",
+    ]
+    existing_csv = ""
+    if csv_path.is_file():
+        _check_safe_file_target(csv_path)
+        existing_csv = csv_path.read_text(encoding="utf-8-sig", errors="replace")
+
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\n")
+    if not existing_csv.strip():
+        writer.writerow(csv_header)
+    for idx, it in enumerate(items, start=1):
+        writer.writerow(
+            [
+                ts_str,
+                model_lbl,
+                step_n,
+                vocab_n,
+                suite_lbl,
+                score_50,
+                stage_ru,
+                f"{lvl_scores[1][0]}/{lvl_scores[1][1]}",
+                f"{lvl_scores[2][0]}/{lvl_scores[2][1]}",
+                f"{lvl_scores[3][0]}/{lvl_scores[3][1]}",
+                f"{lvl_scores[4][0]}/{lvl_scores[4][1]}",
+                f"{lvl_scores[5][0]}/{lvl_scores[5][1]}",
+                idx,
+                f"Ур.{it['level']}",
+                sanitize_seed_log_message_v2(str(it["question"])),
+                sanitize_seed_log_message_v2(str(it["answer"])),
+                int(it["points"]),
+                str(it["reason"]),
+            ]
+        )
+    merged_csv = (existing_csv.rstrip("\r\n") + "\n" + buf.getvalue()) if existing_csv.strip() else buf.getvalue()
+    _atomic_write_bytes(csv_path, ("\ufeff" + merged_csv).encode("utf-8"))
+    return (md_path, csv_path)
+
+
+def run_cognitive_maturity_exam_v1(
+    profile_path: Path,
+    *,
+    target_id: str = DEFAULT_SEED_MODEL_ID,
+    suite_mode: str = "golden",
+    custom_questions: Sequence[dict[str, object]] | None = None,
+    voice_gender: str = "f",
+    temperature: float = 0.1,
+    assets_root: Path | None = None,
+    on_progress: Callable[[int, int, dict[str, object]], None] | None = None,
+    timeout_s: float = 180.0,
+) -> dict[str, object]:
+    """Run the 25-question (50-point) Cognitive Maturity Exam on one warm `SkynetVSEngine.exe` worker and park to `0.0 MiB VRAM`."""
+    targets = {str(t["target_id"]): t for t in list_arena_checkpoint_targets(profile_path)}
+    target = targets.get(str(target_id))
+    if target is None and targets:
+        target = targets.get(DEFAULT_SEED_MODEL_ID) or next(iter(targets.values()))
+    if target is None:
+        return {"ok": False, "error": "checkpoint_target_not_found"}
+
+    use_custom = str(suite_mode or "golden").strip().lower() in ("custom", "blind", "secret")
+    if use_custom:
+        q_list = list(custom_questions) if custom_questions else load_custom_blind_exam_questions(profile_path)
+        suite_lbl = f"Мой секретный экзамен ({len(q_list)} вопр.)"
+    else:
+        q_list = [dict(q) for q in GOLDEN_MATURITY_EXAM_25]
+        suite_lbl = "Золотой стандарт (25 вопросов · 5 уровней)"
+    if not q_list:
+        return {"ok": False, "error": "empty_exam_questions"}
+
+    # Park all active Seed trainers first so `0.0 MiB` background contention before exam
+    park_all_active_seed_trainers_sync()
+
+    man_path = discover_seed_engine_manifest()
+    if man_path is None or not man_path.is_file():
+        return {"ok": False, "error": "seed_engine_unavailable"}
+    try:
+        mdoc = json.loads(man_path.read_text(encoding="utf-8"))
+        py_exe = Path(str(mdoc.get("python_exe") or ""))
+        daemon_py = Path(str(mdoc.get("daemon_script") or ""))
+        if not py_exe.is_file() or not daemon_py.is_file():
+            return {"ok": False, "error": "seed_daemon_missing"}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+    seed_dir = Path(str(target["seed_dir"]))
+    weights_path = Path(str(target["weights_path"]))
+    target_lbl = str(target["label"])
+    daemon_args = [
+        "--mode",
+        "infer",
+        "--backend",
+        "own_seed",
+        "--manifest",
+        str(man_path),
+        "--seed-dir",
+        str(seed_dir),
+        "--model-path",
+        str(weights_path),
+        "--model-label",
+        target_lbl,
+        "--parent-pid",
+        str(os.getpid()),
+        "--idle-exit-sec",
+        "60",
+    ]
+    cmd, hosted = build_seed_engine_launch_cmd(py_exe, daemon_py, daemon_args, assets_root=assets_root)
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["HF_HUB_OFFLINE"] = "1"
+    env["TRANSFORMERS_OFFLINE"] = "1"
+    env["ORT_DISABLE_TELEMETRY"] = "1"
+
+    proc: subprocess.Popen | None = None
+    t_exam0 = time.perf_counter()
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            cwd=str(daemon_py.parent),
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            bufsize=1,
+            env=env,
+            creationflags=_CREATE_NO_WINDOW,
+        )
+        assert proc.stdout is not None and proc.stdin is not None
+        deadline = time.monotonic() + max(25.0, float(timeout_s))
+        ready_msg: dict = {}
+        while time.monotonic() < deadline:
+            ln = proc.stdout.readline()
+            if not ln:
+                break
+            try:
+                msg = json.loads(ln.strip())
+            except json.JSONDecodeError:
+                continue
+            if msg.get("event") == "ready":
+                ready_msg = msg
+                break
+            if msg.get("event") == "fatal":
+                return {"ok": False, "error": str(msg.get("error") or "fatal")}
+        if not ready_msg:
+            return {"ok": False, "error": "exam_ready_timeout"}
+
+        eff_step = int(ready_msg.get("step") if ready_msg.get("step") is not None else target.get("step", 0))
+        eff_vocab = int(ready_msg.get("vocab_size") or DEFAULT_STAGE0_VOCAB_SIZE)
+        eff_temp = max(0.0, min(float(temperature), 0.25))
+        eff_g = "male" if str(voice_gender).lower() in ("m", "male", "м") else "female"
+
+        items_out: list[dict[str, object]] = []
+        lvl_earned: dict[int, int] = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
+        lvl_max: dict[int, int] = {1: 0, 2: 0, 3: 0, 4: 0, 5: 0}
+        total_q = len(q_list)
+
+        for q_idx, q_spec in enumerate(q_list, start=1):
+            q_txt = str(q_spec.get("user_text") or "").strip()
+            lvl = max(1, min(5, int(q_spec.get("level") or 1)))
+            req_id = f"ex-{q_idx}"
+            req = {
+                "cmd": "generate",
+                "id": req_id,
+                "prompt": q_txt,
+                "voice_gender": voice_gender,
+                "max_tokens": 160,
+                "temperature": eff_temp,
+            }
+            proc.stdin.write(json.dumps(req, ensure_ascii=False) + "\n")
+            proc.stdin.flush()
+
+            ans_txt = ""
+            think_txt = ""
+            pred_it = ""
+            calc_u = False
+            shield_u = False
+            ttft_ms = 0.0
+            tok_s = 0.0
+            while time.monotonic() < deadline:
+                ln = proc.stdout.readline()
+                if not ln:
+                    break
+                try:
+                    msg = json.loads(ln.strip())
+                except json.JSONDecodeError:
+                    continue
+                if str(msg.get("id") or "") != req_id:
+                    continue
+                evt = str(msg.get("event") or "")
+                if evt == "done":
+                    raw_ans = str(msg.get("text") or "").strip()
+                    pred_it = str(msg.get("predicted_intent") or "")
+                    if raw_ans and pred_it not in ("language.text_continuation", "instruction.format_logic"):
+                        ans_txt = normalize_persona_gender_ru(raw_ans, gender=eff_g)
+                    else:
+                        ans_txt = raw_ans
+                    think_txt = str(msg.get("thinking") or "").strip()
+                    calc_u = bool(msg.get("calc_used", False))
+                    shield_u = bool(msg.get("shield_triggered", False))
+                    ttft_ms = float(msg.get("ttft_ms") or 0.0)
+                    tok_s = float(msg.get("tok_per_sec") or 0.0)
+                    break
+                if evt == "error":
+                    ans_txt = ""
+                    break
+
+            pts, reason_ru = score_maturity_exam_answer_v1(q_spec, ans_txt)
+            lvl_earned[lvl] += pts
+            lvl_max[lvl] += 2
+            row_item: dict[str, object] = {
+                "index": q_idx,
+                "qid": str(q_spec.get("qid") or f"Q{q_idx:02d}"),
+                "level": lvl,
+                "level_title": str(q_spec.get("level_title") or f"Ур.{lvl}"),
+                "question": q_txt,
+                "answer": ans_txt,
+                "thinking": think_txt,
+                "predicted_intent": pred_it,
+                "calc_used": calc_u,
+                "shield_triggered": shield_u,
+                "points": pts,
+                "reason": reason_ru,
+                "ttft_ms": ttft_ms,
+                "tok_per_sec": tok_s,
+            }
+            items_out.append(row_item)
+            if on_progress is not None:
+                try:
+                    on_progress(q_idx, total_q, row_item)
+                except Exception:
+                    pass
+
+        raw_score = sum(int(x["points"]) for x in items_out)
+        max_raw = max(2, 2 * total_q)
+        score_50 = raw_score if max_raw == 50 else int(round(50.0 * float(raw_score) / float(max_raw)))
+        stage_ru = assign_cognitive_maturity_stage_ru(score_50)
+        ts_local = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        level_scores = {lv: (lvl_earned[lv], lvl_max[lv] if lvl_max[lv] > 0 else 10) for lv in range(1, 6)}
+        elapsed_ms = round((time.perf_counter() - t_exam0) * 1000.0, 1)
+
+        report: dict[str, object] = {
+            "ok": True,
+            "timestamp_local": ts_local,
+            "target_id": str(target["target_id"]),
+            "target_label": target_lbl,
+            "step": eff_step,
+            "vocab_size": eff_vocab,
+            "hosted_by_engine_exe": hosted,
+            "suite_mode": "custom" if use_custom else "golden",
+            "suite_label": suite_lbl,
+            "temperature": eff_temp,
+            "questions_count": total_q,
+            "raw_score": raw_score,
+            "max_raw_score": max_raw,
+            "score_50": score_50,
+            "stage_ru": stage_ru,
+            "level_scores": level_scores,
+            "items": items_out,
+            "elapsed_ms": elapsed_ms,
+        }
+        md_p, csv_p = _append_cognitive_exam_timeline_files(profile_path, report)
+        report["timeline_md_path"] = str(md_p)
+        report["timeline_csv_path"] = str(csv_p)
+
+        record_seed_training_log(
+            profile_path,
+            "[SEED · ЭКЗАМЕН]",
+            f"model=«{target_lbl}» step={eff_step} vocab={eff_vocab} "
+            f"suite={'custom' if use_custom else 'golden_25x5'} score={score_50}/50 stage={stage_ru} "
+            f"L1={level_scores[1][0]}/{level_scores[1][1]} L2={level_scores[2][0]}/{level_scores[2][1]} "
+            f"L3={level_scores[3][0]}/{level_scores[3][1]} L4={level_scores[4][0]}/{level_scores[4][1]} "
+            f"L5={level_scores[5][0]}/{level_scores[5][1]} elapsed_ms={elapsed_ms}",
+        )
+        return report
+    finally:
+        SkynetSeedTrainerClientV1._shutdown_proc(proc, cmd="park", timeout_s=2.5)

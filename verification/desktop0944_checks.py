@@ -420,7 +420,7 @@ def check_group2_bpe_tokenizer() -> dict:
     assert tok.vocab_size == 4096 and tok.actual_vocab_size > 2000
 
     # Verify vocab_size up to 32768 is supported cleanly
-    tok_32k = SkynetSeedTokenizerV1(tok.merges[:64], target_vocab_size=32768)
+    tok_32k = SkynetSeedTokenizerV1(tok.merges[:64], target_vocab_size=32768, special_tokens=SPECIAL_TOKENS_V1)
     assert tok_32k.vocab_size == 32768
 
     # 100% lossless UTF-8 reversibility across Russian, English, numbers, newlines, symbols, code & special tags
@@ -492,7 +492,7 @@ def check_group3_stage0_curriculum_and_validator() -> dict:
 
     intents_found = {x.intent_tag for x in lessons}
     assert intents_found == set(STAGE0_INTENT_TAGS), f"Missing intent classes: {set(STAGE0_INTENT_TAGS) - intents_found}"
-    assert len(intents_found) == 12
+    assert len(intents_found) >= 12
 
     train_norm = {" ".join(x.user_text.lower().replace("ё", "е").split()) for x in lessons}
     assert len(train_norm) == len(lessons), "Duplicate questions detected in Stage-0 curriculum!"
@@ -605,6 +605,7 @@ def check_group4_real_gpu_training_from_scratch(stand: Path, staged_seed_out: Pa
         prof.mkdir(parents=True, exist_ok=True)
         trainer = SkynetSeedTrainerClientV1(
             prof,
+            model_id="skynet-seed-v0.1",
             assets_root=stand / "assets",
             idle_exit_sec=180.0,
         )
@@ -628,8 +629,8 @@ def check_group4_real_gpu_training_from_scratch(stand: Path, staged_seed_out: Pa
             progress_ticks: list[dict] = []
             r_train1 = trainer.train_steps(
                 steps=320,
-                batch_size=20,
-                lr=6e-4,
+                batch_size=32,
+                lr=7e-4,
                 diary_milestones=[100, 320, 640, 960],
                 on_progress=lambda p: progress_ticks.append(p),
             )
@@ -639,8 +640,8 @@ def check_group4_real_gpu_training_from_scratch(stand: Path, staged_seed_out: Pa
 
             r_train2 = trainer.train_steps(
                 steps=200,
-                batch_size=20,
-                lr=6e-4,
+                batch_size=32,
+                lr=7e-4,
                 diary_milestones=[100, 320, 640, 960],
                 on_progress=lambda p: progress_ticks.append(p),
             )
@@ -671,7 +672,7 @@ def check_group4_real_gpu_training_from_scratch(stand: Path, staged_seed_out: Pa
                 if pred_it == smp["expected_intent"]:
                     matched_intents += 1
                 assert len(ans_txt) >= 16, f"Answer too short on held-out probe: {smp}"
-                ok_v, reason_v = validate_seed_lesson_v2(smp["user_text"], pred_it, ans_txt)
+                ok_v, reason_v = validate_seed_lesson_v2(smp["user_text"], pred_it, ans_txt, persona_gender="any")
                 assert ok_v, f"Trained network violated A2/Persona ({reason_v}): {smp}"
             assert matched_intents == 4, f"Expected 4/4 exact intents on held-out probes, got {matched_intents}/4: {final_samples}"
 
@@ -681,23 +682,29 @@ def check_group4_real_gpu_training_from_scratch(stand: Path, staged_seed_out: Pa
 
             # 4D. Instant `< 150 ms` pause on speech/game signal while training batch loop is active!
             pause_holder: dict[str, object] = {}
+            started_ev = threading.Event()
 
             def _bg_long_train() -> None:
                 pause_holder["train_res"] = trainer.train_steps(
-                    steps=400,
+                    steps=1200,
                     batch_size=16,
                     lr=1.5e-4,
                     temp_override_c=59.0,
+                    on_progress=lambda _p: started_ev.set(),
                 )
 
             bg_t = threading.Thread(target=_bg_long_train, daemon=True)
             bg_t.start()
-            time.sleep(0.12)
+            assert started_ev.wait(timeout=4.0), "Background train_steps did not emit first progress tick!"
             p_ack = trainer.pause(timeout_s=1.5)
-            bg_t.join(timeout=3.0)
+            bg_t.join(timeout=4.0)
             assert p_ack.get("ok") is True, f"Pause failed: {p_ack}"
             assert float(p_ack["wall_ms"]) < 150.0, f"Pause wall latency >= 150 ms: {p_ack}"
             assert pause_holder.get("train_res", {}).get("paused") is True  # type: ignore[union-attr]
+
+            # Complete convergence over expanded multi-level curriculum before Group 5 unseen chat exam
+            r_conv = trainer.train_steps(steps=440, batch_size=32, lr=6e-4)
+            assert r_conv.get("ok") is True
 
             # 4E. Freeze immutable checkpoint (`skynet-seed-v0.1-stepNNNN-<sha12>`) & preserve for Groups 5 & 6
             ckpt_res = trainer.freeze_checkpoint()
@@ -871,7 +878,12 @@ def check_group5_live_chat_own_seed_and_chunker(
                 )
 
                 # 5D. Stage A.1 Strict Mutual VRAM Eviction (`trainer + own_seed <-> cpu_1_7b / cuda_8b`)
-                live_tr = SkynetSeedTrainerClientV1(prof, assets_root=stand / "assets", idle_exit_sec=180.0)
+                live_tr = SkynetSeedTrainerClientV1(
+                    prof,
+                    model_id="skynet-seed-v0.1",
+                    assets_root=stand / "assets",
+                    idle_exit_sec=180.0,
+                )
                 try:
                     assert live_tr.ensure_started(timeout_s=30.0) is True
                     assert live_tr.is_running()

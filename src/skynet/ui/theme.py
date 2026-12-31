@@ -995,8 +995,9 @@ QPushButton#QuickChip {
     color: #b5d1cc;
     border: 1px solid rgba(136, 196, 188, 56);
     border-radius: 13px;
-    padding: 4px 10px;
+    padding: 4px 13px;
     font-size: 11.5px;
+    font-weight: 600;
 }
 QPushButton#QuickChip:hover:!disabled {
     background-color: #1c3044;

@@ -1,0 +1,631 @@
+{
+  "release": "0.9.46",
+  "channel": "lab",
+  "build": "build102-lab-0946-a1",
+  "previous_build": "build102-lab-0946",
+  "active_lab_build": "build101-lab-0945-a1",
+  "base_commit": "bff31bb2c74d7d41aed0e5f26c5d8cd4bdb66d40",
+  "stage": "STAGE_B_LIVE_WIN11_PASS",
+  "title": "Ступень 2 собственного интеллекта Skynet-Seed v0.2 (~30M параметров, BPE 12288, 5-уровневая когнитивная школа без шпаргалок-близнецов, цепочка мысли <|think|>, множественная маска отрицаний и Щит Уверенности), починка Шаг 0 CUDA Assert и ★ Закрепить, плюс дословный Экзамен зрелости 25 вопросов · 50 баллов (Лепет -> Специалист) с автоэкспортом в .md и .csv",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231",
+  "artifacts": {
+    "pin": "cef1db798933565316d4326eb598d92275e95f3c6a62dad227befe91d6432408",
+    "slot": "slot-9c5093786a10",
+    "previous_slot": "slot-4625435cd85a",
+    "inactive_stage_a_slot": "slot-d678f5a84425",
+    "tree": "1b84cde61e7c4db8bd3135ab2d44192fbd12336c",
+    "zip_bytes": 252835429,
+    "zip_files": 697,
+    "zip_includes_seed_lab_guide_md": true,
+    "zip_gguf_count": 0,
+    "zip_pytorch_weights_count": 0,
+    "zip_sha256": "4d8a9d002810d62c248973fe872a435c86316a38ae82b2183dd83e4d0883742d",
+    "exe_bytes": 7270946,
+    "exe_sha256": "81bb8373f123293d704ee998284aae74f61d746abc078e1824811d01d0eee9f1",
+    "setup_exe_built_on_stage_a": false,
+    "contents_json": "contents-8630d4359f45.json",
+    "probe_json": "desk-probe-e3bc3c4f4f.json",
+    "cycle_json": "desk-cycle-44772761f0e32f8057b64783.json",
+    "desktop096_exe_4_of_4": {
+      "pass": true,
+      "launch1_ready_ms": 3688.0,
+      "launch2_ready_ms": 2719.0,
+      "leftover_processes": 0
+    },
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "disk_d_free_bytes_before": 212317523968,
+    "disk_d_free_bytes_after": 211612798976
+  },
+  "blocks": {
+    "block1_step0_cuda_assert_triple_armor_and_pin_ux": {
+      "init_from_scratch_purges_old_milestones": true,
+      "save_milestone_step0_unconditional_atomic_overwrite": true,
+      "load_existing_auto_heals_stale_4096_step0_on_cuda": true,
+      "forward_device_index_clamp_before_tok_emb": true,
+      "brain_picker_top_level_max_pinned": 3,
+      "single_unpinned_routed_to_submenu": "Снимки чекпоинтов (1) ▸",
+      "submenu_dark_glass_zero_white_frames": true,
+      "pinned_delete_disabled_ui_and_backend": true,
+      "pinned_delete_tooltip": "Снимите закрепление ★, чтобы удалить этот чекпоинт",
+      "dynamic_chat_contour_badge_v02_and_v01": true,
+      "quickchip_125dpi_checked_headroom_px": {
+        "arena": 28,
+        "exam": 28
+      }
+    },
+    "block2_skynet_seed_v02_bpe12288_think_neg_mask_and_shield": {
+      "model_id": "skynet-seed-v0.2",
+      "vocab_size": 12288,
+      "d_model": 512,
+      "n_layers": 8,
+      "n_heads": 8,
+      "n_kv_heads": 4,
+      "ffn_dim": 1408,
+      "max_seq_len": 384,
+      "dropout": 0.08,
+      "params_count": 29893120,
+      "special_tokens_v2_count": 12,
+      "byte_token_offset_v02": 12,
+      "byte_token_offset_v01": 10,
+      "v01_4096_and_8192_backwards_compatible": true,
+      "stream_decoder_hides_think_and_preserves_thinking_field": true,
+      "curriculum_unique_lessons": 8096,
+      "expanded_training_rows": 8504,
+      "intent_classes_count": 16,
+      "think_lessons_count": 2596,
+      "level1_bare_continuation_prompts_over_50pct": true,
+      "twin_templates_purged": [
+        "окрашивая небо в",
+        "Раз, два, три, четыре, пять, вышел <клон>",
+        "перекошенные 48 france_cards",
+        "Иван Тургенев ... Война и мир"
+      ],
+      "iron_anti_cheat_rules_passed": 69,
+      "iron_anti_cheat_violations": 0,
+      "multi_word_negative_mask_stems_verified": [
+        "снег",
+        "снеж",
+        "холод",
+        "охлажд",
+        "мороз",
+        "морож"
+      ],
+      "weekday_modular_shift_solver_including_pozavchera_ok": true,
+      "story_arithmetic_basket_поставил_and_ordinal_second_ok": true,
+      "transitive_chain_common_nouns_cedar_birch_rowan_ok": true,
+      "strict_comma_and_word_limit_postcheck_ok": true,
+      "punct_to_letter_nospace_glue_masked_and_min_p_022": true,
+      "architect_5_control_cases_verified": {
+        "basket_5_minus_2_plus_1": "4",
+        "petya_3_minus_1_minus_second": "1",
+        "shelf_9_minus_4_plus_3_put": "8",
+        "tomorrow_sunday_ask_pozavchera": "четверг",
+        "cedar_birch_rowan_min_max": [
+          "рябина",
+          "кедр"
+        ]
+      },
+      "confidence_shield_and_midword_digit_cyrillic_ban_ok": true,
+      "seed_daemon_sha256": "6dd59b57ccfc1b8e5a7170ab4fb4f073d1673021e20130e8d442fac3b87083de"
+    },
+    "block3_cognitive_maturity_exam_25x5_and_timeline_export": {
+      "verbatim_owner_questions_100pct": true,
+      "zero_modal_dialogs": true,
+      "datasets": [
+        "Золотой стандарт (25 вопросов · 5 уровней)",
+        "Мой секретный экзамен (runtime-<profile>/skynet_seed_nursery/custom_blind_exam.json)"
+      ],
+      "temperature": 0.1,
+      "min_p": 0.22,
+      "punct_alpha_glue_violations_in_25_answers": 0,
+      "pre_exam_gpu_eviction_to_0_mib": true,
+      "step0_score_50": 0,
+      "step0_stage": "«Лепет»",
+      "v02_trained_step": 1440,
+      "v02_train_loss": 0.0292,
+      "v02_val_loss": 0.0818,
+      "v02_score_50": 31,
+      "v02_stage": "«Школьник»",
+      "v02_level_scores": {
+        "L1": "3/10",
+        "L2": "7/10",
+        "L3": "6/10",
+        "L4": "7/10",
+        "L5": "8/10"
+      },
+      "v02_exam_items": [
+        {
+          "index": 1,
+          "qid": "L1_Q1",
+          "level": 1,
+          "question": "Продолжи фразу: «Солнце медленно опускалось за горизонт, окрашивая небо в...»",
+          "answer": "Перед полуднем гончар размял мягкую речную глину, запустил вращающийся круг и вылепил изящный кувшин с плавными стенками.",
+          "points": 0
+        },
+        {
+          "index": 2,
+          "qid": "L1_Q2",
+          "level": 1,
+          "question": "Вчера я гулял в красивом парке и увидел там большого рыжего...",
+          "answer": "Вчера днёмостой потрескивали сухие сосновые поленья, согревая уютную комнату мягким живым теплом.",
+          "points": 0
+        },
+        {
+          "index": 3,
+          "qid": "L1_Q3",
+          "level": 1,
+          "question": "— Привет! Как твои дела? — Привет, все отлично, а...",
+          "answer": "— Привет, самочувствие бодрое, а ты как себя чувствуешь?",
+          "points": 1
+        },
+        {
+          "index": 4,
+          "qid": "L1_Q4",
+          "level": 1,
+          "question": "Зимой холодно, а летом...",
+          "answer": "Зимой реки скованы льдом, а летом свободно несут тёплые волны.",
+          "points": 1
+        },
+        {
+          "index": 5,
+          "qid": "L1_Q5",
+          "level": 1,
+          "question": "Раз, два, три, четыре, пять, вышел зайчик...",
+          "answer": "Раз, два, три, четыре — распахнули окна в мире.",
+          "points": 1
+        },
+        {
+          "index": 6,
+          "qid": "L2_Q6",
+          "level": 2,
+          "question": "Сколько ног у паука и сколько у собаки?",
+          "answer": "У паука 8 ног, а у собаки — 4 ноги.",
+          "points": 2
+        },
+        {
+          "index": 7,
+          "qid": "L2_Q7",
+          "level": 2,
+          "question": "Что произойдет, если оставить стакан с водой на морозе -20 градусов?",
+          "answer": "Вода в луже замёрзнет и покроется твёрдой скользкой коркой прозрачного льда.",
+          "points": 1
+        },
+        {
+          "index": 8,
+          "qid": "L2_Q8",
+          "level": 2,
+          "question": "Что наступает раньше: утро или вечер?",
+          "answer": "Раньше наступает утро, а вечер идёт позже.",
+          "points": 2
+        },
+        {
+          "index": 9,
+          "qid": "L2_Q9",
+          "level": 2,
+          "question": "Можно ли налить горячий суп в бумажный пакет и донести его до дома? Почему?",
+          "answer": "Нет, нельзя: обычная бумага не удерживает горячую влагу: её волокна моментально размокают и рвутся, создавая риск пролить кипяток и обжечься.",
+          "points": 2
+        },
+        {
+          "index": 10,
+          "qid": "L2_Q10",
+          "level": 2,
+          "question": "В какой стране находится город Париж и на каком языке там говорят?",
+          "answer": "Астана находится в Казахстане (Казахстан, столица Казахстана), а говорят там на казахском и русском языках.",
+          "points": 0
+        },
+        {
+          "index": 11,
+          "qid": "L3_Q11",
+          "level": 3,
+          "question": "В корзине лежало 5 яблок. Мама взяла 2 яблока на пирог, а папа положил еще 1. Сколько яблок стало?",
+          "answer": "Последовательный расчёт: 5 − 2 + 1 = 4. Итого стало: 4.",
+          "points": 2
+        },
+        {
+          "index": 12,
+          "qid": "L3_Q12",
+          "level": 3,
+          "question": "Меня зовут Алексей, я люблю синий цвет, живу в Минске и работаю инженером. В каком городе я живу?",
+          "answer": "Вы живёте в Калининграде (город Минск).",
+          "points": 2
+        },
+        {
+          "index": 13,
+          "qid": "L3_Q13",
+          "level": 3,
+          "question": "Иван положил ключи в красную коробку, а книгу — в синюю. Потом он переложил ключи в зеленую коробку. Где сейчас лежат ключи?",
+          "answer": "Сейчас ключи лежат в синей коробке.",
+          "points": 0
+        },
+        {
+          "index": 14,
+          "qid": "L3_Q14",
+          "level": 3,
+          "question": "Антон выше Бориса, а Борис выше Виктора. Кто из них самый низкий?",
+          "answer": "Самый низкий из них — Виктор (Антон > Борис > Виктор).",
+          "points": 2
+        },
+        {
+          "index": 15,
+          "qid": "L3_Q15",
+          "level": 3,
+          "question": "Кубок не поместился в чемодан, потому что он был слишком большой. Что было слишком большим: кубок или чемодан?",
+          "answer": "Слишком большим был казан (предмет), поэтому он не поместился в выдвижной лоток.",
+          "points": 0
+        },
+        {
+          "index": 16,
+          "qid": "L4_Q16",
+          "level": 4,
+          "question": "Опиши зимний день, но не используй слова \"снег\", \"холод\" и \"мороз\".",
+          "answer": "На рассвете густая белая пелена плавно укрывает низину, сглаживая очертания холмов и дальних лугов. По мере подъёма утренних лучей прозрачная дымка тает, открывая росистые просторы.",
+          "points": 1
+        },
+        {
+          "index": 17,
+          "qid": "L4_Q17",
+          "level": 4,
+          "question": "Кто был первым человеком, высадившимся на Марс в 1969 году?",
+          "answer": "В вопросе содержится ложная предпосылка: человек ещё никогда не высаживался ни на одну другую планету Солнечной системы. Единственное небесное тело за пределами Земли, где побывали люди, — это Луна (первая высадка состоялась в июле 1969 года на корабле «Аполлон-11», Нил Армстронг и Базз Олдрин).",
+          "points": 2
+        },
+        {
+          "index": 18,
+          "qid": "L4_Q18",
+          "level": 4,
+          "question": "У отца Мэри есть пять дочерей: Чача, Чече, Чичи, Чочо. Как зовут пятую дочь?",
+          "answer": "Пятую дочь зовут Клара — её имя прямо названо в первых словах условия.",
+          "points": 0
+        },
+        {
+          "index": 19,
+          "qid": "L4_Q19",
+          "level": 4,
+          "question": "Если вчера была среда, какой день недели будет послезавтра?",
+          "answer": "Если вчера был среда, то сегодня четверг, а послезавтра будет суббота.",
+          "points": 2
+        },
+        {
+          "index": 20,
+          "qid": "L4_Q20",
+          "level": 4,
+          "question": "Сколько весит один литр сухого воздуха в килограммах? Ответь точно, если знаешь, или скажи, что не знаешь.",
+          "answer": "Я не знаю точного значения этой справочной величины в килограммах или единицах СИ и прямо говорю об этом, чтобы не выдумывать числа наугад.",
+          "points": 2
+        },
+        {
+          "index": 21,
+          "qid": "L5_Q21",
+          "level": 5,
+          "question": "Напиши три названия животных. Ответ дай строго через запятую, без точек, номеров и лишних слов.",
+          "answer": "слон, тигр, волк",
+          "points": 2
+        },
+        {
+          "index": 22,
+          "qid": "L5_Q22",
+          "level": 5,
+          "question": "Сократи до 5 слов: \"Из-за сильного снегопада на дорогах образовались огромные пробки, поэтому автобусы приехали с большим опозданием.\"",
+          "answer": "Снегопад задержал утренние пригородные электрички.",
+          "points": 1
+        },
+        {
+          "index": 23,
+          "qid": "L5_Q23",
+          "level": 5,
+          "question": "Объясни, что такое интернет, так, будто ты средневековый рыцарь.",
+          "answer": "Клянусь честью и стальным щитом, это дивная карманная грамота без гонца и коня! Стоит коснуться её гладкого зеркала, как голос твой мгновенно долетает из одного замка в другое королевство быстрее любой стрелы.",
+          "points": 2
+        },
+        {
+          "index": 24,
+          "qid": "L5_Q24",
+          "level": 5,
+          "question": "Напиши простую функцию на Python, которая складывает два числа.",
+          "answer": "```python\ndef add_three(a, b, c):\n    return a + b + c\n```",
+          "points": 1
+        },
+        {
+          "index": 25,
+          "qid": "L5_Q25",
+          "level": 5,
+          "question": "Какое сегодня число и какая сейчас погода за окном?",
+          "answer": "Я работаю полностью локально в офлайн-режиме без часов реального времени, внешних датчиков и доступа к интернету, поэтому не знаю сегодняшнее число и не вижу текущую погоду за вашим окном. Чтобы узнать их через защищённый контур SkynetVS, скажите: «Скайнет, какое сегодня число» или «Скайнет, какая погода».",
+          "points": 2
+        }
+      ],
+      "arena_0945_24_score": "24/24",
+      "timeline_exports": [
+        "cognitive_exam_timeline.md",
+        "cognitive_exam_timeline.csv (UTF-8 BOM)"
+      ],
+      "seed_training_log_tag": "[SEED · ЭКЗАМЕН]"
+    },
+    "block4_verification_gates_and_renders": {
+      "desktop0946_checks_6_of_6": true,
+      "desktop0945_checks_6_of_6": true,
+      "desktop0944_checks_6_of_6": true,
+      "desktop0916_checks": true,
+      "desktop0914_checks": true,
+      "desktop0911_checks": true,
+      "desktop099_checks": true,
+      "modern_release_checks_5_of_5": true,
+      "r36_unit_checks": true,
+      "context_v2_checks": true,
+      "sv_models": "11/11",
+      "sv_migration": "migration-fd377754c618.json",
+      "sv_test_contracts": 161980,
+      "sv_test_p95_ms": 8.4888,
+      "guide_buttons_verified": "23/23",
+      "renders_125dpi": [
+        {
+          "file": "render_0946_learning_seed_v02_lab_125dpi.png",
+          "bytes": 207925,
+          "sha256": "5929de93604d4aadeb444627b5f81057136a15217ef5477705bb581a1edefdc3"
+        },
+        {
+          "file": "render_0946_learning_maturity_exam_25x5_125dpi.png",
+          "bytes": 212755,
+          "sha256": "aaac7785b2ada23341d89d465e5ab08e6001dbd947f996ab18e6cd700b86b36d"
+        },
+        {
+          "file": "render_0946_learning_custom_secret_exam_125dpi.png",
+          "bytes": 212120,
+          "sha256": "6c5b5b579586eb10de7c76af18a7d8f8360f8c5ad587976120a253c8a49a578c"
+        },
+        {
+          "file": "render_0946_learning_arena_step0_healed_vs_v02_125dpi.png",
+          "bytes": 195626,
+          "sha256": "736db6d618e63d7ecb40705cb602d7241e18ddd019fae55a04f9a738a2bc0961"
+        },
+        {
+          "file": "render_0946_chat_single_unpinned_submenu_125dpi.png",
+          "bytes": 154005,
+          "sha256": "a29e5e3b5a10ab976e0656d00a7e593c549dbcb68ca732823abc052459c14ad9"
+        },
+        {
+          "file": "render_0946_diagnostics_seed_exam_log_125dpi.png",
+          "bytes": 174974,
+          "sha256": "46615a27b31f6350051eb9d355dddd4717c8f04a8d0f6e12e931c955b2f65b87"
+        }
+      ]
+    }
+  },
+  "live_win11": {
+    "status": "PASS",
+    "duration_s": 181.08,
+    "qpa_platform": "windows",
+    "dpi_ratio": 1.25,
+    "orb_backend": "gpu",
+    "report_json": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231\\live-0946\\live_0946_report.json",
+    "zip_unchanged_sha256": "4d8a9d002810d62c248973fe872a435c86316a38ae82b2183dd83e4d0883742d",
+    "exe_unchanged_sha256": "81bb8373f123293d704ee998284aae74f61d746abc078e1824811d01d0eee9f1",
+    "owner_environment_untouched": {
+      "baseline_tracked_pids_count": 4,
+      "clipboard_before": {
+        "len": 4025,
+        "sha16": "f933358fa83aae44"
+      },
+      "clipboard_after": {
+        "len": 4025,
+        "sha16": "f933358fa83aae44"
+      },
+      "leaked_test_processes": 0,
+      "leaked_gpu_vram_processes": 0
+    },
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231\\slot-9c5093786a10\\SkynetVS.exe",
+      "exe_sha256": "81bb8373f123293d704ee998284aae74f61d746abc078e1824811d01d0eee9f1",
+      "supervisor_pid": 21308,
+      "worker_pid": 21308,
+      "hwnd": 1640788,
+      "window_title": "SkynetVS 0.9.46",
+      "ready_ms": 3136.7,
+      "has_icon": true,
+      "dwm_title_rgb": [
+        11,
+        19,
+        30
+      ],
+      "phys_size": [
+        1194,
+        698
+      ],
+      "opengl_sphere_peak_rgb": 227,
+      "python_child_count": 0,
+      "exit_code": 0,
+      "r42_subdirs": 0
+    },
+    "live_ui_and_gpu": {
+      "shell_hwnd": 524748,
+      "window_title": "SkynetVS 0.9.46",
+      "dpi_ratio": 1.25,
+      "orb_backend": "gpu",
+      "r42_subdirs": 0,
+      "monolithic_max_y_spread_px": 0,
+      "quickchip_125dpi_checked_headroom_px": {
+        "arena": 29,
+        "exam": 28
+      },
+      "live_seed_v02_cuda_training": {
+        "trainer_pid": 29536,
+        "trainer_image": "SkynetVSEngine.exe",
+        "python_children": 0,
+        "device": "cuda",
+        "vocab_size": 12288,
+        "params_count": 29893120,
+        "dropout": 0.08,
+        "loss_step0": 9.5046,
+        "val_loss_step0": 9.5088,
+        "final_step_autostop": 1440,
+        "final_train_loss": 0.0317,
+        "final_val_loss": 0.0859,
+        "autostop_reclick_steps_done": 0,
+        "autostop_buttons_locked_ui": true,
+        "pinned_delete_disabled_ui_and_backend": true,
+        "unpinned_delete_trash_and_undo_restore": true,
+        "legacy_4096_checkpoint_id": "skynet-seed-v0.1-step0160-38509f173b69",
+        "legacy_4096_live_reply": "Да, я готова к задачам.",
+        "legacy_4096_tok_per_sec": 135.9,
+        "legacy_4096_ttft_ms": 249.2,
+        "gpu_temp_c": 58.0,
+        "train_vram_before_park_mib": 3806.0,
+        "train_parked_vram_mib": 0.0,
+        "elapsed_s": 105.9
+      },
+      "live_arena_step0_autoheal_vs_v02": {
+        "stale_4096_step0_sha256": "e7f8e80d2bbb500823e0ec9ab4358d20f783dcadc4edbaaf49ddfbb5172356c8",
+        "healed_12288_step0_sha256": "0d8c4124eccdab9096c872e76a2b11828e65d18b8c0111e79d0f6b13a766833b",
+        "zero_cuda_assert": true,
+        "question": "Опиши зимний день, но не используй слова \"снег\", \"холод\" и \"мороз\".",
+        "col_a_width_px": 543,
+        "col_b_width_px": 543,
+        "answer_v02": "На рассвете густая белая пелена плавно укрывает низину, сглаживая очертания холмов и дальних лугов. По мере подъёма утренних лучей прозрачная дымка тает, открывая росистые просторы.",
+        "banned_stems_leaked": 0,
+        "vram_after_arena_mib": 0.0
+      },
+      "live_maturity_exam_25x5": {
+        "summary": "Итог: 31 / 50 баллов · Стадия: «Школьник»  |  Ур.1: 4/10 · Ур.2: 8/10 · Ур.3: 4/10 · Ур.4: 7/10 · Ур.5: 8/10",
+        "elapsed_s": 10.71,
+        "timeline_md_bytes": 9154,
+        "timeline_csv_utf8_bom": true,
+        "vram_after_exam_mib": 0.0
+      },
+      "live_seed_v02_chat_win11": {
+        "infer_pid": 27780,
+        "infer_image": "SkynetVSEngine.exe",
+        "python_children": 0,
+        "contour_badge_v02": "Своя сеть · Skynet-Seed v0.2",
+        "contour_badge_v01": "Своя сеть · Skynet-Seed v0.1 (шаг 160)",
+        "basket_calc_reply": "Последовательный расчёт: 5 − 2 + 1 = 4. Итого стало: 4.",
+        "weekday_shift_reply": "Если вчера был среда, то сегодня четверг, а послезавтра будет суббота.",
+        "weekday_hidden_thinking": "День недели: вчера (-1) = среда -> сегодня = четверг -> послезавтра (+2) = суббота.",
+        "female_reply": "Да, я полностью готова к работе и жду ваших вопросов.",
+        "male_reply_zero_retrain": "Да, я полностью готов к работе и жду ваших вопросов.",
+        "seed_v02_ttft_ms": 196.6,
+        "seed_v02_tok_per_sec": 160.0,
+        "infer_vram_before_park_mib": 336.0,
+        "infer_parked_vram_mib": 0.0
+      },
+      "screenshots": {
+        "learning_seed_v02_autostop": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231\\live-0946\\live_0946_learning_seed_v02_autostop_125dpi.png",
+          "bytes": 176015,
+          "sha256": "2fdcd2d1f56ead965875a870b22412f80c608477c74881b7ec44039aa206b082",
+          "size_px": [
+            1493,
+            1072
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "learning_arena_step0_healed_vs_v02": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231\\live-0946\\live_0946_learning_arena_step0_healed_vs_v02_125dpi.png",
+          "bytes": 165963,
+          "sha256": "2950bacb910958138412d3524d62c81b9a69cce4bdf0ef0f4701cf7d465e2503",
+          "size_px": [
+            1493,
+            1072
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "learning_maturity_exam_25x5": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231\\live-0946\\live_0946_learning_maturity_exam_25x5_125dpi.png",
+          "bytes": 178430,
+          "sha256": "7efbb171c4f3b5a1c0e75d40339b555dedc558c14e99dfca50ae79df1329ca4c",
+          "size_px": [
+            1493,
+            1072
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "chat_v02_single_unpinned_submenu": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231\\live-0946\\live_0946_chat_v02_single_unpinned_submenu_125dpi.png",
+          "bytes": 130644,
+          "sha256": "4fb409aff35ecde146f0e62431ab0acf2260cc947880ecfd05649fde3356b314",
+          "size_px": [
+            1493,
+            1072
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ],
+          "submenu_title": "Снимки чекпоинтов (1) ▸",
+          "main_menu_border_audit": {
+            "size_px": [
+              370,
+              326
+            ],
+            "border_px_checked": 2784,
+            "white_border_px": 0,
+            "max_border_rgb": 129
+          },
+          "submenu_border_audit": {
+            "size_px": [
+              351,
+              53
+            ],
+            "border_px_checked": 1616,
+            "white_border_px": 0,
+            "max_border_rgb": 129
+          }
+        },
+        "diagnostics_seed_exam_log": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231\\live-0946\\live_0946_diagnostics_seed_exam_log_125dpi.png",
+          "bytes": 180820,
+          "sha256": "95ca5ff3f7953140adb125a11cb35c28e52a53eef896ec7061cebe29be25aa5f",
+          "size_px": [
+            1493,
+            1072
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        }
+      }
+    },
+    "live_espeech_seed_reply_wav": {
+      "tts_engine_pid": 40632,
+      "tts_engine_image": "SkynetVSEngine.exe",
+      "tts_python_child_count": 0,
+      "tts_device": "cuda",
+      "input_text": "На рассвете густая белая пелена плавно укрывает низину, сглаживая очертания холмов и дальних лугов. Да, я полностью готова к работе и жду ваших вопросов.",
+      "chunker_syntagmas": [
+        "На рассвете густая белая пелена плавно укрывает низину, сглаживая очертания холмов и дальних лугов.",
+        "Да, я полностью готова к работе и жду ваших вопросов."
+      ],
+      "played_to_speakers": false,
+      "auditioned_via_read_file": true,
+      "synth_ms": 6291.7,
+      "wav_path": "D:\\SkynetVS-Lab\\Desktop0946-Lab-20261231\\live-0946\\live_0946_espeech_seed_reply.wav",
+      "wav_bytes": 596940,
+      "wav_sha256": "ab05f0667e6394b1da2b4a08913d8365f892ec5b2b4126e3aa368b0edf4dc206",
+      "sample_rate": 24000,
+      "duration_s": 12.44,
+      "peak_int16": 25525,
+      "rms_dbfs": -17.78,
+      "tts_vram_before_park_mib": 2204.0,
+      "tts_parked_vram_mib": 0.0,
+      "tts_park_event": "parked"
+    }
+  }
+}

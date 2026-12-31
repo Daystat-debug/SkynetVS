@@ -1,18 +1,22 @@
-"""Headless local PyTorch CUDA/CPU sidecar daemon for `Skynet-Seed` (Trainer & Inference).
+"""Headless local PyTorch CUDA/CPU sidecar daemon for `Skynet-Seed` (`v0.1` & `v0.2`, Trainer & Inference).
 
 Protocol: stdin/stdout JSON-lines (UTF-8), zero TCP ports, zero console windows, 100% offline.
 Launched strictly in-process under native `SkynetVSEngine.exe --role core` (`0` child `python.exe`).
 
-Architecture (`SkynetSeedTransformerV1`, Stage 0/1, `SkynetVS-Own`, trained 100% from random scratch):
+Architecture (`SkynetSeedTransformerV1`, Stage 0..2, `SkynetVS-Own`, trained 100% from random scratch):
   - `RMSNorm` + `RoPE` + `Grouped-Query Attention (GQA)` + `SwiGLU` FFN + tied embeddings + `Dropout (0.08 in train, 0.0 in eval)`;
-  - Default config: `vocab_size=8192` (100% backwards-compatible with `vocab_size=4096` checkpoints),
-    `d_model=384, n_layers=6, n_heads=6, n_kv_heads=2, d_ff=1024, max_seq_len=320, dropout=0.08`;
+  - Default `Skynet-Seed v0.2` config: `vocab_size=12288` (100% backwards-compatible with `v0.1` `4096` and `8192` checkpoints),
+    `d_model=512, n_layers=8, n_heads=8, n_kv_heads=4, d_ff=1408, max_seq_len=384, dropout=0.08` (`~29.9M` params);
+  - Chain-of-thought `<|think|>...<|/think|>` hidden from visible UI & TTS (`thinking` field preserved), dynamic `byte_token_offset`;
+  - Multi-Word Negative Constraint Masking (`-1e9` on forbidden Russian root stems + consonant alternations),
+    Confidence / Entropy Shield (blocks mid-word digit+Cyrillic glue and aborts low-confidence alien word salad),
+    and strict format / word-limit post-verification;
   - Anti-Overfit Trainer: `label_smoothing=0.04` during backward pass, deterministic stratified `10% Validation Split`
-    across all `<|intent|>` classes (`val_pairs` NEVER participate in `loss.backward()`), `val_loss` measured every `80`
+    across all `16` `<|intent|>` classes (`val_pairs` NEVER participate in `loss.backward()`), `val_loss` measured every `80`
     steps, and automatic `Val-Loss Auto-Stop` (`auto_stopped_overfit_guard=True`) when the textbook is mastered;
-  - Anti-Stutter Decoder: `no_repeat_ngram_size=3` + consecutive bigram repeat blocker;
-  - Innate Neuro-Symbolic Reflex `<|calc|>...<|/calc|>` (`ast.parse`, `0` `eval()`, digits + Russian number words)
-    and dual-gender voice persona conditioning (`<|system|>голос:ж` / `<|system|>голос:м`);
+  - Innate Neuro-Symbolic Reflex `<|calc|>...<|/calc|>` (`ast.parse`, `0` `eval()`, arithmetic, story math, mass comparison,
+    weekday modular shifts `0..6`, transitive chains) and dual-gender persona (`<|system|>голос:ж` / `<|system|>голос:м`);
+  - Triple Armor against `CUDA device-side assert` on `step_000000.pt` (device index clamp + milestone purge + auto-heal);
   - Cold NVML Thermostat (`>= 58 °C` micro-pause cooling), `< 100 ms` instant batch pause, and `0.0 MiB VRAM` parking.
 """
 from __future__ import annotations
@@ -32,6 +36,7 @@ import os
 from pathlib import Path
 import random
 import re as _re
+import shutil
 import sys
 import threading
 import time
@@ -418,7 +423,11 @@ def _trim_process_working_set_win32() -> bool:
 
 CALC_OPEN_TOKEN = "<|calc|>"
 CALC_CLOSE_TOKEN = "<|/calc|>"
+THINK_OPEN_TOKEN = "<|think|>"
+THINK_CLOSE_TOKEN = "<|/think|>"
 _CALC_BLOCK_STRIP_RE = _re.compile(r"<\|calc\|>[\s\S]*?<\|/calc\|>")
+_THINK_BLOCK_EXTRACT_RE = _re.compile(r"<\|think\|>([\s\S]*?)<\|/think\|>")
+_THINK_PREFIX_SPLIT_RE = _re.compile(r"^<\|think\|>([\s\S]{2,420}?)<\|/think\|>\s*([\s\S]+)$")
 
 
 @dataclass(frozen=True)
@@ -428,6 +437,8 @@ class _RuntimeMathCalc:
     result_str: str
     russian_summary: str
     error: str = ""
+    kind: str = "arith"
+    sub_results: tuple[str, ...] = ()
 
     def format_calc_tag(self) -> str:
         if not self.ok:
@@ -490,7 +501,9 @@ _NON_MATH_GUARD_RE = _re.compile(
     r"(?i)\b(?:"
     r"таймер\w*|будильник\w*|напомн\w*|запомн\w*|сохран\w+\s+в\s+памят\w*|запиш\w+\s+в\s+памят\w*|"
     r"громкост\w*|звук\w*|музык\w*|трек\w*|наушник\w*|колонк\w*|окн\w*|браузер\w*|блокнот\w*|"
-    r"проводник\w*|телеграм\w*|терминал\w*|корзин\w*|скриншот\w*|запис\w+\s+экран\w*|"
+    r"проводник\w*|телеграм\w*|терминал\w*|"
+    r"(?:очист\w*|откро\w*|покаж\w*|провер\w*|удал\w+\s+из|восстанов\w+\s+из)\s+корзин\w*|"
+    r"скриншот\w*|запис\w+\s+экран\w*|"
     r"python|питон\w*|функци\w*|список|списка|кортеж\w*|словар\w*|массив\w*|переменн\w*|код\w*|скрипт\w*|"
     r"курс\w*|доллар\w*|евро|рубл\w*|биткоин\w*|погод\w*|новост\w*|чемпионат\w*|самолет\w*|самолёт\w*|"
     r"дней\s+в|часов\s+в|минут\s+в|секунд\s+в|месяцев\s+в|времен\w*\s+года|високосн\w*|"
@@ -747,7 +760,679 @@ def _solve_neuro_symbolic_math_ru(user_text: str) -> _RuntimeMathCalc | None:
                     summary = f"{lhs} в степени {rhs} равно {res.result_str}."
                 return _RuntimeMathCalc(True, span, res.result_str, summary)
             return res
+
+    mass_res = _solve_mass_comparison_runtime(norm)
+    if mass_res is not None:
+        return mass_res
+
+    story_res = _solve_story_arithmetic_runtime(norm)
+    if story_res is not None:
+        return story_res
+
     return None
+
+
+_MASS_UNIT_GRAMS_RT: dict[str, tuple[float, str]] = {
+    "г": (1.0, "г"), "гр": (1.0, "г"), "грамм": (1.0, "г"), "грамма": (1.0, "г"), "граммов": (1.0, "г"),
+    "кг": (1_000.0, "кг"), "килограмм": (1_000.0, "кг"), "килограмма": (1_000.0, "кг"), "килограммов": (1_000.0, "кг"),
+    "центнер": (100_000.0, "ц"), "центнера": (100_000.0, "ц"), "центнеров": (100_000.0, "ц"),
+    "т": (1_000_000.0, "т"), "тонна": (1_000_000.0, "т"), "тонны": (1_000_000.0, "т"), "тонн": (1_000_000.0, "т"),
+}
+_MASS_CMP_RT_RE = _re.compile(
+    r"(?i)\bчто\s+(?:тяжелее|легче|весит\s+больше|весит\s+меньше|больше\s+весит)\b[^?]{0,30}?"
+    r"(?:(?P<n1>\d+(?:\.\d+)?)\s*)?(?P<u1>килограмм\w*|кг|грамм\w*|гр|центнер\w*|тонн\w*)\s+(?P<m1>[а-яё]+(?:\s+[а-яё]+)?)"
+    r"\s+или\s+"
+    r"(?:(?P<n2>\d+(?:\.\d+)?)\s*)?(?P<u2>килограмм\w*|кг|грамм\w*|гр|центнер\w*|тонн\w*)\s+(?P<m2>[а-яё]+(?:\s+[а-яё]+)?)"
+)
+
+
+def _solve_mass_comparison_runtime(norm_text: str) -> _RuntimeMathCalc | None:
+    low = norm_text.lower().replace("ё", "е")
+    m = _MASS_CMP_RT_RE.search(low)
+    if not m:
+        return None
+    u1_info = _MASS_UNIT_GRAMS_RT.get(m.group("u1").lower())
+    u2_info = _MASS_UNIT_GRAMS_RT.get(m.group("u2").lower())
+    if u1_info is None or u2_info is None:
+        return None
+    n1_s = m.group("n1") or "1"
+    n2_s = m.group("n2") or "1"
+    g1 = float(n1_s) * u1_info[0]
+    g2 = float(n2_s) * u2_info[0]
+    m1_s = m.group("m1").strip()
+    m2_s = m.group("m2").strip()
+    ask_lighter = bool(_re.search(r"\b(?:легче|весит\s+меньше)\b", low))
+    if abs(g1 - g2) < 1e-6:
+        disp_n = _fmt_num(float(n1_s))
+        summary = (
+            f"Они весят совершенно одинаково — ровно по {disp_n} {u1_info[1]}: "
+            f"масса {disp_n} {u1_info[1]} {m1_s} равна массе {disp_n} {u2_info[1]} {m2_s} независимо от плотности и объёма."
+        )
+        return _RuntimeMathCalc(True, f"{n1_s} - {n2_s}", disp_n, summary, kind="mass_equal")
+    if (g1 > g2 and not ask_lighter) or (g1 < g2 and ask_lighter):
+        word = "легче" if ask_lighter else "тяжелее"
+        win_n, lose_n = _fmt_num(float(n1_s)), _fmt_num(float(n2_s))
+        summary = f"{win_n} {u1_info[1]} {m1_s} {word}, чем {lose_n} {u2_info[1]} {m2_s}."
+        return _RuntimeMathCalc(True, f"{int(g1)} - {int(g2)}", win_n, summary, kind="mass_diff")
+    word = "легче" if ask_lighter else "тяжелее"
+    win_n, lose_n = _fmt_num(float(n2_s)), _fmt_num(float(n1_s))
+    summary = f"{win_n} {u2_info[1]} {m2_s} {word}, чем {lose_n} {u1_info[1]} {m1_s}."
+    return _RuntimeMathCalc(True, f"{int(g2)} - {int(g1)}", win_n, summary, kind="mass_diff")
+
+
+_STORY_ASK_RT_RE = _re.compile(
+    r"(?i)\bсколько\b(?:\s+(?P<noun>[а-яё]+))?[^?]{0,48}\b(?:стало|осталось|останется|теперь|оказалось|всего|сейчас)\b"
+)
+_STORY_INIT_CUE_RT_RE = _re.compile(
+    r"(?i)\b(?:было|лежал\w*|стоял\w*|сидел\w*|висел\w*|росл\w*|ехал\w*|плыл\w*|жил\w*|находил\w*|имел\w*|хранил\w*|у\s+[а-яё]+|в\s+[а-яё]+|на\s+[а-яё]+)\b"
+)
+_STORY_SUB_CUE_RT_RE = _re.compile(
+    r"(?i)\b(?:взял\w*|отдал\w*|съел\w*|убрал\w*|потратил\w*|продал\w*|улетел\w*|ушл\w*|ушел|ушла|ушли|"
+    r"вышл\w*|вышел|вышла|упал\w*|подарил\w*|потерял\w*|сорвал\w*|выпил\w*|забрал\w*|разбил\w*|снял\w*|списал\w*|увез\w*|исписал\w*)\b"
+)
+_STORY_ADD_CUE_RT_RE = _re.compile(
+    r"(?i)\b(?:положил\w*|поставил\w*|доложил\w*|подложил\w*|принес\w*|принёс\w*|купил\w*|докупил\w*|добавил\w*|прибавил\w*|"
+    r"прилетел\w*|пришл\w*|пришел|пришла|вошл\w*|вошел|нашел|нашла|нашл\w*|дал|дала|дали|привез\w*|привёз\w*|"
+    r"досыпал\w*|налил\w*|долил\w*|посадил\w*|вернул\w*|собрал\w*|приобрел\w*|приобрёл\w*)\b"
+)
+_STORY_ORDINAL_ONE_RT_RE = _re.compile(
+    r"(?i)\b(?:втор(?:ой|ое|ую)|треть(?:ий|е|ю)|четверт(?:ый|ое|ую)|пят(?:ый|ое|ую)|последн(?:ий|ее|юю))\b"
+    r"(?!\s+(?:мест\w*|дн\w*|день|час\w*|год\w*|раз\w*|класс\w*|этаж\w*|ряд\w*))"
+)
+
+
+def _solve_story_arithmetic_runtime(norm_text: str) -> _RuntimeMathCalc | None:
+    low = norm_text.lower().replace("ё", "е")
+    m_ask = _STORY_ASK_RT_RE.search(low)
+    if not m_ask:
+        return None
+    premise = _STORY_ORDINAL_ONE_RT_RE.sub("1", low[: m_ask.start()])
+    num_matches = list(_re.finditer(r"(?<![а-яa-z0-9_])\d+(?:\.\d+)?(?![а-яa-z0-9_])", premise))
+    if len(num_matches) < 2 or len(num_matches) > 6:
+        return None
+    first_m = num_matches[0]
+    init_before = premise[max(0, first_m.start() - 48) : first_m.start()]
+    init_after = premise[first_m.end() : min(len(premise), first_m.end() + 24)]
+    if not (_STORY_INIT_CUE_RT_RE.search(init_before) or _STORY_INIT_CUE_RT_RE.search(init_after)):
+        return None
+
+    expr_parts: list[str] = [first_m.group(0)]
+    running_vals: list[str] = []
+    cur_acc = float(first_m.group(0))
+    for idx in range(1, len(num_matches)):
+        prev_m = num_matches[idx - 1]
+        cur_m = num_matches[idx]
+        next_start = num_matches[idx + 1].start() if (idx + 1) < len(num_matches) else len(premise)
+        raw_between = premise[prev_m.end() : cur_m.start()]
+        after_raw = premise[cur_m.end() : min(next_start, cur_m.end() + 26)]
+        after_short = _re.split(
+            r"[.,;!?]|\b(?:а\s+потом|затем|после|но|а\s+[а-яё]+\s+(?:принес|положил|поставил|доложил|взял|отдал|купил|съел))\b",
+            after_raw,
+        )[0]
+        ctx_before = _re.split(r"[.!?;\n]|,\s*(?:а|но|затем|потом|после)\b|,", raw_between)[-1]
+        ctx = f"{ctx_before} {after_short}"
+        has_sub = bool(_STORY_SUB_CUE_RT_RE.search(ctx))
+        has_add = bool(_STORY_ADD_CUE_RT_RE.search(ctx))
+        if not has_sub and not has_add:
+            ctx_before = _re.split(r"[.!?;\n]|,\s*(?:а|но|затем|потом|после)\b", raw_between)[-1]
+            ctx = f"{ctx_before} {after_short}"
+            has_sub = bool(_STORY_SUB_CUE_RT_RE.search(ctx))
+            has_add = bool(_STORY_ADD_CUE_RT_RE.search(ctx))
+        v_num = float(cur_m.group(0))
+        if has_sub and not has_add:
+            expr_parts.append(f"- {cur_m.group(0)}")
+            cur_acc -= v_num
+        elif has_add and not has_sub:
+            expr_parts.append(f"+ {cur_m.group(0)}")
+            cur_acc += v_num
+        elif has_add and has_sub:
+            sub_positions = [sm.end() for sm in _STORY_SUB_CUE_RT_RE.finditer(ctx_before)]
+            add_positions = [am.end() for am in _STORY_ADD_CUE_RT_RE.finditer(ctx_before)]
+            last_sub = max(sub_positions) if sub_positions else -1
+            last_add = max(add_positions) if add_positions else -1
+            if last_add >= last_sub:
+                expr_parts.append(f"+ {cur_m.group(0)}")
+                cur_acc += v_num
+            else:
+                expr_parts.append(f"- {cur_m.group(0)}")
+                cur_acc -= v_num
+        else:
+            return None
+        running_vals.append(_fmt_num(cur_acc))
+
+    expr_str = " ".join(expr_parts)
+    ev = _safe_eval_expr(expr_str)
+    if not ev.ok:
+        return None
+    pretty_expr = expr_str.replace("- ", "− ")
+    ask_span = m_ask.group(0).lower()
+    res_verb = "осталось" if ("осталось" in ask_span or "останется" in ask_span) else "стало"
+    return _RuntimeMathCalc(
+        ok=True,
+        expr_str=expr_str,
+        result_str=ev.result_str,
+        russian_summary=f"Последовательный расчёт: {pretty_expr} = {ev.result_str}. Итого {res_verb}: {ev.result_str}.",
+        kind="story_math",
+        sub_results=tuple(running_vals),
+    )
+
+
+_WEEKDAYS_NOM_RT: tuple[str, ...] = (
+    "понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье",
+)
+_WEEKDAYS_STEM_RT: tuple[str, ...] = (
+    "понедельник", "вторник", "сред", "четверг", "пятниц", "суббот", "воскресень",
+)
+_WEEKDAY_PATS_RT: tuple[tuple[_re.Pattern[str], int], ...] = (
+    (_re.compile(r"(?i)\bпонедельник\w*\b"), 0),
+    (_re.compile(r"(?i)\bвторник\w*\b"), 1),
+    (_re.compile(r"(?i)\bсред[ауыеой]\w*\b"), 2),
+    (_re.compile(r"(?i)\bчетверг\w*\b"), 3),
+    (_re.compile(r"(?i)\bпятниц[ауыеой]\w*\b"), 4),
+    (_re.compile(r"(?i)\bсуббот[ауыеой]\w*\b"), 5),
+    (_re.compile(r"(?i)\bвоскресень[еяюем]\w*\b"), 6),
+)
+
+
+def _extract_day_offset_rt(clause: str) -> tuple[int, str] | None:
+    low = _replace_ru_num_spans(clause).lower().replace("ё", "е")
+    if _re.search(r"\bпозавчера\b", low):
+        return (-2, "позавчера")
+    if _re.search(r"\bпослезавтра\b", low):
+        return (2, "послезавтра")
+    m_after = _re.search(r"\bчерез\s+(\d{1,3})\s+дн\w*\b", low)
+    if m_after:
+        n = int(m_after.group(1))
+        return (n, f"через {n} дн.")
+    m_ago = _re.search(r"\b(\d{1,3})\s+дн\w*\s+назад\b", low)
+    if m_ago:
+        n = int(m_ago.group(1))
+        return (-n, f"{n} дн. назад")
+    if _re.search(r"\bвчера\b", low):
+        return (-1, "вчера")
+    if _re.search(r"\bзавтра\b", low):
+        return (1, "завтра")
+    if _re.search(r"\bсегодня\b", low):
+        return (0, "сегодня")
+    return None
+
+
+def _solve_weekday_shift_ru(user_text: str) -> dict[str, object] | None:
+    raw = " ".join(str(user_text or "").strip().split())
+    if not raw or len(raw) > 280:
+        return None
+    low = raw.lower().replace("ё", "е")
+    if "какой" not in low or "день" not in low:
+        return None
+    q_idx = low.find("какой")
+    cond_part = low[:q_idx]
+    ask_part = low[q_idx:]
+    if not cond_part.strip():
+        if_idx = low.find("если")
+        if if_idx <= 0:
+            return None
+        ask_part = low[:if_idx]
+        cond_part = low[if_idx:]
+
+    known_day: int | None = None
+    for pat, d_idx in _WEEKDAY_PATS_RT:
+        if pat.search(cond_part):
+            known_day = d_idx
+            break
+    if known_day is None:
+        return None
+    cond_off = _extract_day_offset_rt(cond_part)
+    ask_off = _extract_day_offset_rt(ask_part)
+    if cond_off is None or ask_off is None:
+        return None
+
+    off1, lbl1 = cond_off
+    off2, lbl2 = ask_off
+    today_idx = (known_day - off1) % 7
+    ans_idx = (today_idx + off2) % 7
+    known_nom = _WEEKDAYS_NOM_RT[known_day]
+    today_nom = _WEEKDAYS_NOM_RT[today_idx]
+    ans_nom = _WEEKDAYS_NOM_RT[ans_idx]
+    cond_verb = "будет" if off1 > 0 else (
+        ("была" if known_day in (2, 4, 5) else ("было" if known_day == 6 else "был")) if off1 < 0 else ""
+    )
+    target_verb = "будет" if off2 > 0 else (
+        ("была" if ans_idx in (2, 4, 5) else ("было" if ans_idx == 6 else "был")) if off2 < 0 else ""
+    )
+    cond_clause = f"Если сегодня {known_nom}" if off1 == 0 else f"Если {lbl1} {cond_verb} {known_nom}"
+    if off2 == 0:
+        summary = f"{cond_clause}, то сегодня {ans_nom}."
+    elif off1 == 0:
+        summary = f"Если сегодня {known_nom}, то {lbl2} {target_verb} {ans_nom}."
+    else:
+        summary = f"{cond_clause}, то сегодня {today_nom}, а {lbl2} {target_verb} {ans_nom}."
+    return {
+        "ok": True,
+        "answer_idx": ans_idx,
+        "answer_day": ans_nom,
+        "answer_stem": _WEEKDAYS_STEM_RT[ans_idx],
+        "today_day": today_nom,
+        "target_offset": off2,
+        "target_label": lbl2,
+        "calc_tag": f"{CALC_OPEN_TOKEN}weekday(today={today_nom}, {off2:+d}) = {ans_nom}{CALC_CLOSE_TOKEN}",
+        "russian_summary": summary,
+    }
+
+
+_OBLIQUE_NAME_TO_NOM_RT: dict[str, str] = {
+    "павла": "Павел", "петра": "Пётр", "льва": "Лев", "ильи": "Илья", "никиты": "Никита",
+    "луки": "Лука", "фомы": "Фома", "кузьмы": "Кузьма", "игоря": "Игорь",
+    "алексея": "Алексей", "дмитрия": "Дмитрий", "сергея": "Сергей", "андрея": "Андрей",
+    "николая": "Николай", "георгия": "Георгий", "василия": "Василий", "юрия": "Юрий",
+    "евгения": "Евгений", "григория": "Григорий", "валерия": "Валерий", "анатолия": "Анатолий",
+    "виталия": "Виталий", "арсения": "Арсений", "тимофея": "Тимофей", "матвея": "Матвей",
+    "натальи": "Наталья", "марии": "Мария", "дарьи": "Дарья", "софии": "София", "софьи": "Софья",
+    "юлии": "Юлия", "ксении": "Ксения", "евгении": "Евгения", "виктории": "Виктория",
+    "анастасии": "Анастасия", "любови": "Любовь", "ольги": "Ольга", "елены": "Елена",
+    "анны": "Анна", "маши": "Маша", "кати": "Катя", "тани": "Таня", "светы": "Света",
+    "ирины": "Ирина", "марины": "Марина", "вероники": "Вероника", "алины": "Алина",
+    "полины": "Полина", "татьяны": "Татьяна", "екатерины": "Екатерина", "светланы": "Светлана",
+    "оксаны": "Оксана", "галины": "Галина", "нины": "Нина", "веры": "Вера", "нади": "Надя",
+    "сони": "Соня", "ани": "Аня", "даши": "Даша", "юли": "Юля", "оли": "Оля",
+}
+_MALE_A_NAMES_RT: frozenset[str] = frozenset(
+    {"Илья", "Никита", "Лука", "Фома", "Кузьма", "Саша", "Петя", "Ваня", "Коля", "Миша", "Дима", "Паша", "Лёша"}
+)
+_OBLIQUE_COMMON_NOUN_TO_NOM_RT: dict[str, str] = {
+    "ели": "ель", "меди": "медь", "стали": "сталь", "ртути": "ртуть", "бронзы": "бронза",
+    "мыши": "мышь", "рыси": "рысь", "лошади": "лошадь", "ночи": "ночь", "осени": "осень",
+    "весны": "весна", "зимы": "зима", "лета": "лето", "золота": "золото", "серебра": "серебро",
+    "железа": "железо", "олова": "олово", "стекла": "стекло", "дерева": "дерево", "озера": "озеро",
+    "моря": "море", "солнца": "солнце", "ручья": "ручей", "воробья": "воробей", "муравья": "муравей",
+    "камня": "камень", "огня": "огонь", "угля": "уголь", "тополя": "тополь", "корабля": "корабль",
+    "автомобиля": "автомобиль", "медведя": "медведь", "оленя": "олень", "клёна": "клён", "клена": "клён",
+    "орла": "орёл", "зайца": "заяц", "льва": "лев", "берёзы": "берёза", "березы": "берёза",
+}
+_COMP_STOPWORDS_RT: frozenset[str] = frozenset(
+    {
+        "а", "и", "но", "да", "или", "что", "кто", "чем", "же", "то", "он", "она", "оно", "они",
+        "этот", "эта", "это", "всех", "них", "еще", "ещё", "гораздо", "заметно", "немного", "чуть", "сильно",
+    }
+)
+_COMP_AXES_RT: dict[str, tuple[str, int, str, str, str, str]] = {
+    "выше": ("height", 1, "высокий", "высокая", "низкий", "низкая"),
+    "ниже": ("height", -1, "высокий", "высокая", "низкий", "низкая"),
+    "старше": ("age", 1, "старший", "старшая", "младший", "младшая"),
+    "младше": ("age", -1, "старший", "старшая", "младший", "младшая"),
+    "моложе": ("age", -1, "старший", "старшая", "младший", "младшая"),
+    "быстрее": ("speed", 1, "быстрый", "быстрая", "медленный", "медленная"),
+    "медленнее": ("speed", -1, "быстрый", "быстрая", "медленный", "медленная"),
+    "тяжелее": ("weight", 1, "тяжёлый", "тяжёлая", "лёгкий", "лёгкая"),
+    "легче": ("weight", -1, "тяжёлый", "тяжёлая", "лёгкий", "лёгкая"),
+    "длиннее": ("length", 1, "длинный", "длинная", "короткий", "короткая"),
+    "короче": ("length", -1, "длинный", "длинная", "короткий", "короткая"),
+    "дороже": ("price", 1, "дорогой", "дорогая", "дешёвый", "дешёвая"),
+    "дешевле": ("price", -1, "дорогой", "дорогая", "дешёвый", "дешёвая"),
+    "сильнее": ("strength", 1, "сильный", "сильная", "слабый", "слабая"),
+    "слабее": ("strength", -1, "сильный", "сильная", "слабый", "слабая"),
+}
+_COMP_NEUTER_PAIR_RT: dict[str, tuple[str, str]] = {
+    "height": ("высокое", "низкое"),
+    "age": ("старшее", "младшее"),
+    "speed": ("быстрое", "медленное"),
+    "weight": ("тяжёлое", "лёгкое"),
+    "length": ("длинное", "короткое"),
+    "price": ("дорогое", "дешёвое"),
+    "strength": ("сильное", "слабое"),
+}
+_COMP_EDGE_RT_RE = _re.compile(
+    r"\b([А-Яа-яЁё]{2,22})\s+(?:(?:гораздо|заметно|немного|чуть|сильно)\s+)?"
+    r"(выше|ниже|старше|младше|моложе|быстрее|медленнее|тяжелее|легче|длиннее|короче|дороже|дешевле|сильнее|слабее)"
+    r"((?:,?\s+чем)?)\s+([А-Яа-яЁё]{2,22})\b"
+)
+
+
+def _lemmatize_entity_rt(
+    token: str,
+    known_nominatives: set[str],
+    *,
+    is_proper: bool,
+    has_chem: bool = False,
+) -> str:
+    low_orig = token.lower()
+    low = low_orig.replace("ё", "е")
+    if is_proper and low in _OBLIQUE_NAME_TO_NOM_RT:
+        cand = _OBLIQUE_NAME_TO_NOM_RT[low]
+        for kn in known_nominatives:
+            if kn.lower().replace("ё", "е") == cand.lower().replace("ё", "е"):
+                return kn
+        return cand
+    if (not is_proper) and not has_chem:
+        if low_orig in _OBLIQUE_COMMON_NOUN_TO_NOM_RT:
+            return _OBLIQUE_COMMON_NOUN_TO_NOM_RT[low_orig]
+        if low in _OBLIQUE_COMMON_NOUN_TO_NOM_RT:
+            return _OBLIQUE_COMMON_NOUN_TO_NOM_RT[low]
+    for kn in known_nominatives:
+        kn_low = kn.lower().replace("ё", "е")
+        if low == kn_low:
+            return kn
+        if len(kn_low) >= 3 and (
+            low == kn_low + "а"
+            or low == kn_low + "я"
+            or (kn_low.endswith(("а", "я")) and low[:-1] == kn_low[:-1] and low[-1] in ("ы", "и", "у", "ю", "е"))
+            or (kn_low.endswith("й") and low == kn_low[:-1] + "я")
+            or (kn_low.endswith("ь") and low == kn_low[:-1] + "я")
+        ):
+            return kn
+    if has_chem:
+        return token if is_proper else low_orig
+    if not is_proper:
+        if low_orig.endswith("ии") and len(low_orig) >= 4:
+            return low_orig[:-2] + "ия"
+        if low_orig.endswith("ы") and len(low_orig) >= 4:
+            return low_orig[:-1] + "а"
+        if low_orig.endswith("и") and len(low_orig) >= 4 and low[-2] in "гкхжшчщ":
+            return low_orig[:-1] + "а"
+        if low_orig.endswith("а") and len(low_orig) >= 4 and low[-2] not in "аеёиоуыэюя":
+            return low_orig[:-1]
+        return low_orig
+    if low.endswith("а") and len(token) >= 4 and low[-2] not in "аеёиоуыэюя":
+        return token[:-1]
+    return token
+
+
+def _is_fem_entity_rt(nom_name: str) -> bool:
+    if nom_name in _MALE_A_NAMES_RT:
+        return False
+    return nom_name.lower().endswith(("а", "я", "вь", "ель", "медь", "сталь", "ртуть", "мышь", "рысь", "лошадь", "осень", "ночь"))
+
+
+def _solve_transitive_chain_ru(user_text: str) -> dict[str, object] | None:
+    raw = " ".join(str(user_text or "").strip().split())
+    if not raw or len(raw) > 340:
+        return None
+    low_raw = raw.lower().replace("ё", "е")
+    if not any(qw in low_raw for qw in ("кто", "какой", "какая", "какое", "что")):
+        return None
+    raw_matches = [
+        m
+        for m in _COMP_EDGE_RT_RE.finditer(raw)
+        if m.group(1).lower().replace("ё", "е") not in _COMP_STOPWORDS_RT
+        and m.group(4).lower().replace("ё", "е") not in _COMP_STOPWORDS_RT
+    ]
+    if len(raw_matches) < 2:
+        return None
+    has_mid_upper = any(
+        (m.start(1) > 0 and raw[m.start(1) - 1] not in ".!?" and (m.start(1) < 2 or raw[m.start(1) - 2] not in ".!?") and m.group(1)[0].isupper())
+        or m.group(4)[0].isupper()
+        for m in raw_matches
+    )
+    is_proper = ("кто" in low_raw) or has_mid_upper
+    nominatives = {
+        (m.group(1) if is_proper else m.group(1).lower())
+        for m in raw_matches
+    }
+    axis_meta = _COMP_AXES_RT[raw_matches[0].group(2).lower()]
+    axis_id = axis_meta[0]
+
+    edges: list[tuple[str, str]] = []
+    nodes: set[str] = set()
+    for m in raw_matches:
+        lhs_raw, comp_w, chem_part, rhs_raw = m.group(1), m.group(2).lower(), m.group(3), m.group(4)
+        c_meta = _COMP_AXES_RT.get(comp_w)
+        if c_meta is None or c_meta[0] != axis_id:
+            return None
+        lhs_in = lhs_raw if is_proper else lhs_raw.lower()
+        rhs_in = rhs_raw if is_proper else rhs_raw.lower()
+        lhs = _lemmatize_entity_rt(lhs_in, nominatives, is_proper=is_proper, has_chem=True)
+        rhs = _lemmatize_entity_rt(rhs_in, nominatives, is_proper=is_proper, has_chem=bool(chem_part.strip()))
+        if lhs == rhs:
+            return None
+        edges.append((lhs, rhs) if c_meta[1] > 0 else (rhs, lhs))
+        nodes.add(lhs)
+        nodes.add(rhs)
+
+    if len(nodes) < 3 or len(nodes) > 6:
+        return None
+    adj: dict[str, set[str]] = {nd: set() for nd in nodes}
+    indeg: dict[str, int] = {nd: 0 for nd in nodes}
+    for hi, lo in edges:
+        if lo not in adj[hi]:
+            adj[hi].add(lo)
+            indeg[lo] += 1
+    order: list[str] = []
+    ready = [nd for nd, d in indeg.items() if d == 0]
+    while ready:
+        if len(ready) != 1:
+            return None
+        cur = ready.pop()
+        order.append(cur)
+        for nxt in adj[cur]:
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                ready.append(nxt)
+    if len(order) != len(nodes):
+        return None
+
+    e_max, e_min = order[0], order[-1]
+    _, _, max_m, max_f, min_m, min_f = axis_meta
+    max_n, min_n = _COMP_NEUTER_PAIR_RT[axis_id]
+    q_tail = raw[raw_matches[-1].end() :].lower().replace("ё", "е")
+    pos_max = -1
+    for kw in (max_m[:4], "выше всех", "старше всех", "быстрее всех", "тяжелее всех", "сильнее всех"):
+        idx = q_tail.find(kw)
+        if idx >= 0 and (pos_max < 0 or idx < pos_max):
+            pos_max = idx
+    pos_min = -1
+    for kw in (min_m[:4], "ниже всех", "младше всех", "моложе всех", "медленнее всех", "легче всех", "слабее всех"):
+        idx = q_tail.find(kw)
+        if idx >= 0 and (pos_min < 0 or idx < pos_min):
+            pos_min = idx
+
+    use_neuter_q = ("какое" in q_tail) or ("самое" in q_tail)
+    if use_neuter_q:
+        max_phrase = f"самое {max_n}"
+        min_phrase = f"самое {min_n}"
+    else:
+        max_phrase = f"самая {max_f}" if _is_fem_entity_rt(e_max) else (f"самое {max_n}" if e_max.endswith(("о", "е")) else f"самый {max_m}")
+        min_phrase = f"самая {min_f}" if _is_fem_entity_rt(e_min) else (f"самое {min_n}" if e_min.endswith(("о", "е")) else f"самый {min_m}")
+    chain_str = " > ".join(order)
+    ask_both = (pos_min >= 0 and pos_max >= 0) or (pos_min < 0 and pos_max < 0)
+    if pos_min >= 0 and pos_max >= 0:
+        summary = (
+            f"{min_phrase.capitalize()} — {e_min}, а {max_phrase} — {e_max} ({chain_str})."
+            if pos_min < pos_max
+            else f"{max_phrase.capitalize()} — {e_max}, а {min_phrase} — {e_min} ({chain_str})."
+        )
+    elif pos_min >= 0:
+        summary = f"{min_phrase.capitalize()} из них — {e_min} ({chain_str})."
+    else:
+        summary = f"{max_phrase.capitalize()} из них — {e_max} ({chain_str})."
+    return {
+        "ok": True,
+        "order": order,
+        "max_entity": e_max,
+        "min_entity": e_min,
+        "ask_min": pos_min >= 0 or ask_both,
+        "ask_max": pos_max >= 0 or ask_both,
+        "calc_tag": f"{CALC_OPEN_TOKEN}order({chain_str}): max={e_max}, min={e_min}{CALC_CLOSE_TOKEN}",
+        "russian_summary": summary,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Multi-Word Negative Constraint Stemmer & Format / Word-Limit Post-Verification
+# ---------------------------------------------------------------------------
+
+_NEG_CLAUSE_RT_RE = _re.compile(
+    r"(?i)(?:не\s+(?:использу(?:й|йте|я)|употребля(?:й|йте|я))\s+(?:слов[ао]?|корн[ией])|"
+    r"без\s+(?:использования\s+|употребления\s+)?слов[ао]?)\s*:?\s*([^\n.?!]+)"
+)
+_NEG_QUOTED_RT_RE = _re.compile(r"[\"«'`]([А-Яа-яЁёA-Za-z-]{2,32})[\"»'`]")
+_NEG_STOPWORDS_RT: frozenset[str] = frozenset(
+    {
+        "и", "или", "а", "но", "также", "ни", "слово", "слова", "слов", "корень", "корни",
+        "однокоренные", "однокоренных", "однокоренными", "им", "ним", "них", "производные",
+        "формы", "форм", "варианты", "их",
+    }
+)
+_EXPLICIT_STEM_ALTS_RT: dict[str, tuple[str, ...]] = {
+    "снег": ("снег", "снеж"),
+    "снеж": ("снег", "снеж"),
+    "холод": ("холод", "охлажд"),
+    "мороз": ("мороз", "морож"),
+    "дерево": ("дерев", "древес", "дров"),
+    "дерев": ("дерев", "древес", "дров"),
+    "лес": ("лес",),
+    "вода": ("вод",),
+    "огонь": ("огон", "огн"),
+    "ветер": ("ветер", "ветр"),
+    "лёд": ("лед", "льд", "ледян"),
+    "лед": ("лед", "льд", "ледян"),
+    "солнце": ("солнц", "солнеч"),
+    "дождь": ("дожд",),
+    "туча": ("туч",),
+    "жара": ("жар",),
+    "зной": ("зной", "знои"),
+    "песок": ("песок", "песк", "песчан"),
+    "волна": ("волн",),
+    "луна": ("лун",),
+    "звезда": ("звезд",),
+    "трава": ("трав",),
+    "камень": ("камен", "камн"),
+    "река": ("рек", "реч"),
+    "облако": ("облак", "облач"),
+    "свет": ("свет", "свеч", "освещ"),
+    "пух": ("пух", "пуш"),
+}
+_RU_INFL_ENDINGS_RT: tuple[str, ...] = (
+    "ами", "ями", "ого", "его", "ому", "ему", "ыми", "ими",
+    "ая", "яя", "ое", "ее", "ые", "ие", "ой", "ей", "ый", "ий",
+    "ам", "ям", "ах", "ях", "ом", "ем", "ов", "ев", "ью", "ия",
+    "а", "я", "о", "е", "ы", "и", "у", "ю", "ь",
+)
+
+
+def _extract_negative_stems_runtime(user_text: str) -> tuple[str, ...]:
+    raw = str(user_text or "").strip()
+    if not raw:
+        return ()
+    m = _NEG_CLAUSE_RT_RE.search(raw)
+    if not m:
+        return ()
+    tail_clean = _re.sub(r"\([^)]*однокорен[^)]*\)", " ", m.group(1), flags=_re.IGNORECASE)
+    quoted = [w.strip().lower().replace("ё", "е") for w in _NEG_QUOTED_RT_RE.findall(tail_clean)]
+    words: list[str] = []
+    seen_w: set[str] = set()
+    for qw in quoted:
+        if len(qw) >= 2 and qw not in _NEG_STOPWORDS_RT and qw not in seen_w:
+            seen_w.add(qw)
+            words.append(qw)
+    if not words:
+        for tok in _re.findall(r"[А-Яа-яЁёA-Za-z-]{2,32}", tail_clean):
+            w = tok.lower().replace("ё", "е")
+            if w in _NEG_STOPWORDS_RT or w.startswith("однокорен"):
+                continue
+            if w not in seen_w:
+                seen_w.add(w)
+                words.append(w)
+    words = words[:8]
+    if not words:
+        return ()
+
+    stems: list[str] = []
+    seen_s: set[str] = set()
+
+    def _add_st(s: str) -> None:
+        sc = s.strip().lower().replace("ё", "е")
+        if len(sc) >= 3 and sc not in seen_s:
+            seen_s.add(sc)
+            stems.append(sc)
+
+    for w in words:
+        if len(w) == 2 and w not in seen_s:
+            seen_s.add(w)
+            stems.append(w)
+            continue
+        _add_st(w)
+        if w in _EXPLICIT_STEM_ALTS_RT:
+            for alt in _EXPLICIT_STEM_ALTS_RT[w]:
+                _add_st(alt)
+        base = w
+        for suf in _RU_INFL_ENDINGS_RT:
+            if w.endswith(suf) and (len(w) - len(suf)) >= 3:
+                base = w[: -len(suf)]
+                break
+        _add_st(base)
+        if base in _EXPLICIT_STEM_ALTS_RT:
+            for alt in _EXPLICIT_STEM_ALTS_RT[base]:
+                _add_st(alt)
+        if len(base) >= 4:
+            last = base[-1]
+            if last in ("г", "з"):
+                _add_st(base[:-1] + "ж")
+            elif last == "к":
+                _add_st(base[:-1] + "ч")
+            elif last == "х":
+                _add_st(base[:-1] + "ш")
+    return tuple(stems)
+
+
+_COMPRESS_LIMIT_RE = _re.compile(
+    r"(?i)\bсократи\w*\b[^:\"\n]{0,70}?\bдо\s+(\d{1,2}|двух|трех|трёх|четырех|четырёх|пяти|шести|семи|восьми)\s+слов\b"
+)
+_TRAILING_DANGLING_WORDS: frozenset[str] = frozenset(
+    {"и", "а", "но", "да", "или", "в", "на", "с", "со", "к", "ко", "по", "из", "из-за", "от", "до", "для", "у", "о", "об", "за", "над", "под"}
+)
+
+
+def _postcheck_strict_format_ru(clean_prompt: str, final_text: str) -> str:
+    if not final_text:
+        return final_text
+    low_p = clean_prompt.lower().replace("ё", "е")
+
+    # 1. Strict comma-separated items WITHOUT periods, numbers, or intro words
+    if "через запятую" in low_p and any(
+        k in low_p for k in ("без точек", "без точки", "без номеров", "без нумерации", "без лишних слов", "без вступлений")
+    ):
+        norm_p = _replace_ru_num_spans(low_p)
+        m_cnt = _re.search(r"\b(?:ровно\s+|любых\s+)?(\d{1,2})\b", norm_p)
+        req_k = int(m_cnt.group(1)) if m_cnt else 0
+        cand = final_text.strip()
+        if ":" in cand and len(cand.split(":", 1)[0].split()) <= 6:
+            cand = cand.split(":", 1)[1].strip()
+        raw_items = _re.split(r"[,\n;]+", cand)
+        cleaned_items: list[str] = []
+        for it in raw_items:
+            s = _re.sub(r"^\s*(?:\d+[.)]\s*|[-•–—]\s*)", "", it).strip()
+            s = s.strip(" .!?:;\"'«»")
+            s = _re.sub(r"\s+", " ", s)
+            if s and not _re.fullmatch(r"\d+", s):
+                cleaned_items.append(s)
+        if len(cleaned_items) >= 2:
+            if 2 <= req_k <= len(cleaned_items):
+                cleaned_items = cleaned_items[:req_k]
+            return ", ".join(cleaned_items)
+
+    # 2. Hard word-limit sentence compression (`Сократи ... до N слов`)
+    m_comp = _COMPRESS_LIMIT_RE.search(low_p)
+    if m_comp:
+        raw_lim = m_comp.group(1)
+        if raw_lim.isdigit():
+            max_w = int(raw_lim)
+        else:
+            parsed = _parse_ru_words([raw_lim])
+            max_w = int(parsed) if parsed is not None else 5
+        if 2 <= max_w <= 12:
+            cand = final_text.strip().strip("\"«»'")
+            if ":" in cand and len(cand.split(":", 1)[0].split()) <= 4:
+                cand = cand.split(":", 1)[1].strip().strip("\"«»'")
+            first_sent = _re.split(r"(?<=[.!?])\s+", cand)[0].strip()
+            word_spans = list(_re.finditer(r"[А-Яа-яЁёA-Za-z0-9]+(?:-[А-Яа-яЁёA-Za-z0-9]+)*", first_sent))
+            if len(word_spans) > max_w:
+                kept = [ws.group(0) for ws in word_spans[:max_w]]
+                while len(kept) > 2 and kept[-1].lower().replace("ё", "е") in _TRAILING_DANGLING_WORDS:
+                    kept.pop()
+                return " ".join(kept).rstrip(".,;:!?") + "."
+            if first_sent and len(word_spans) >= 2 and cand != first_sent:
+                return first_sent
+
+    return final_text
 
 
 _DAEMON_FEM_TO_MASC: dict[str, str] = {
@@ -1019,7 +1704,10 @@ INTENT_CLOSE_ID = 6
 ASSISTANT_ID = 7
 CODE_OPEN_ID = 8
 CODE_CLOSE_ID = 9
+THINK_OPEN_ID = 10
+THINK_CLOSE_ID = 11
 BYTE_TOKEN_OFFSET = 10
+BYTE_TOKEN_OFFSET_V2 = 12
 
 SPECIAL_TOKENS_V1: tuple[str, ...] = (
     "<|pad|>",
@@ -1033,18 +1721,41 @@ SPECIAL_TOKENS_V1: tuple[str, ...] = (
     "<|code|>",
     "<|/code|>",
 )
-SPECIAL_TOKEN_TO_ID = {tok: idx for idx, tok in enumerate(SPECIAL_TOKENS_V1)}
-ID_TO_SPECIAL_TOKEN = {idx: tok for idx, tok in enumerate(SPECIAL_TOKENS_V1)}
-_SPECIAL_SPLIT_RE = _re.compile("(" + "|".join(_re.escape(t) for t in SPECIAL_TOKENS_V1) + ")")
+SPECIAL_TOKENS_V2: tuple[str, ...] = (
+    *SPECIAL_TOKENS_V1,
+    "<|think|>",
+    "<|/think|>",
+)
+_SPECIAL_SPLIT_RE_V1 = _re.compile("(" + "|".join(_re.escape(t) for t in SPECIAL_TOKENS_V1) + ")")
+_SPECIAL_SPLIT_RE_V2 = _re.compile("(" + "|".join(_re.escape(t) for t in SPECIAL_TOKENS_V2) + ")")
 _PRETOKENIZE_RE = _re.compile(r"<\|/?calc\|>| ?[А-Яа-яЁёA-Za-z]+| ?[0-9]{1,3}| ?[^\sА-Яа-яЁёA-Za-z0-9]+|\s+")
+_CYR_CHAR_RE = _re.compile(r"[А-Яа-яЁё]")
+_DIGIT_CHAR_RE = _re.compile(r"[0-9]")
 
 
 class _RuntimeBpeTokenizer:
-    """Self-contained runtime reader for `SkynetSeedTokenizerV1` `tokenizer.json` (`4096` & `8192+`)."""
+    """Self-contained runtime reader for `SkynetSeedTokenizerV1` `tokenizer.json` (`v0.1` `4096/8192` & `v0.2` `12288+`)."""
 
     def __init__(self, doc: dict) -> None:
         self.vocab_size = int(doc.get("vocab_size") or 4096)
-        token_bytes: list[bytes] = [b""] * BYTE_TOKEN_OFFSET + [bytes([b]) for b in range(256)]
+        raw_sp = doc.get("special_tokens")
+        if isinstance(raw_sp, list) and len(raw_sp) in (len(SPECIAL_TOKENS_V1), len(SPECIAL_TOKENS_V2)):
+            eff_sp = tuple(str(t) for t in raw_sp)
+        elif self.vocab_size >= 12288:
+            eff_sp = SPECIAL_TOKENS_V2
+        else:
+            eff_sp = SPECIAL_TOKENS_V1
+
+        self.special_tokens: tuple[str, ...] = eff_sp
+        self.byte_token_offset: int = len(eff_sp)
+        self.special_to_id: dict[str, int] = {tok: idx for idx, tok in enumerate(eff_sp)}
+        self.id_to_special: dict[int, str] = {idx: tok for idx, tok in enumerate(eff_sp)}
+        self.think_open_id: int | None = self.special_to_id.get("<|think|>")
+        self.think_close_id: int | None = self.special_to_id.get("<|/think|>")
+        self._special_split_re = _SPECIAL_SPLIT_RE_V2 if eff_sp == SPECIAL_TOKENS_V2 else _SPECIAL_SPLIT_RE_V1
+
+        offset = self.byte_token_offset
+        token_bytes: list[bytes] = [b""] * offset + [bytes([b]) for b in range(256)]
         merge_ranks: dict[tuple[int, int], tuple[int, int]] = {}
         for rank, pair in enumerate(doc.get("merges") or ()):
             a, b = int(pair[0]), int(pair[1])
@@ -1055,19 +1766,69 @@ class _RuntimeBpeTokenizer:
         self._merge_ranks = merge_ranks
         self._cache: dict[bytes, tuple[int, ...]] = {}
 
+        # Precompute lowercase decoded strings, mid-word digit-Cyrillic glue sets & `.Слово` punct-letter glue sets (< 2 ms)
+        low_strs: list[str] = [""] * offset
+        mixed_dc: list[int] = []
+        internal_punct_alpha: list[int] = []
+        ends_digit: set[int] = set()
+        ends_cyr: set[int] = set()
+        ends_punct: set[int] = set()
+        nospace_cyr_start: list[int] = []
+        nospace_digit_start: list[int] = []
+        nospace_alpha_start: list[int] = []
+        punct_alpha_re = _re.compile(r"[.!?,;:][А-Яа-яЁёA-Za-z]")
+        alpha_char_re = _re.compile(r"[А-Яа-яЁёA-Za-z]")
+        for tid in range(offset, len(token_bytes)):
+            tb = token_bytes[tid]
+            s_dec = tb.decode("utf-8", errors="ignore")
+            low_strs.append(s_dec.lower().replace("ё", "е"))
+            if not s_dec:
+                continue
+            s_nosp = s_dec.strip()
+            if s_nosp and (" " not in s_nosp) and _DIGIT_CHAR_RE.search(s_nosp) and _CYR_CHAR_RE.search(s_nosp):
+                mixed_dc.append(tid)
+            if punct_alpha_re.search(s_dec):
+                internal_punct_alpha.append(tid)
+            last_ch = s_dec[-1]
+            if "0" <= last_ch <= "9":
+                ends_digit.add(tid)
+            elif _CYR_CHAR_RE.match(last_ch):
+                ends_cyr.add(tid)
+            elif last_ch in ".!?,;:":
+                ends_punct.add(tid)
+            first_ch = s_dec[0]
+            if _CYR_CHAR_RE.match(first_ch):
+                nospace_cyr_start.append(tid)
+                nospace_alpha_start.append(tid)
+            elif alpha_char_re.match(first_ch):
+                nospace_alpha_start.append(tid)
+            elif "0" <= first_ch <= "9":
+                nospace_digit_start.append(tid)
+
+        self._token_low_str: tuple[str, ...] = tuple(low_strs)
+        self._mixed_digit_cyr_ids: tuple[int, ...] = tuple(mixed_dc)
+        self._internal_punct_alpha_ids: tuple[int, ...] = tuple(internal_punct_alpha)
+        self._ends_with_digit_ids: frozenset[int] = frozenset(ends_digit)
+        self._ends_with_cyr_ids: frozenset[int] = frozenset(ends_cyr)
+        self._ends_with_punct_ids: frozenset[int] = frozenset(ends_punct)
+        self._nospace_cyr_start_ids: tuple[int, ...] = tuple(nospace_cyr_start)
+        self._nospace_digit_start_ids: tuple[int, ...] = tuple(nospace_digit_start)
+        self._nospace_alpha_start_ids: tuple[int, ...] = tuple(nospace_alpha_start)
+
     @classmethod
     def load(cls, path: Path) -> "_RuntimeBpeTokenizer":
         return cls(json.loads(path.read_text(encoding="utf-8")))
 
     def _encode_chunk(self, raw_b: bytes) -> tuple[int, ...]:
+        offset = self.byte_token_offset
         if not raw_b:
             return ()
         if len(raw_b) == 1:
-            return (raw_b[0] + BYTE_TOKEN_OFFSET,)
+            return (raw_b[0] + offset,)
         hit = self._cache.get(raw_b)
         if hit is not None:
             return hit
-        ids = [b + BYTE_TOKEN_OFFSET for b in raw_b]
+        ids = [b + offset for b in raw_b]
         ranks = self._merge_ranks
         while len(ids) >= 2:
             best_rank = 1_000_000_000
@@ -1100,10 +1861,11 @@ class _RuntimeBpeTokenizer:
 
     def encode(self, text: str) -> list[int]:
         out: list[int] = []
-        for seg in _SPECIAL_SPLIT_RE.split(str(text or "")):
+        sp_map = self.special_to_id
+        for seg in self._special_split_re.split(str(text or "")):
             if not seg:
                 continue
-            sp = SPECIAL_TOKEN_TO_ID.get(seg)
+            sp = sp_map.get(seg)
             if sp is not None:
                 out.append(sp)
             else:
@@ -1113,25 +1875,37 @@ class _RuntimeBpeTokenizer:
 
     def token_to_bytes(self, tid: int) -> bytes:
         t = int(tid)
-        if 0 <= t < BYTE_TOKEN_OFFSET:
-            return ID_TO_SPECIAL_TOKEN[t].encode("utf-8")
-        if BYTE_TOKEN_OFFSET <= t < len(self._token_bytes):
+        offset = self.byte_token_offset
+        if 0 <= t < offset:
+            return self.id_to_special[t].encode("utf-8")
+        if offset <= t < len(self._token_bytes):
             return self._token_bytes[t]
         return bytes([32 + (t % 95)])
 
 
 class _SeedStreamFilter:
-    """Separates `<|intent|>...<|/intent|><|assistant|>` and `<|calc|>` from clean UTF-8 visible answer deltas."""
+    """Separates `<|intent|>...<|/intent|><|assistant|>`, `<|think|>...<|/think|>`, and `<|calc|>` from visible deltas."""
 
     def __init__(self, tok: _RuntimeBpeTokenizer) -> None:
         self.tok = tok
         self._in_intent = True
+        self._in_think = False
         self._saw_assistant = False
         self._intent_buf = bytearray()
+        self._think_buf = bytearray()
+        self._think_parts: list[str] = []
         self._vis_buf = bytearray()
         self.predicted_intent: str = ""
         self._emitted_any = False
         self._calc_hold: str = ""
+
+    @property
+    def in_think(self) -> bool:
+        return self._in_think
+
+    @property
+    def thinking_text(self) -> str:
+        return "".join(self._think_parts).strip()
 
     @staticmethod
     def _pop_utf8(buf: bytearray) -> str:
@@ -1155,43 +1929,59 @@ class _SeedStreamFilter:
         del buf[:emit_n]
         return s
 
-    def _strip_calc_stream(self, chunk: str, *, final: bool = False) -> str:
+    def _strip_inline_tags_stream(self, chunk: str, *, final: bool = False) -> str:
         if not chunk and not self._calc_hold:
             return ""
         buf = self._calc_hold + chunk
         self._calc_hold = ""
+        for m_th in _THINK_BLOCK_EXTRACT_RE.finditer(buf):
+            inner_th = m_th.group(1).strip()
+            if inner_th:
+                self._think_parts.append(inner_th)
+        buf = _THINK_BLOCK_EXTRACT_RE.sub("", buf)
         buf = _CALC_BLOCK_STRIP_RE.sub("", buf)
         if not final:
-            oi = buf.find(CALC_OPEN_TOKEN)
-            if oi >= 0:
-                emit = buf[:oi]
-                self._calc_hold = buf[oi:]
-                if len(self._calc_hold) > 160:
-                    emit += self._calc_hold.replace(CALC_OPEN_TOKEN, "").replace(CALC_CLOSE_TOKEN, "")
-                    self._calc_hold = ""
-                return emit
-            for tag in (CALC_OPEN_TOKEN, CALC_CLOSE_TOKEN):
+            for open_tok in (CALC_OPEN_TOKEN, THINK_OPEN_TOKEN):
+                oi = buf.find(open_tok)
+                if oi >= 0:
+                    emit = buf[:oi]
+                    self._calc_hold = buf[oi:]
+                    if len(self._calc_hold) > 260:
+                        emit += (
+                            self._calc_hold.replace(CALC_OPEN_TOKEN, "")
+                            .replace(CALC_CLOSE_TOKEN, "")
+                            .replace(THINK_OPEN_TOKEN, "")
+                            .replace(THINK_CLOSE_TOKEN, "")
+                        )
+                        self._calc_hold = ""
+                    return emit
+            for tag in (CALC_OPEN_TOKEN, CALC_CLOSE_TOKEN, THINK_OPEN_TOKEN, THINK_CLOSE_TOKEN):
                 for plen in range(len(tag) - 1, 1, -1):
                     if buf.endswith(tag[:plen]):
                         self._calc_hold = buf[-plen:]
                         return buf[:-plen]
-        return buf.replace(CALC_OPEN_TOKEN, "").replace(CALC_CLOSE_TOKEN, "")
+        return (
+            buf.replace(CALC_OPEN_TOKEN, "")
+            .replace(CALC_CLOSE_TOKEN, "")
+            .replace(THINK_OPEN_TOKEN, "")
+            .replace(THINK_CLOSE_TOKEN, "")
+        )
 
-    def feed(self, tid: int) -> tuple[str | None, str]:
+    def feed(self, tid: int) -> tuple[str | None, str, str]:
         t = int(tid)
         if t in (PAD_ID, BOS_ID, EOS_ID, SYSTEM_ID, USER_ID):
-            return (None, "")
+            return (None, "", "")
         if t == INTENT_OPEN_ID:
             if not self._saw_assistant and not self.predicted_intent:
                 self._in_intent = True
-            return (None, "")
+            return (None, "", "")
         if t == INTENT_CLOSE_ID:
             if self._in_intent:
                 self._in_intent = False
                 self.predicted_intent = bytes(self._intent_buf).decode("utf-8", errors="replace").strip()
                 self._intent_buf.clear()
-                return (self.predicted_intent, "")
-            return (None, "")
+                return (self.predicted_intent, "", "")
+            return (None, "", "")
         if t == ASSISTANT_ID:
             if self._in_intent:
                 self._in_intent = False
@@ -1200,15 +1990,41 @@ class _SeedStreamFilter:
                 if raw_it and not self.predicted_intent:
                     self.predicted_intent = raw_it
                     self._saw_assistant = True
-                    return (raw_it, "")
+                    return (raw_it, "", "")
             self._saw_assistant = True
-            return (None, "")
+            return (None, "", "")
+        if self.tok.think_open_id is not None and t == self.tok.think_open_id:
+            if not self._in_intent:
+                self._in_think = True
+            return (None, "", "")
+        if self.tok.think_close_id is not None and t == self.tok.think_close_id:
+            th_d = ""
+            if self._in_think:
+                self._in_think = False
+                if self._think_buf:
+                    th_d = bytes(self._think_buf).decode("utf-8", errors="replace")
+                    self._think_buf.clear()
+                    if th_d:
+                        self._think_parts.append(th_d)
+            return (None, "", th_d)
         if t == CODE_OPEN_ID:
+            if self._in_think:
+                self._think_buf.extend(b"\n```python\n")
+                th_c = self._pop_utf8(self._think_buf)
+                if th_c:
+                    self._think_parts.append(th_c)
+                return (None, "", th_c)
             self._vis_buf.extend(b"\n```python\n")
-            return (None, self._strip_calc_stream(self._pop_utf8(self._vis_buf)))
+            return (None, self._strip_inline_tags_stream(self._pop_utf8(self._vis_buf)), "")
         if t == CODE_CLOSE_ID:
+            if self._in_think:
+                self._think_buf.extend(b"\n```\n")
+                th_c = self._pop_utf8(self._think_buf)
+                if th_c:
+                    self._think_parts.append(th_c)
+                return (None, "", th_c)
             self._vis_buf.extend(b"\n```\n")
-            return (None, self._strip_calc_stream(self._pop_utf8(self._vis_buf)))
+            return (None, self._strip_inline_tags_stream(self._pop_utf8(self._vis_buf)), "")
 
         rb = self.tok.token_to_bytes(t)
         if self._in_intent:
@@ -1217,27 +2033,43 @@ class _SeedStreamFilter:
                 self._in_intent = False
                 self._vis_buf.extend(self._intent_buf)
                 self._intent_buf.clear()
-                return (None, self._strip_calc_stream(self._pop_utf8(self._vis_buf)))
-            return (None, "")
+                return (None, self._strip_inline_tags_stream(self._pop_utf8(self._vis_buf)), "")
+            return (None, "", "")
+
+        if self._in_think:
+            self._think_buf.extend(rb)
+            th_d = self._pop_utf8(self._think_buf)
+            if th_d:
+                self._think_parts.append(th_d)
+            if sum(len(x) for x in self._think_parts) > 360:
+                self._in_think = False
+            return (None, "", th_d)
 
         self._vis_buf.extend(rb)
-        d = self._strip_calc_stream(self._pop_utf8(self._vis_buf))
+        d = self._strip_inline_tags_stream(self._pop_utf8(self._vis_buf))
         if not self._emitted_any and d:
             d = d.lstrip()
             if d:
                 self._emitted_any = True
-        return (None, d)
+        return (None, d, "")
 
     def flush(self) -> str:
         if self._in_intent and self._intent_buf:
             self._vis_buf.extend(self._intent_buf)
             self._intent_buf.clear()
             self._in_intent = False
+        if self._in_think:
+            if self._think_buf:
+                th_tail = bytes(self._think_buf).decode("utf-8", errors="replace")
+                self._think_buf.clear()
+                if th_tail:
+                    self._think_parts.append(th_tail)
+            self._in_think = False
         rem_utf8 = ""
         if self._vis_buf:
             rem_utf8 = bytes(self._vis_buf).decode("utf-8", errors="replace")
             self._vis_buf.clear()
-        rem = self._strip_calc_stream(rem_utf8, final=True)
+        rem = self._strip_inline_tags_stream(rem_utf8, final=True)
         if not rem:
             return ""
         return rem.lstrip() if not self._emitted_any else rem
@@ -1259,17 +2091,56 @@ VAL_CHECK_INTERVAL_STEPS = 80
 
 @dataclass
 class SeedModelConfig:
-    vocab_size: int = 8192
-    d_model: int = 384
-    n_layers: int = 6
-    n_heads: int = 6
-    n_kv_heads: int = 2
-    d_ff: int = 1024
-    max_seq_len: int = 320
+    vocab_size: int = 12288
+    d_model: int = 512
+    n_layers: int = 8
+    n_heads: int = 8
+    n_kv_heads: int = 4
+    d_ff: int = 1408
+    max_seq_len: int = 384
     rope_theta: float = 10000.0
     norm_eps: float = 1e-6
     tie_word_embeddings: bool = True
     dropout: float = 0.08
+
+    @property
+    def ffn_dim(self) -> int:
+        return self.d_ff
+
+
+def _make_seed_config_for_vocab(vocab_size: int, raw_cfg: dict | None = None) -> SeedModelConfig:
+    vs = int(vocab_size or 12288)
+    if isinstance(raw_cfg, dict) and raw_cfg:
+        eff_vs = int(raw_cfg.get("vocab_size") or vs)
+        base = _make_seed_config_for_vocab(eff_vs, raw_cfg=None)
+        merged = asdict(base)
+        if "ffn_dim" in raw_cfg and "d_ff" not in raw_cfg:
+            merged["d_ff"] = int(raw_cfg["ffn_dim"])
+        for k in SeedModelConfig.__dataclass_fields__:
+            if k in raw_cfg and raw_cfg[k] is not None:
+                merged[k] = raw_cfg[k]
+        return SeedModelConfig(**merged)
+    if vs >= 12288:
+        return SeedModelConfig(
+            vocab_size=vs,
+            d_model=512,
+            n_layers=8,
+            n_heads=8,
+            n_kv_heads=4,
+            d_ff=1408,
+            max_seq_len=384,
+            dropout=0.08,
+        )
+    return SeedModelConfig(
+        vocab_size=vs,
+        d_model=384,
+        n_layers=6,
+        n_heads=6,
+        n_kv_heads=2,
+        d_ff=1024,
+        max_seq_len=320,
+        dropout=0.08,
+    )
 
 
 class RMSNorm(nn.Module):
@@ -1455,7 +2326,13 @@ class SkynetSeedTransformerV1(nn.Module):
 
         cos = self._rope_cos[start_pos:end_pos]
         sin = self._rope_sin[start_pos:end_pos]
-        x = self.tok_emb(input_ids)
+        # Armor 3: always guard embedding indices on device so CUDA device-side assert is impossible!
+        safe_ids = torch.where(
+            (input_ids >= 0) & (input_ids < self.cfg.vocab_size),
+            input_ids,
+            PAD_ID,
+        )
+        x = self.tok_emb(safe_ids)
         if self.training and self.cfg.dropout > 0.0:
             x = F.dropout(x, p=float(self.cfg.dropout), training=True)
 
@@ -1471,9 +2348,14 @@ class SkynetSeedTransformerV1(nn.Module):
         loss: torch.Tensor | None = None
         if labels is not None:
             eff_ls = float(label_smoothing) if self.training else 0.0
+            safe_labels = torch.where(
+                (labels >= 0) & (labels < logits.size(-1)),
+                labels,
+                -100,
+            )
             loss = F.cross_entropy(
                 logits.float().view(-1, logits.size(-1)),
-                labels.view(-1),
+                safe_labels.view(-1),
                 ignore_index=-100,
                 label_smoothing=max(0.0, min(0.25, eff_ls)),
             )
@@ -1508,6 +2390,14 @@ def _compute_curriculum_fingerprint(lessons: list[dict]) -> str:
     return h.hexdigest()[:16]
 
 
+def _split_think_prefix_runtime(assistant_text: str) -> tuple[str, str]:
+    s = str(assistant_text or "").strip()
+    m = _THINK_PREFIX_SPLIT_RE.match(s)
+    if m:
+        return (m.group(1).strip(), m.group(2).strip())
+    return ("", s)
+
+
 def _expand_lesson_rows_runtime(lessons: list[dict]) -> list[dict]:
     """Expand base lessons with `<|system|><|calc|>` and paired `<|system|>голос:ж` / `голос:м` conditioning."""
     expanded: list[dict] = []
@@ -1537,14 +2427,48 @@ def _expand_lesson_rows_runtime(lessons: list[dict]) -> list[dict]:
                     }
                 )
                 continue
-        a_masc = _adapt_fem_to_masc_ru(a)
-        if a_masc != a:
-            expanded.append({"user_text": u, "intent_tag": it, "assistant_text": a, "system_tag": "голос:ж"})
-            expanded.append({"user_text": u, "intent_tag": it, "assistant_text": a_masc, "system_tag": "голос:м"})
-        else:
-            mod4 = h_byte % 4
-            sys_neutral = "голос:ж" if mod4 == 0 else ("голос:м" if mod4 == 1 else "")
-            expanded.append({"user_text": u, "intent_tag": it, "assistant_text": a, "system_tag": sys_neutral})
+        elif it in ("instruction.format_logic", "knowledge.time_calendar"):
+            wd_res = _solve_weekday_shift_ru(u)
+            if wd_res is not None and wd_res.get("ok"):
+                ctag = str(wd_res["calc_tag"])
+                mod3 = h_byte % 3
+                sys_calc = f"голос:ж {ctag}" if mod3 == 0 else (f"голос:м {ctag}" if mod3 == 1 else ctag)
+                expanded.append(
+                    {
+                        "user_text": u,
+                        "intent_tag": it,
+                        "assistant_text": a,
+                        "system_tag": sys_calc,
+                    }
+                )
+                continue
+        elif it == "reasoning.context_memory":
+            tr_res = _solve_transitive_chain_ru(u)
+            if tr_res is not None and tr_res.get("ok"):
+                ctag = str(tr_res["calc_tag"])
+                mod3 = h_byte % 3
+                sys_calc = f"голос:ж {ctag}" if mod3 == 0 else (f"голос:м {ctag}" if mod3 == 1 else ctag)
+                expanded.append(
+                    {
+                        "user_text": u,
+                        "intent_tag": it,
+                        "assistant_text": a,
+                        "system_tag": sys_calc,
+                    }
+                )
+                continue
+
+        if it not in ("language.text_continuation", "instruction.format_logic"):
+            th_part, vis_part = _split_think_prefix_runtime(a)
+            vis_masc = _adapt_fem_to_masc_ru(vis_part)
+            if vis_masc != vis_part:
+                th_prefix = f"{THINK_OPEN_TOKEN}{th_part}{THINK_CLOSE_TOKEN}" if th_part else ""
+                expanded.append({"user_text": u, "intent_tag": it, "assistant_text": a, "system_tag": "голос:ж"})
+                expanded.append({"user_text": u, "intent_tag": it, "assistant_text": th_prefix + vis_masc, "system_tag": "голос:м"})
+                continue
+        mod4 = h_byte % 4
+        sys_neutral = "голос:ж" if mod4 == 0 else ("голос:м" if mod4 == 1 else "")
+        expanded.append({"user_text": u, "intent_tag": it, "assistant_text": a, "system_tag": sys_neutral})
     return expanded
 
 
@@ -1692,8 +2616,9 @@ class _SeedRuntimeEngine:
         self.auto_stopped_overfit_guard: bool = False
         self.curriculum_fingerprint: str = ""
         self.trained_dual_gender: bool = False
-        self.model_label: str = "Skynet-Seed v0.1"
-        self.badge_label: str = "Skynet-Seed v0.1 · Своя сеть"
+        self.auto_healed_step0: bool = False
+        self.model_label: str = "Skynet-Seed v0.2"
+        self.badge_label: str = "Skynet-Seed v0.2 · Своя сеть"
         self._cancel_event = threading.Event()
         self._pause_event = threading.Event()
         self._gpu_paused_event = threading.Event()
@@ -1764,12 +2689,55 @@ class _SeedRuntimeEngine:
                 mdoc = {}
 
         self.tokenizer = _RuntimeBpeTokenizer.load(tok_path)
+        self.auto_healed_step0 = False
         ckpt = torch.load(str(w_path), map_location="cpu", weights_only=True)
         raw_cfg = ckpt.get("config") if isinstance(ckpt, dict) else None
         if isinstance(raw_cfg, dict):
-            self.cfg = SeedModelConfig(**{k: raw_cfg[k] for k in SeedModelConfig.__dataclass_fields__ if k in raw_cfg})
+            self.cfg = _make_seed_config_for_vocab(self.tokenizer.vocab_size, raw_cfg=raw_cfg)
         else:
-            self.cfg = SeedModelConfig(vocab_size=self.tokenizer.vocab_size)
+            self.cfg = _make_seed_config_for_vocab(self.tokenizer.vocab_size)
+
+        # Armor 2: Auto-heal stale `milestones/step_000000.pt` (e.g. vocab_size=4096 from 0.9.44 next to 8192/12288)
+        # without losing any trained checkpoints in the owner's nursery!
+        if w_path.name == "step_000000.pt" and int(self.cfg.vocab_size) != int(self.tokenizer.vocab_size):
+            man_cfg_raw = mdoc.get("config") if isinstance(mdoc.get("config"), dict) else None
+            if isinstance(man_cfg_raw, dict):
+                man_cfg_copy = dict(man_cfg_raw)
+                man_cfg_copy["vocab_size"] = int(self.tokenizer.vocab_size)
+                healed_cfg = _make_seed_config_for_vocab(self.tokenizer.vocab_size, raw_cfg=man_cfg_copy)
+            else:
+                healed_cfg = _make_seed_config_for_vocab(self.tokenizer.vocab_size)
+            healed_model = SkynetSeedTransformerV1(healed_cfg)
+            healed_model.init_from_scratch(seed=20261230)
+            fp16_heal = {k: v.detach().to(device="cpu", dtype=torch.float16) for k, v in healed_model.state_dict().items()}
+            init_l = round(float(mdoc.get("loss_initial") or 9.4), 4)
+            init_vl = round(float(mdoc.get("val_loss_initial") or init_l), 4)
+            heal_payload = {
+                "schema": "skynet-seed-pt-v1",
+                "config": asdict(healed_cfg),
+                "step": 0,
+                "tokens_seen": 0,
+                "loss_initial": init_l,
+                "loss_current": init_l,
+                "val_loss_initial": init_vl,
+                "val_loss_current": init_vl,
+                "best_val_loss": init_vl,
+                "val_stall_streak": 0,
+                "auto_stopped_overfit_guard": False,
+                "curriculum_fingerprint": str(mdoc.get("curriculum_fingerprint") or ""),
+                "trained_dual_gender": bool(mdoc.get("trained_dual_gender", True)),
+                "auto_healed_from_vocab_size": int(self.cfg.vocab_size),
+                "state_dict": fp16_heal,
+            }
+            buf_h = io.BytesIO()
+            torch.save(heal_payload, buf_h)
+            w_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp_h = w_path.with_name(f".{w_path.name}.{os.getpid()}.heal.tmp")
+            tmp_h.write_bytes(buf_h.getvalue())
+            os.replace(tmp_h, w_path)
+            ckpt = heal_payload
+            self.cfg = healed_cfg
+            self.auto_healed_step0 = True
 
         model = SkynetSeedTransformerV1(self.cfg)
         state_dict = ckpt["state_dict"] if (isinstance(ckpt, dict) and "state_dict" in ckpt) else ckpt
@@ -1888,7 +2856,7 @@ class _SeedRuntimeEngine:
         self,
         user_prompt: str,
         *,
-        max_new_tokens: int = 96,
+        max_new_tokens: int = 160,
         temperature: float = 0.0,
         top_p: float = 0.90,
         repeat_penalty: float = 1.03,
@@ -1897,6 +2865,7 @@ class _SeedRuntimeEngine:
         allow_calc: bool = True,
         on_delta=None,
         on_intent=None,
+        on_think=None,
     ) -> dict:
         assert self.model is not None and self.tokenizer is not None
         self._cancel_event.clear()
@@ -1909,9 +2878,60 @@ class _SeedRuntimeEngine:
         clean_prompt = str(user_prompt or "").strip()
         calc_res = _solve_neuro_symbolic_math_ru(clean_prompt) if (allow_calc and self.step > 0) else None
         calc_used = bool(calc_res is not None and (calc_res.ok or calc_res.error in ("division_by_zero", "power_overflow_guard")))
-        has_num_slot = bool(self.step > 0 and (not calc_used) and _has_action_hint_numeric_slot(clean_prompt))
+        wd_res = (
+            _solve_weekday_shift_ru(clean_prompt)
+            if (allow_calc and self.step > 0 and not calc_used)
+            else None
+        )
+        tr_res = (
+            _solve_transitive_chain_ru(clean_prompt)
+            if (allow_calc and self.step > 0 and not calc_used and wd_res is None)
+            else None
+        )
+        symbolic_used = bool(calc_used or (wd_res is not None) or (tr_res is not None))
+        has_num_slot = bool(self.step > 0 and (not symbolic_used) and _has_action_hint_numeric_slot(clean_prompt))
 
-        # Build prefix conditioning (`<|system|>голос:ж/м` + `<|calc|>...<|/calc|>` on dual-gender/0.9.45 models;
+        # Multi-Word Negative Constraint Masking (`1..8` banned words -> root stems + consonant alternations -> `-1e9`)
+        neg_stems = _extract_negative_stems_runtime(clean_prompt) if self.step > 0 else ()
+        static_neg_idx_t: torch.Tensor | None = None
+        if neg_stems:
+            tok_lows = self.tokenizer._token_low_str
+            neg_ids = [
+                tid
+                for tid in range(self.tokenizer.byte_token_offset, len(tok_lows))
+                if tok_lows[tid] and any(st in tok_lows[tid] for st in neg_stems)
+            ]
+            if neg_ids:
+                static_neg_idx_t = torch.tensor(neg_ids, dtype=torch.long, device=self.device)
+
+        # Mid-word Digit+Cyrillic glue ban tensors (`self.step > 0`, active outside `<|code|>`)
+        mixed_dc_t = (
+            torch.tensor(self.tokenizer._mixed_digit_cyr_ids, dtype=torch.long, device=self.device)
+            if (self.step > 0 and self.tokenizer._mixed_digit_cyr_ids)
+            else None
+        )
+        nospace_cyr_t = (
+            torch.tensor(self.tokenizer._nospace_cyr_start_ids, dtype=torch.long, device=self.device)
+            if (self.step > 0 and self.tokenizer._nospace_cyr_start_ids)
+            else None
+        )
+        nospace_dig_t = (
+            torch.tensor(self.tokenizer._nospace_digit_start_ids, dtype=torch.long, device=self.device)
+            if (self.step > 0 and self.tokenizer._nospace_digit_start_ids)
+            else None
+        )
+        internal_pa_t = (
+            torch.tensor(self.tokenizer._internal_punct_alpha_ids, dtype=torch.long, device=self.device)
+            if (self.step > 0 and self.tokenizer._internal_punct_alpha_ids)
+            else None
+        )
+        nospace_alpha_t = (
+            torch.tensor(self.tokenizer._nospace_alpha_start_ids, dtype=torch.long, device=self.device)
+            if (self.step > 0 and self.tokenizer._nospace_alpha_start_ids)
+            else None
+        )
+
+        # Build prefix conditioning (`<|system|>голос:ж/м` + `<|calc|>...<|/calc|>` on dual-gender/0.9.45+ models;
         # keep pure `<|bos|><|user|>...` on legacy 0.9.44 checkpoints so 0.9.44 checkpoints keep 100% compatibility!)
         g_norm = str(voice_gender or "").strip().lower()
         is_male_req = g_norm in ("m", "м", "male", "masc", "masculine", "голос:м")
@@ -1924,11 +2944,15 @@ class _SeedRuntimeEngine:
                 sys_tags.append("голос:ж")
             if calc_used and calc_res is not None:
                 sys_tags.append(calc_res.format_calc_tag())
+            elif wd_res is not None:
+                sys_tags.append(str(wd_res["calc_tag"]))
+            elif tr_res is not None:
+                sys_tags.append(str(tr_res["calc_tag"]))
         sys_block = f"<|system|>{' '.join(sys_tags)}" if sys_tags else ""
         prefix_str = f"<|bos|>{sys_block}<|user|>{clean_prompt}<|intent|>"
 
         prompt_ids = self.tokenizer.encode(prefix_str)
-        max_prompt = max(32, self.cfg.max_seq_len - 48)
+        max_prompt = max(32, self.cfg.max_seq_len - 64)
         if len(prompt_ids) > max_prompt:
             prompt_ids = [BOS_ID, USER_ID] + prompt_ids[-(max_prompt - 3) : -1] + [INTENT_OPEN_ID]
 
@@ -1936,11 +2960,27 @@ class _SeedRuntimeEngine:
         filt = _SeedStreamFilter(self.tokenizer)
         generated_ids: list[int] = []
         ans_content_ids: list[int] = []
+        vis_raw_bytes = bytearray()
+        vis_probs: list[float] = []
+        vis_entropies: list[float] = []
         saw_assistant = False
+        in_code_block = False
+        shield_triggered = False
+        shield_checked = False
+        has_strict_fmt = bool(
+            self.step > 0
+            and (
+                ("через запятую" in clean_prompt.lower())
+                or bool(_COMPRESS_LIMIT_RE.search(clean_prompt))
+            )
+        )
+        shield_gate_active = bool(self.step >= 200 and (not symbolic_used) and (not has_num_slot) and (not has_strict_fmt))
         vis_parts: list[str] = []
+        pending_shield_deltas: list[str] = []
         cancelled = False
-        defer_deltas = bool(calc_used or has_num_slot or (is_male_req and not self.trained_dual_gender))
+        defer_deltas = bool(symbolic_used or has_num_slot or has_strict_fmt or (is_male_req and not self.trained_dual_gender))
         ngram_n = max(0, int(no_repeat_ngram_size))
+        byte_offset = self.tokenizer.byte_token_offset
 
         cur_input = torch.tensor([prompt_ids], dtype=torch.long, device=self.device)
         past_kvs = None
@@ -1967,7 +3007,15 @@ class _SeedRuntimeEngine:
                         use_cache=True,
                     )
                 cur_pos += cur_input.shape[1]
-                next_logits = logits[0, -1, :].float()
+                raw_next_logits = logits[0, -1, : self.cfg.vocab_size].float()
+                next_logits = raw_next_logits.clone()
+
+                # Compute unpenalized probability distribution for Confidence / Entropy Shield when monitoring first 10 visible tokens
+                raw_probs: torch.Tensor | None = None
+                step_entropy: float = 0.0
+                if shield_gate_active and (not shield_checked) and saw_assistant and (not filt.in_think):
+                    raw_probs = F.softmax(raw_next_logits, dim=-1)
+                    step_entropy = float(-(raw_probs * raw_probs.clamp_min(1e-12).log()).sum().item())
 
                 # 1. Mild repetition penalty over recent lexical content tokens (never penalizing spaces or code punctuation!)
                 if repeat_penalty > 1.001 and ans_content_ids:
@@ -1990,10 +3038,9 @@ class _SeedRuntimeEngine:
                         if tuple(ans_content_ids[k_idx : k_idx + ngram_n - 1]) == tail_prefix:
                             banned_ids.add(ans_content_ids[k_idx + ngram_n - 1])
                     for bid in banned_ids:
-                        next_logits[bid] = -1e9
+                        if 0 <= bid < next_logits.shape[0]:
+                            next_logits[bid] = -1e9
 
-                # Honest 2-step bigram anti-stutter guard: only block 3rd consecutive cycle `[A, B, A, B]` -> ban `A`
-                # (preserving legitimate `[A, B, A]` repetitions inside code spans like `encoding='utf-8'` and `[x * x for x ...]`)
                 if (
                     len(ans_content_ids) >= 4
                     and ans_content_ids[-1] == ans_content_ids[-3]
@@ -2006,13 +3053,46 @@ class _SeedRuntimeEngine:
                     and ans_content_ids[-2] == ans_content_ids[-4]
                 ):
                     next_logits[ans_content_ids[-2]] = -1e9
-                # Single alphabetic token triple-repeat guard (`[A, A]` -> block 3rd `A` ONLY for alphabetic tokens)
                 if len(ans_content_ids) >= 2 and ans_content_ids[-1] == ans_content_ids[-2]:
                     tb = self.tokenizer.token_to_bytes(ans_content_ids[-1])
                     if tb:
                         ts = tb.decode("utf-8", errors="ignore").strip()
                         if ts and any(ch.isalpha() for ch in ts):
                             next_logits[ans_content_ids[-1]] = -1e9
+
+                # 3. Mid-word Digit+Cyrillic glue shield (`15орный`, `72и`) & `.Слово` Punctuation+Letter no-space ban outside `<|code|>`
+                if self.step > 0 and saw_assistant and (not in_code_block):
+                    if mixed_dc_t is not None:
+                        next_logits[mixed_dc_t] = -1e9
+                    if (not filt.in_think) and internal_pa_t is not None:
+                        next_logits[internal_pa_t] = -1e9
+                    if ans_content_ids and (not filt.in_think):
+                        prev_tid = ans_content_ids[-1]
+                        if prev_tid in self.tokenizer._ends_with_digit_ids and nospace_cyr_t is not None:
+                            next_logits[nospace_cyr_t] = -1e9
+                        elif prev_tid in self.tokenizer._ends_with_cyr_ids and nospace_dig_t is not None:
+                            next_logits[nospace_dig_t] = -1e9
+                        if prev_tid in self.tokenizer._ends_with_punct_ids and nospace_alpha_t is not None:
+                            next_logits[nospace_alpha_t] = -1e9
+
+                # 4. Multi-Word Negative Constraint Masking (`-1e9` on single-token & cross-token subword stem formations)
+                if neg_stems and saw_assistant and (not filt.in_think):
+                    if static_neg_idx_t is not None:
+                        next_logits[static_neg_idx_t] = -1e9
+                    if vis_raw_bytes:
+                        tail_slice = bytes(vis_raw_bytes[-48:])
+                        topk_ids = torch.topk(next_logits, k=min(28, int(next_logits.shape[0]))).indices.tolist()
+                        for cand_tid in topk_ids:
+                            if cand_tid < byte_offset:
+                                continue
+                            comb_s = (
+                                (tail_slice + self.tokenizer.token_to_bytes(cand_tid))
+                                .decode("utf-8", errors="ignore")
+                                .lower()
+                                .replace("ё", "е")
+                            )
+                            if any(st in comb_s for st in neg_stems):
+                                next_logits[cand_tid] = -1e9
 
                 # Never emit PAD/BOS/USER/SYSTEM during answer continuation
                 next_logits[PAD_ID] = -1e9
@@ -2025,6 +3105,10 @@ class _SeedRuntimeEngine:
                 else:
                     scaled = next_logits / float(max(0.05, min(temperature, 1.5)))
                     probs = F.softmax(scaled, dim=-1)
+                    if temperature <= 0.15:
+                        min_p_cut = 0.22 * probs.max()
+                        probs = torch.where(probs >= min_p_cut, probs, torch.zeros_like(probs))
+                        probs = probs / probs.sum().clamp_min(1e-8)
                     if 0.05 < top_p < 0.999:
                         sorted_probs, sorted_idx = torch.sort(probs, descending=True)
                         cum = torch.cumsum(sorted_probs, dim=-1)
@@ -2043,45 +3127,140 @@ class _SeedRuntimeEngine:
                     generated_ids.append(next_id)
                     break
 
+                was_in_think = filt.in_think
                 generated_ids.append(next_id)
+                if next_id == CODE_OPEN_ID:
+                    in_code_block = True
+                elif next_id == CODE_CLOSE_ID:
+                    in_code_block = False
+
+                new_intent, vis_delta, think_delta = filt.feed(next_id)
                 if next_id == ASSISTANT_ID:
                     saw_assistant = True
-                elif saw_assistant and next_id >= BYTE_TOKEN_OFFSET:
+                elif saw_assistant and (not was_in_think) and (not filt.in_think) and next_id >= byte_offset:
                     ans_content_ids.append(next_id)
+                    vis_raw_bytes.extend(self.tokenizer.token_to_bytes(next_id))
+                    if raw_probs is not None and (not shield_checked):
+                        vis_probs.append(float(raw_probs[next_id].item()))
+                        vis_entropies.append(step_entropy)
+                        if len(vis_probs) >= 10:
+                            shield_checked = True
+                            mean_p = sum(vis_probs[:10]) / 10.0
+                            mean_h = sum(vis_entropies[:10]) / 10.0
+                            if mean_p < 0.105 or (mean_p < 0.145 and mean_h > 4.65):
+                                shield_triggered = True
+                                break
+                            if (not defer_deltas) and on_delta is not None and pending_shield_deltas:
+                                for pd in pending_shield_deltas:
+                                    on_delta(pd)
+                                pending_shield_deltas.clear()
 
-                new_intent, vis_delta = filt.feed(next_id)
                 if new_intent and on_intent is not None:
                     eff_it = "reasoning.basic_math_logic" if calc_used else new_intent
                     on_intent(eff_it)
+                if think_delta and on_think is not None:
+                    on_think(think_delta)
                 if vis_delta:
                     if first_vis_t is None:
                         first_vis_t = now_t
                     vis_parts.append(vis_delta)
-                    if (not defer_deltas) and on_delta is not None:
-                        on_delta(vis_delta)
+                    if not defer_deltas and on_delta is not None:
+                        if shield_gate_active and not shield_checked:
+                            pending_shield_deltas.append(vis_delta)
+                        else:
+                            on_delta(vis_delta)
 
                 cur_input = torch.tensor([[next_id]], dtype=torch.long, device=self.device)
         finally:
             if was_training:
                 self.model.train()
 
-        if not cancelled:
-            tail = filt.flush()
-            if tail:
-                if first_vis_t is None:
-                    first_vis_t = time.perf_counter()
-                vis_parts.append(tail)
-                if (not defer_deltas) and on_delta is not None:
-                    on_delta(tail)
+        # Check Confidence Shield if EOS arrived at 6..9 tokens with collapsed probability on alien prompt
+        if (
+            (not cancelled)
+            and shield_gate_active
+            and (not shield_triggered)
+            and (not shield_checked)
+            and len(vis_probs) >= 6
+        ):
+            mean_p = sum(vis_probs) / float(len(vis_probs))
+            mean_h = sum(vis_entropies) / float(len(vis_entropies))
+            if mean_p < 0.105 or (mean_p < 0.145 and mean_h > 4.65):
+                shield_triggered = True
 
-        final_text = "".join(vis_parts).strip()
-        pred_intent = filt.predicted_intent
+        if shield_triggered:
+            pending_shield_deltas.clear()
+            vis_parts.clear()
+            pred_intent = "dialogue.honest_unknown_growing"
+            final_text = (
+                "Пока я ещё не изучал эту узкую тему в своей локальной памяти и не хочу угадывать наугад — "
+                "зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет."
+                if is_male_req
+                else "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — "
+                "зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет."
+            )
+            if first_vis_t is None:
+                first_vis_t = time.perf_counter()
+            if on_delta is not None:
+                on_delta(final_text)
+        else:
+            if (not cancelled) and (not defer_deltas) and on_delta is not None and pending_shield_deltas:
+                for pd in pending_shield_deltas:
+                    on_delta(pd)
+                pending_shield_deltas.clear()
+            if not cancelled:
+                tail = filt.flush()
+                if tail:
+                    if first_vis_t is None:
+                        first_vis_t = time.perf_counter()
+                    vis_parts.append(tail)
+                    if (not defer_deltas) and on_delta is not None:
+                        on_delta(tail)
+            final_text = "".join(vis_parts).strip()
+            pred_intent = filt.predicted_intent
 
-        # Neuro-Symbolic AST `<|calc|>` Exactness Verification & Completion (operands, inline & parenthetical eqs verified!)
-        if (not cancelled) and calc_used and calc_res is not None:
+        # Neuro-Symbolic AST `<|calc|>` Exactness Verification & Completion (arithmetic, story math, mass comparison!)
+        if (not cancelled) and (not shield_triggered) and calc_used and calc_res is not None:
             pred_intent = "reasoning.basic_math_logic"
             if not calc_res.ok:
                 final_text = calc_res.russian_summary
+            elif calc_res.kind == "mass_equal":
+                low_ft = final_text.lower().replace("ё", "е")
+                if not any(k in low_ft for k in ("одинаков", "равн", "поровну")):
+                    final_text = calc_res.russian_summary
+            elif calc_res.kind == "story_math":
+                norm_p = _replace_ru_num_spans(_re.sub(r"(?<=\d),(?=\d)", ".", clean_prompt))
+                prompt_nums = _re.findall(r"(?<![A-Za-zА-Яа-яЁё_])-?\d+(?:\.\d+)?", norm_p)
+                expr_nums = _re.findall(r"-?\d+(?:\.\d+)?", calc_res.expr_str)
+                text_nums = _re.findall(r"(?<![A-Za-zА-Яа-яЁё_])-?\d+(?:\.\d+)?", final_text)
+                allowed_nums = set(prompt_nums) | set(expr_nums) | set(calc_res.sub_results) | {calc_res.result_str}
+                has_alien = any(n not in allowed_nums for n in text_nums)
+                has_final = calc_res.result_str in text_nums
+                bad_eq = False
+                for m_eq in _re.finditer(r"([0-9+\-*/×·÷−–^().\s]{3,})\s*=\s*(-?\d+(?:\.\d+)?)", final_text):
+                    lhs_raw = (
+                        m_eq.group(1)
+                        .replace("×", "*")
+                        .replace("·", "*")
+                        .replace("÷", "/")
+                        .replace("−", "-")
+                        .replace("–", "-")
+                        .replace("^", "**")
+                    )
+                    ev_lhs = _safe_eval_expr(lhs_raw)
+                    if (not ev_lhs.ok) or ev_lhs.result_str != m_eq.group(2):
+                        bad_eq = True
+                        break
+                stated_finals = _re.findall(
+                    r"(?:итого(?:\s+стало|\s+осталось)?|стало|осталось|всего|ответ:?)\s*:?\s*(-?\d+(?:\.\d+)?)",
+                    final_text.lower(),
+                )
+                wrong_final = bool(stated_finals and stated_finals[-1] != calc_res.result_str)
+                bad_ru_plural = bool(
+                    _re.search(r"\b[1234]\s+(?:яблок|книг|груш|слив|машин|птиц|конфет|тетрадей|карандашей)\b", final_text.lower())
+                )
+                if has_alien or (not has_final) or bad_eq or wrong_final or bad_ru_plural or len(final_text) < 4:
+                    final_text = calc_res.russian_summary
             else:
                 norm_p = _replace_ru_num_spans(_re.sub(r"(?<=\d),(?=\d)", ".", clean_prompt))
                 prompt_nums = _re.findall(r"(?<![A-Za-zА-Яа-яЁё_])-?\d+(?:\.\d+)?", norm_p)
@@ -2153,19 +3332,66 @@ class _SeedRuntimeEngine:
                 if has_alien_num or missing_operand or bad_result or bad_inline_eq or len(final_text) < 4:
                     final_text = calc_res.russian_summary
 
+        # Weekday modular shift exactness verification (`self.step > 0`)
+        if (not cancelled) and (not shield_triggered) and wd_res is not None:
+            ans_stem = str(wd_res["answer_stem"])
+            tgt_off = int(wd_res.get("target_offset", 0))
+            low_ft = final_text.lower().replace("ё", "е")
+            last_clause = low_ft.split(",")[-1] if "," in low_ft else low_ft
+            wrong_tail_day = any(
+                st != ans_stem and st in last_clause
+                for st in _WEEKDAYS_STEM_RT
+            )
+            wrong_target_anchor = (
+                (tgt_off == -2 and ("позавчера" not in last_clause or "вчера" in last_clause.replace("позавчера", "")))
+                or (tgt_off == -1 and "позавчера" in last_clause)
+                or (tgt_off == 2 and ("послезавтра" not in last_clause or "завтра" in last_clause.replace("послезавтра", "")))
+                or (tgt_off == 1 and "послезавтра" in last_clause)
+            )
+            if (ans_stem not in low_ft) or wrong_tail_day or wrong_target_anchor or len(final_text) < 4:
+                final_text = str(wd_res["russian_summary"])
+
+        # Transitive chain exactness verification (`self.step > 0`)
+        if (not cancelled) and (not shield_triggered) and tr_res is not None:
+            e_max = str(tr_res["max_entity"])
+            e_min = str(tr_res["min_entity"])
+            need_min = bool(tr_res["ask_min"])
+            need_max = bool(tr_res["ask_max"])
+            ok_tr = True
+            if need_min and e_min.lower().replace("ё", "е") not in final_text.lower().replace("ё", "е"):
+                ok_tr = False
+            if need_max and e_max.lower().replace("ё", "е") not in final_text.lower().replace("ё", "е"):
+                ok_tr = False
+            if (not need_max) and need_min and e_max.lower() in final_text.split("(")[0].lower():
+                ok_tr = False
+            if (not need_min) and need_max and e_min.lower() in final_text.split("(")[0].lower():
+                ok_tr = False
+            if not ok_tr or len(final_text) < 4:
+                final_text = str(tr_res["russian_summary"])
+
+        # Strict Comma-List & Hard Word-Limit Post-Verification (`self.step > 0`)
+        if (not cancelled) and (not shield_triggered) and self.step > 0 and final_text:
+            final_text = _postcheck_strict_format_ru(clean_prompt, final_text)
+
         # Neuro-Symbolic Numeric Slot Verification for A2 Timer & Volume Hints (`12 минут`, `25 процентов`, ...)
-        if (not cancelled) and self.step > 0 and pred_intent in ("action_hint.timer_reminder", "action_hint.media_volume"):
+        if (not cancelled) and (not shield_triggered) and self.step > 0 and pred_intent in ("action_hint.timer_reminder", "action_hint.media_volume"):
             final_text = _sync_action_hint_numeric_slots(clean_prompt, pred_intent, final_text)
 
-        # Dual-gender morphological consistency guarantee when masculine voice requested
-        if (not cancelled) and is_male_req and final_text:
+        # Dual-gender morphological consistency guarantee when masculine voice requested (skipping narrators & historical roles!)
+        if (
+            (not cancelled)
+            and (not shield_triggered)
+            and is_male_req
+            and final_text
+            and pred_intent not in ("language.text_continuation", "instruction.format_logic")
+        ):
             final_text = _adapt_fem_to_masc_ru(final_text)
 
         # Clean up any orphan closing `»` or trailing unmatched `«`
         if (not cancelled) and final_text:
             final_text = _fix_orphan_guillemets(final_text)
 
-        if (not cancelled) and defer_deltas and on_delta is not None and final_text:
+        if (not cancelled) and (not shield_triggered) and defer_deltas and on_delta is not None and final_text:
             on_delta(final_text)
 
         elapsed_s = max(1e-4, time.perf_counter() - t0)
@@ -2176,8 +3402,10 @@ class _SeedRuntimeEngine:
         return {
             "cancelled": cancelled,
             "text": final_text,
+            "thinking": filt.thinking_text,
             "predicted_intent": pred_intent,
-            "calc_used": calc_used,
+            "calc_used": symbolic_used,
+            "shield_triggered": shield_triggered,
             "tokens": n_tok,
             "ttft_ms": ttft_ms,
             "elapsed_ms": round(elapsed_s * 1000.0, 1),
@@ -2260,7 +3488,7 @@ class _SeedRuntimeEngine:
             ms_dir = self.seed_dir / "milestones"
             ms_dir.mkdir(parents=True, exist_ok=True)
             ms_file = ms_dir / f"step_{self.step:06d}.pt"
-            if not ms_file.exists():
+            if self.step == 0 or not ms_file.exists():
                 tmp_m = ms_dir / f".{ms_file.name}.{os.getpid()}.tmp"
                 tmp_m.write_bytes(raw_pt)
                 os.replace(tmp_m, ms_file)
@@ -2285,15 +3513,21 @@ class _SeedRuntimeEngine:
         if lessons_cnt <= 0:
             lessons, _ = self._load_lessons_and_probes()
             lessons_cnt = len(lessons)
+        is_v02 = bool(self.cfg.vocab_size >= 12288 or self.cfg.d_model >= 512)
+        disp_name = "Skynet-Seed v0.2" if is_v02 else "Skynet-Seed v0.1"
+        b_label = f"{disp_name} · Своя сеть"
+        stage_num = 2 if is_v02 else (1 if self.cfg.vocab_size >= 8192 else 0)
+        self.model_label = disp_name
+        self.badge_label = b_label
         manifest_doc = {
             "schema": "skynet-seed-manifest-v1",
             "id": "skynet-seed-v0.1",
-            "display_name": "Skynet-Seed v0.1",
-            "badge_label": "Skynet-Seed v0.1 · Своя сеть",
+            "display_name": disp_name,
+            "badge_label": b_label,
             "format": "pytorch",
             "license": "SkynetVS-Own",
             "architecture": "SkynetSeedTransformerV1 · RoPE-GQA-SwiGLU",
-            "stage": 0,
+            "stage": stage_num,
             "weights_file": "weights_latest.pt",
             "weights_sha256": w_sha,
             "tokenizer_file": "tokenizer.json",
@@ -2322,7 +3556,7 @@ class _SeedRuntimeEngine:
         if not tok_path.is_file():
             raise FileNotFoundError(f"tokenizer_missing: {tok_path}")
         self.tokenizer = _RuntimeBpeTokenizer.load(tok_path)
-        self.cfg = SeedModelConfig(vocab_size=self.tokenizer.vocab_size, dropout=0.08)
+        self.cfg = _make_seed_config_for_vocab(self.tokenizer.vocab_size)
         model = SkynetSeedTransformerV1(self.cfg)
         model.init_from_scratch(seed=int(random_seed))
         model = model.to(device=self.device, dtype=torch.float32)
@@ -2332,10 +3566,12 @@ class _SeedRuntimeEngine:
         self.tokens_seen = 0
         self.trained_dual_gender = True
         self.auto_stopped_overfit_guard = False
+        self.auto_healed_step0 = False
         self.val_stall_streak = 0
 
         with torch.no_grad():
-            probe_x = torch.arange(10, 34, dtype=torch.long, device=self.device).unsqueeze(0)
+            off = self.tokenizer.byte_token_offset
+            probe_x = torch.arange(off, off + 24, dtype=torch.long, device=self.device).unsqueeze(0)
             self.model.train()
             tr_o1, _, _ = self.model(probe_x)
             tr_o2, _, _ = self.model(probe_x)
@@ -2353,6 +3589,8 @@ class _SeedRuntimeEngine:
         self.val_loss_current = self.val_loss_initial
         self.best_val_loss = self.val_loss_initial
 
+        # Armor 1: completely purge old milestones (e.g. 0.9.44 step_000000.pt with vocab_size=4096) before saving!
+        shutil.rmtree(self.seed_dir / "milestones", ignore_errors=True)
         diary_path = self.seed_dir / "growth_diary.json"
         if diary_path.is_file():
             try:
@@ -2443,15 +3681,19 @@ class _SeedRuntimeEngine:
         bsz = max(4, min(int(batch_size), 32))
         grad_accum = 2 if len(train_pairs) >= 1800 else 1
         scaled_lr = float(lr) * (1.38 if grad_accum == 2 else 1.0)
+        is_large_v02 = bool(self.cfg.vocab_size >= 12288 and len(train_pairs) >= 4000)
+        lr_horizon = 960.0 if is_large_v02 else 520.0
+        min_autostop_step = 1040 if is_large_v02 else 720
         start_step = self.step
         if start_step > 0:
-            eff_base_lr = max(1.8e-4, scaled_lr / (1.0 + float(start_step) / 520.0))
+            eff_base_lr = max(2.0e-4 if is_large_v02 else 1.8e-4, scaled_lr / (1.0 + float(start_step) / lr_horizon))
             warmup_steps = 6
         else:
             eff_base_lr = scaled_lr
             warmup_steps = 12
         min_lr = eff_base_lr * 0.32
-        milestone_set = set(diary_milestones or [100, 320, 640, 960])
+        default_ms = [160, 480, 960, 1280] if is_large_v02 else [100, 320, 640, 960]
+        milestone_set = set(diary_milestones or default_ms)
 
         rng = random.Random(20261230 + self.step * 17)
         deck = list(train_pairs)
@@ -2584,9 +3826,9 @@ class _SeedRuntimeEngine:
                 else:
                     self.val_stall_streak += 1
 
-                if self.step >= 720 and (
-                    (train_eval <= 0.06 and self.val_stall_streak >= 2)
-                    or (train_eval <= 0.025 and self.val_stall_streak >= 1)
+                if self.step >= min_autostop_step and (
+                    (train_eval <= 0.065 and self.val_stall_streak >= 2)
+                    or (train_eval <= 0.028 and self.val_stall_streak >= 1)
                 ):
                     auto_stopped = True
                     self.auto_stopped_overfit_guard = True
@@ -2657,9 +3899,9 @@ class _SeedRuntimeEngine:
                         self.val_stall_streak = 0
                     else:
                         self.val_stall_streak += 1
-                    if self.step >= 720 and (
-                        (self.loss_current <= 0.06 and self.val_stall_streak >= 2)
-                        or (self.loss_current <= 0.025 and self.val_stall_streak >= 1)
+                    if self.step >= min_autostop_step and (
+                        (self.loss_current <= 0.065 and self.val_stall_streak >= 2)
+                        or (self.loss_current <= 0.028 and self.val_stall_streak >= 1)
                     ):
                         auto_stopped = True
                         self.auto_stopped_overfit_guard = True
@@ -2833,6 +4075,7 @@ def main() -> int:
             "vocab_size": engine.cfg.vocab_size,
             "pid": os.getpid(),
             "step": engine.step,
+            "auto_healed_step0": engine.auto_healed_step0,
             "load_ms": load_ms,
             "idle_exit_sec": idle_exit_box[0],
             "vram_mib": engine.vram_mib,
@@ -2846,7 +4089,7 @@ def main() -> int:
         try:
             with engine_lock:
                 user_prompt = str(req.get("prompt") or "")
-                max_tokens = min(140, max(24, int(req.get("max_tokens") or 96)))
+                max_tokens = min(220, max(24, int(req.get("max_tokens") or 160)))
                 raw_temp = float(req.get("temperature", 0.0))
                 eff_temp = 0.0 if raw_temp >= 0.35 else max(0.0, min(raw_temp, 0.10))
                 voice_gender = str(req.get("voice_gender") or "")
@@ -2860,6 +4103,7 @@ def main() -> int:
                     voice_gender=voice_gender,
                     on_delta=lambda txt: _emit(out_lock, {"event": "delta", "id": req_id, "text": txt}),
                     on_intent=lambda it: _emit(out_lock, {"event": "intent", "id": req_id, "intent": it}),
+                    on_think=lambda th: _emit(out_lock, {"event": "think_delta", "id": req_id, "text": th}),
                 )
                 evt_name = "cancelled" if res["cancelled"] else "done"
                 _emit(
@@ -2872,7 +4116,8 @@ def main() -> int:
                         "text": res["text"],
                         "predicted_intent": res["predicted_intent"],
                         "calc_used": bool(res.get("calc_used", False)),
-                        "thinking": "",
+                        "shield_triggered": bool(res.get("shield_triggered", False)),
+                        "thinking": str(res.get("thinking") or ""),
                         "tokens": res["tokens"],
                         "ttft_ms": res["ttft_ms"],
                         "elapsed_ms": res["elapsed_ms"],

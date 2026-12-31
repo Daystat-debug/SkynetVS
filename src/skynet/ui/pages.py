@@ -1465,6 +1465,7 @@ class _ChatCognitiveBridge(QObject):
 
 class _SeedTrainerBridge(QObject):
     progress = Signal(dict)
+    exam_progress = Signal(int, int, object)
     finished = Signal(str, object)
 
 
@@ -1961,7 +1962,9 @@ class CoreChatPage(QWidget):
         elif m == "moe_35b":
             txt = "Экспертный контур · Qwen3.6-35B MoE"
         elif m == "own_seed":
-            txt = "Своя сеть · Skynet-Seed v0.1"
+            sp = self._resolve_active_own_seed_spec()
+            disp = sp.display_name if sp is not None else "Skynet-Seed v0.2"
+            txt = f"Своя сеть · {disp}"
         else:
             txt = "Нейро-контур · Qwen3-8B"
         self.contour_badge.setText(txt)
@@ -2038,7 +2041,7 @@ class CoreChatPage(QWidget):
             lbl = "1.7B CPU" if compact else "Эко · Qwen3-1.7B"
         elif m == "own_seed":
             sp = self._resolve_active_own_seed_spec()
-            disp = sp.display_name if sp is not None else (self._chat_own_seed_id or "Skynet-Seed v0.1")
+            disp = sp.display_name if sp is not None else (self._chat_own_seed_id or "Skynet-Seed v0.2")
             lbl = "Skynet-Seed" if compact else f"Своя сеть · {disp}"
             if len(lbl) > 32:
                 lbl = lbl[:31].rstrip() + "…"
@@ -2114,22 +2117,20 @@ class CoreChatPage(QWidget):
 
             pinned_frozen = [s for s in frozen_specs if bool(s.meta.get("pinned", False))]
             unpinned_frozen = [s for s in frozen_specs if not bool(s.meta.get("pinned", False))]
-            main_pinned = pinned_frozen[:2]
-            extra_frozen = pinned_frozen[2:] + unpinned_frozen
+            main_pinned = pinned_frozen[:3]
+            extra_frozen = pinned_frozen[3:] + unpinned_frozen
 
             for spec in main_pinned:
                 _add_seed_action(menu, spec, pinned_star=True)
 
-            if len(extra_frozen) > 1 or (len(frozen_specs) > 2 and len(extra_frozen) >= 1):
+            if len(extra_frozen) >= 1:
                 sub_title = f"Снимки чекпоинтов ({len(extra_frozen)}) ▸"
                 sub_menu = menu.addMenu(sub_title)
                 for spec in extra_frozen:
                     _add_seed_action(sub_menu, spec, pinned_star=bool(spec.meta.get("pinned", False)))
-            else:
-                for spec in extra_frozen:
-                    _add_seed_action(menu, spec, pinned_star=False)
+                style_dark_menu(sub_menu)
         else:
-            act_seed_empty = menu.addAction("Своя сеть · Skynet-Seed v0.1 (ожидает рождения)")
+            act_seed_empty = menu.addAction("Своя сеть · Skynet-Seed v0.2 (ожидает рождения)")
             act_seed_empty.setEnabled(False)
             act_seed_empty.setData(("own_seed", ""))
 
@@ -4148,11 +4149,13 @@ class LearningPage(QWidget):
         self._seed_ckpt_row_widgets: list[QWidget] = []
         self._seed_curriculum_cache_rows: list[dict] = []
         self._arena_exam_cursor: int = 0
+        self._seed_exam_last_report: dict | None = None
         self._seed_trainer = None
         self._seed_training_busy: bool = False
         self._seed_bg_loop_active: bool = False
         self._seed_bridge = _SeedTrainerBridge(self)
         self._seed_bridge.progress.connect(self._on_seed_train_progress)
+        self._seed_bridge.exam_progress.connect(self._on_seed_exam_progress)
         self._seed_bridge.finished.connect(self._on_seed_job_finished)
 
         outer = QVBoxLayout(self)
@@ -4228,12 +4231,12 @@ class LearningPage(QWidget):
             seg_row.addWidget(pill)
         root.addWidget(self.top_tabs_host)
 
-        # Own Neural Network Laboratory & Growth Diary («Своя сеть · Skynet-Seed v0.1», 0 modal dialogs!)
+        # Own Neural Network Laboratory & Growth Diary («Своя сеть · Skynet-Seed v0.2», 0 modal dialogs!)
         seed_card, sdl = _card(body, spacing=8)
         self._seed_card = seed_card
         seed_hdr = QHBoxLayout()
         seed_hdr.setSpacing(8)
-        self.seed_card_cap = QLabel("СОБСТВЕННАЯ НЕЙРОСЕТЬ · ЛАБОРАТОРИЯ SKYNET-SEED V0.1", seed_card)
+        self.seed_card_cap = QLabel("СОБСТВЕННАЯ НЕЙРОСЕТЬ · ЛАБОРАТОРИЯ SKYNET-SEED V0.2", seed_card)
         self.seed_card_cap.setObjectName("SectionCap")
         self.seed_card_cap.setWordWrap(True)
         self.seed_card_cap.setMinimumWidth(0)
@@ -4245,8 +4248,8 @@ class LearningPage(QWidget):
         sdl.addLayout(seed_hdr)
 
         self.seed_subtitle_label = QLabel(
-            "Собственный русский UTF-8 BPE-словарь (8192, совместим с 4096), трансформер RoPE-GQA-SwiGLU с защитой от зубрёжки "
-            "(Val-Loss Auto-Stop), точным счётом <|calc|> и двухродовой персоной Ж/М. Уступает речи и играм за < 100 мс.",
+            "Собственный русский UTF-8 BPE-словарь (12288, совместим с 8192/4096), трансформер RoPE-GQA-SwiGLU (~29.9M) с цепочкой мысли "
+            "<|think|>, мульти-маской отрицаний, Щитом Уверенности, счётом <|calc|> и защитой Val-Loss Auto-Stop.",
             seed_card,
         )
         self.seed_subtitle_label.setObjectName("MutedNote")
@@ -4263,7 +4266,7 @@ class LearningPage(QWidget):
         sml = QVBoxLayout(self.seed_metrics_frame)
         sml.setContentsMargins(10, 8, 10, 8)
         sml.setSpacing(4)
-        self.seed_arch_label = QLabel("Архитектура: Skynet-Seed v0.1 · RoPE-GQA-SwiGLU (BPE 8192)", self.seed_metrics_frame)
+        self.seed_arch_label = QLabel("Архитектура: Skynet-Seed v0.2 · RoPE-GQA-SwiGLU (BPE 12288)", self.seed_metrics_frame)
         self.seed_arch_label.setTextFormat(Qt.PlainText)
         self.seed_arch_label.setWordWrap(True)
         self.seed_arch_label.setStyleSheet("color:#eaf4f2;font-size:12px;font-weight:600;border:none;background:transparent;")
@@ -4355,11 +4358,16 @@ class LearningPage(QWidget):
         self.btn_seed_arena_toggle.setObjectName("QuickChip")
         self.btn_seed_arena_toggle.setCheckable(True)
         self.btn_seed_arena_toggle.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_exam_toggle = QPushButton("Экзамен зрелости (25×5)", seed_card)
+        self.btn_seed_exam_toggle.setObjectName("QuickChip")
+        self.btn_seed_exam_toggle.setCheckable(True)
+        self.btn_seed_exam_toggle.setCursor(Qt.PointingHandCursor)
         for st_btn in (
             self.btn_seed_guide,
             self.btn_seed_curriculum_viewer,
             self.btn_seed_open_dir,
             self.btn_seed_arena_toggle,
+            self.btn_seed_exam_toggle,
         ):
             seed_tools_row.addWidget(st_btn)
         sdl.addLayout(seed_tools_row)
@@ -4559,6 +4567,117 @@ class LearningPage(QWidget):
         self.seed_arena_panel.hide()
         sdl.addWidget(self.seed_arena_panel)
 
+        # 3b) Inline Cognitive Maturity Exam (`25 вопросов · 50 баллов`, `.md` & `.csv` Timeline, 0 modal windows!)
+        self.seed_exam_panel = QFrame(seed_card)
+        self.seed_exam_panel.setObjectName("SeedExamPanel")
+        self.seed_exam_panel.setStyleSheet(
+            "QFrame#SeedExamPanel { background-color: rgba(8, 18, 29, 218); "
+            "border: 1px solid rgba(74, 224, 202, 86); border-radius: 10px; }"
+        )
+        sep_lay = QVBoxLayout(self.seed_exam_panel)
+        sep_lay.setContentsMargins(10, 8, 10, 8)
+        sep_lay.setSpacing(6)
+        sep_cap = QLabel(
+            "ЭКЗАМЕН КОГНИТИВНОЙ ЗРЕЛОСТИ (25 ВОПРОСОВ · 50 БАЛЛОВ · ЛЕПЕТ → СПЕЦИАЛИСТ)",
+            self.seed_exam_panel,
+        )
+        sep_cap.setObjectName("SectionCap")
+        sep_cap.setWordWrap(True)
+        sep_cap.setMinimumWidth(0)
+        sep_lay.addWidget(sep_cap)
+
+        exam_top_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        lbl_suite = QLabel("Набор:", self.seed_exam_panel)
+        lbl_suite.setObjectName("MutedNote")
+        self.exam_suite_combo = _WheelSafeComboBox(self.seed_exam_panel)
+        self.exam_suite_combo.setMinimumWidth(215)
+        self.exam_suite_combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.exam_suite_combo.addItem("Золотой стандарт (25 вопросов · 5 уровней)", "golden")
+        self.exam_suite_combo.addItem("Мой секретный экзамен", "custom")
+
+        lbl_exam_tgt = QLabel("Снимок:", self.seed_exam_panel)
+        lbl_exam_tgt.setObjectName("MutedNote")
+        self.exam_target_combo = _WheelSafeComboBox(self.seed_exam_panel)
+        self.exam_target_combo.setMinimumWidth(195)
+        self.exam_target_combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+
+        self.btn_exam_run = QPushButton("Прогнать экзамен (50 баллов)", self.seed_exam_panel)
+        self.btn_exam_run.setObjectName("PrimaryBtn")
+        self.btn_exam_run.setCursor(Qt.PointingHandCursor)
+
+        self.btn_exam_open_timeline = QPushButton("Открыть таблицу хроники", self.seed_exam_panel)
+        self.btn_exam_open_timeline.setCursor(Qt.PointingHandCursor)
+
+        for ex_w in (
+            lbl_suite,
+            self.exam_suite_combo,
+            lbl_exam_tgt,
+            self.exam_target_combo,
+            self.btn_exam_run,
+            self.btn_exam_open_timeline,
+        ):
+            exam_top_row.addWidget(ex_w)
+        sep_lay.addLayout(exam_top_row)
+
+        self.exam_custom_box = QWidget(self.seed_exam_panel)
+        self.exam_custom_box.setStyleSheet("background: transparent; border: none;")
+        ecb_lay = QVBoxLayout(self.exam_custom_box)
+        ecb_lay.setContentsMargins(0, 2, 0, 2)
+        ecb_lay.setSpacing(5)
+        ecb_hint = QLabel(
+            "По одному вопросу на строку (сохраняется локально в runtime-профиле custom_blind_exam.json вне Git):",
+            self.exam_custom_box,
+        )
+        ecb_hint.setObjectName("MutedNote")
+        ecb_hint.setWordWrap(True)
+        self.exam_custom_edit = QPlainTextEdit(self.exam_custom_box)
+        self.exam_custom_edit.setMinimumHeight(92)
+        self.exam_custom_edit.setMaximumHeight(138)
+        self.exam_custom_edit.setPlaceholderText("Введите свои секретные вопросы (по одному вопросу на строку)…")
+        self.exam_custom_edit.setStyleSheet(
+            "QPlainTextEdit { font-family: 'Segoe UI', sans-serif; font-size: 11.5px; "
+            "background: #0a141e; color: #e2f5f1; border: 1px solid #1c3540; border-radius: 7px; padding: 6px; }"
+        )
+        ecb_btn_row = QHBoxLayout()
+        ecb_btn_row.setContentsMargins(0, 0, 0, 0)
+        self.btn_exam_save_custom = QPushButton("Сохранить мой список", self.exam_custom_box)
+        self.btn_exam_save_custom.setObjectName("QuickChip")
+        self.btn_exam_save_custom.setCursor(Qt.PointingHandCursor)
+        ecb_btn_row.addWidget(self.btn_exam_save_custom, 0)
+        ecb_btn_row.addStretch(1)
+        ecb_lay.addWidget(ecb_hint)
+        ecb_lay.addWidget(self.exam_custom_edit)
+        ecb_lay.addLayout(ecb_btn_row)
+        self.exam_custom_box.hide()
+        sep_lay.addWidget(self.exam_custom_box)
+
+        self.exam_summary_label = QLabel(
+            "Шкала зрелости: 0–10 «Лепет» · 11–20 «Попугай» · 21–32 «Школьник» · 33–42 «Студент» · 43–50 «Специалист».",
+            self.seed_exam_panel,
+        )
+        self.exam_summary_label.setTextFormat(Qt.PlainText)
+        self.exam_summary_label.setWordWrap(True)
+        self.exam_summary_label.setMinimumWidth(0)
+        self.exam_summary_label.setStyleSheet(
+            "color:#7ff5e3;font-size:12px;font-weight:700;border:none;background:transparent;"
+        )
+        sep_lay.addWidget(self.exam_summary_label)
+
+        self.exam_results_view = QPlainTextEdit(self.seed_exam_panel)
+        self.exam_results_view.setReadOnly(True)
+        self.exam_results_view.setMinimumHeight(155)
+        self.exam_results_view.setMaximumHeight(235)
+        self.exam_results_view.setPlaceholderText(
+            "Нажмите «Прогнать экзамен (50 баллов)» — ответы, баллы 0–2 по всем 25 вопросам и стадия зрелости появятся здесь и запишутся в cognitive_exam_timeline.md / .csv."
+        )
+        self.exam_results_view.setStyleSheet(
+            "QPlainTextEdit { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 11px; "
+            "background: #09131d; color: #d9f2ed; border: 1px solid #1c3540; border-radius: 7px; padding: 6px; }"
+        )
+        sep_lay.addWidget(self.exam_results_view)
+        self.seed_exam_panel.hide()
+        sdl.addWidget(self.seed_exam_panel)
+
         # 4) Saved Checkpoints Manager (`0` modal dialogs, Pin `★` + 10 s non-blocking Undo bar)
         self.seed_checkpoints_cap = QLabel("СОХРАНЁННЫЕ ЧЕКПОИНТЫ ПИТОМНИКА", seed_card)
         self.seed_checkpoints_cap.setObjectName("SectionCap")
@@ -4634,9 +4753,21 @@ class LearningPage(QWidget):
         self.seed_curriculum_filter_input.textChanged.connect(lambda _t: self._refresh_seed_curriculum_preview())
         self.btn_seed_open_dir.clicked.connect(self.open_seed_datasets_folder)
         self.btn_seed_arena_toggle.toggled.connect(self.toggle_seed_arena_panel)
+        self.arena_question_input.returnPressed.connect(self.run_seed_checkpoint_arena)
         self.btn_arena_random_q.clicked.connect(self.pick_random_unseen_arena_question)
         self.btn_arena_run.clicked.connect(self.run_seed_checkpoint_arena)
-        self.arena_question_input.returnPressed.connect(self.run_seed_checkpoint_arena)
+        self.btn_seed_exam_toggle.toggled.connect(self.toggle_seed_exam_panel)
+        for _chk_chip in (
+            self.btn_seed_guide,
+            self.btn_seed_curriculum_viewer,
+            self.btn_seed_arena_toggle,
+            self.btn_seed_exam_toggle,
+        ):
+            _chk_chip.toggled.connect(lambda _c, b=_chk_chip: b.updateGeometry())
+        self.exam_suite_combo.currentIndexChanged.connect(self._on_exam_suite_changed)
+        self.btn_exam_save_custom.clicked.connect(self.save_custom_blind_seed_exam)
+        self.btn_exam_run.clicked.connect(self.run_seed_maturity_exam)
+        self.btn_exam_open_timeline.clicked.connect(self.open_seed_exam_timeline)
         self.btn_restore_seed_ckpt.clicked.connect(self.restore_deleted_seed_checkpoint)
         self.btn_dismiss_seed_ckpt_undo.clicked.connect(self._dismiss_seed_ckpt_undo_bar)
 
@@ -5363,7 +5494,7 @@ class LearningPage(QWidget):
             self.btn_seed_primary.setToolTip(
                 "Запустить ещё 320 шагов обучения сети на текущем учебнике"
                 if initialized
-                else "Создать русский BPE-словарь 8192 и инициализировать случайные веса зерна"
+                else "Создать русский BPE-словарь 12288 и инициализировать случайные веса Skynet-Seed v0.2"
             )
             self.btn_seed_bg.setToolTip(
                 "Мягкое фоновое обучение под защитой термостата NVML и Val-Loss Auto-Stop"
@@ -5377,6 +5508,10 @@ class LearningPage(QWidget):
         self.btn_seed_reinit.setVisible(initialized)
         self.btn_seed_reinit.setEnabled(not busy)
         self.btn_arena_run.setEnabled(not busy)
+        self.btn_exam_run.setEnabled(not busy)
+        self.btn_exam_save_custom.setEnabled(not busy)
+        self.exam_suite_combo.setEnabled(not busy)
+        self.exam_target_combo.setEnabled(not busy)
 
     def _dismiss_seed_ckpt_undo_bar(self) -> None:
         self._seed_ckpt_undo_timer.stop()
@@ -5451,7 +5586,12 @@ class LearningPage(QWidget):
             btn_del = QPushButton("Удалить", row_frame)
             btn_del.setObjectName("DangerBtn")
             btn_del.setCursor(Qt.PointingHandCursor)
-            btn_del.setEnabled(not self._seed_training_busy)
+            if is_pinned:
+                btn_del.setEnabled(False)
+                btn_del.setToolTip("Снимите закрепление ★, чтобы удалить этот чекпоинт")
+            else:
+                btn_del.setEnabled(not self._seed_training_busy)
+                btn_del.setToolTip("Удалить чекпоинт во временную корзину (10 с на отмену)")
             btn_del.clicked.connect(lambda _c=False, ck_id=cid: self.delete_seed_checkpoint_by_id(ck_id))
 
             rl.addWidget(info_lbl, 1)
@@ -5532,6 +5672,7 @@ class LearningPage(QWidget):
         return md_text
 
     def toggle_seed_guide_panel(self, checked: bool) -> None:
+        self.btn_seed_guide.updateGeometry()
         if checked:
             self._refresh_seed_guide_content()
         self.seed_guide_panel.setVisible(bool(checked))
@@ -5585,6 +5726,7 @@ class LearningPage(QWidget):
         return len(matched)
 
     def toggle_seed_curriculum_panel(self, checked: bool) -> None:
+        self.btn_seed_curriculum_viewer.updateGeometry()
         if checked:
             self._load_seed_curriculum_rows()
             self._refresh_seed_curriculum_preview()
@@ -5634,6 +5776,7 @@ class LearningPage(QWidget):
             self.arena_combo_b.setCurrentIndex(idx_b if idx_b >= 0 else (len(targets) - 1))
 
     def toggle_seed_arena_panel(self, checked: bool) -> None:
+        self.btn_seed_arena_toggle.updateGeometry()
         if checked:
             self._refresh_arena_combos()
             if not self.arena_question_input.text().strip():
@@ -5699,6 +5842,159 @@ class LearningPage(QWidget):
             self._seed_bridge.finished.emit("arena", res)
 
         threading.Thread(target=_job, name="skynet-seed-arena", daemon=True).start()
+
+    def _refresh_exam_targets(self) -> None:
+        if self.desktop.host.closed:
+            return
+        from skynet.nlu.skynet_seed_v2 import list_arena_checkpoint_targets
+
+        prof = Path(self.desktop.host.profile.path).resolve()
+        targets = list_arena_checkpoint_targets(prof)
+        prev_t = str(self.exam_target_combo.currentData() or "")
+        self.exam_target_combo.blockSignals(True)
+        self.exam_target_combo.clear()
+        for t in targets:
+            self.exam_target_combo.addItem(str(t["label"]), str(t["target_id"]))
+        self.exam_target_combo.blockSignals(False)
+        if targets:
+            idx_t = self.exam_target_combo.findData(prev_t) if prev_t else self.exam_target_combo.findData("skynet-seed-v0.1")
+            self.exam_target_combo.setCurrentIndex(idx_t if idx_t >= 0 else (len(targets) - 1))
+
+    def _load_custom_blind_exam_into_editor(self) -> None:
+        if self.desktop.host.closed:
+            return
+        from skynet.nlu.skynet_seed_v2 import load_custom_blind_exam_questions
+
+        prof = Path(self.desktop.host.profile.path).resolve()
+        qs = load_custom_blind_exam_questions(prof)
+        self.exam_custom_edit.setPlainText("\n".join(str(q["user_text"]) for q in qs))
+
+    def _on_exam_suite_changed(self, _idx: int = 0) -> None:
+        is_custom = str(self.exam_suite_combo.currentData() or "golden") == "custom"
+        if is_custom and not self.exam_custom_edit.toPlainText().strip():
+            self._load_custom_blind_exam_into_editor()
+        self.exam_custom_box.setVisible(is_custom)
+
+    def toggle_seed_exam_panel(self, checked: bool) -> None:
+        self.btn_seed_exam_toggle.updateGeometry()
+        if checked:
+            self._refresh_exam_targets()
+            if not self.exam_custom_edit.toPlainText().strip():
+                self._load_custom_blind_exam_into_editor()
+            self._on_exam_suite_changed()
+        self.seed_exam_panel.setVisible(bool(checked))
+
+    def save_custom_blind_seed_exam(self) -> bool:
+        if self._seed_training_busy or self.desktop.host.closed:
+            return False
+        from skynet.nlu.skynet_seed_v2 import save_custom_blind_exam_questions
+
+        prof = Path(self.desktop.host.profile.path).resolve()
+        raw = self.exam_custom_edit.toPlainText()
+        res = save_custom_blind_exam_questions(prof, raw)
+        if res.get("ok"):
+            self._set_seed_note(
+                f"Секретный экзамен сохранён ({res.get('count', 0)} вопр.) в custom_blind_exam.json (вне Git)."
+            )
+            return True
+        err = str(res.get("error") or "invalid")
+        msg = (
+            "Список отклонён защитой DLP (обнаружен секретный ключ/токен)."
+            if err == "dlp_secret_detected"
+            else "Введите хотя бы один вопрос (по одному на строку)."
+        )
+        self._set_seed_note(msg, is_error=True)
+        return False
+
+    def open_seed_exam_timeline(self) -> bool:
+        if self.desktop.host.closed:
+            return False
+        from skynet.nlu.skynet_seed_v2 import cognitive_exam_timeline_paths
+
+        prof = Path(self.desktop.host.profile.path).resolve()
+        md_p, csv_p = cognitive_exam_timeline_paths(prof)
+        target_open = csv_p if csv_p.is_file() else (md_p if md_p.is_file() else csv_p.parent)
+        opener = getattr(self, "_timeline_opener_fn", None) or getattr(self, "_folder_opener_fn", None)
+        try:
+            if callable(opener):
+                opener(target_open)
+            elif not getattr(self.desktop, "smoke", False):
+                os.startfile(str(target_open))
+            self._set_seed_note(f"Хроника экзаменов зрелости: {target_open}")
+            return True
+        except OSError:
+            self._set_seed_note("Не удалось открыть файл хроники экзаменов.", is_error=True)
+            return False
+
+    def _on_seed_exam_progress(self, idx: int, total: int, item_obj: object) -> None:
+        it = item_obj if isinstance(item_obj, dict) else {}
+        self.seed_status_pill.setText(f"Экзамен {idx}/{total}…")
+        self.exam_summary_label.setText(
+            f"Вопрос {idx} из {total} (Ур.{it.get('level', 1)}): получено {it.get('points', 0)}/2 б. — {it.get('reason', '')}"
+        )
+
+    def run_seed_maturity_exam(self) -> None:
+        if self._seed_training_busy or self.desktop.host.closed:
+            return
+        self._refresh_exam_targets()
+        tgt_id = str(self.exam_target_combo.currentData() or "")
+        if not tgt_id:
+            self._set_seed_note("Сначала создайте зерно Skynet-Seed для прохождения Экзамена зрелости.", is_error=True)
+            return
+
+        from skynet.nlu.cognitive_core_v2 import resolve_active_tts_voice_gender_v2
+        from skynet.nlu.skynet_seed_v2 import (
+            parse_custom_blind_exam_text,
+            run_cognitive_maturity_exam_v1,
+            save_custom_blind_exam_questions,
+        )
+
+        suite_mode = str(self.exam_suite_combo.currentData() or "golden")
+        prof = Path(self.desktop.host.profile.path).resolve()
+        custom_qs = None
+        if suite_mode == "custom":
+            raw_ed = self.exam_custom_edit.toPlainText().strip()
+            if raw_ed:
+                saved_res = save_custom_blind_exam_questions(prof, raw_ed)
+                if not saved_res.get("ok"):
+                    self._set_seed_note("Не удалось запустить секретный экзамен: проверьте список вопросов.", is_error=True)
+                    return
+                custom_qs = parse_custom_blind_exam_text(raw_ed)
+
+        eff_g = "m" if resolve_active_tts_voice_gender_v2(dict(self.desktop.options)) == "male" else "f"
+        assets_root = getattr(self.desktop.port.assets, "root", None)
+        tr = self._get_seed_trainer()
+        st_now = tr.read_nursery_state() if tr is not None else {}
+        init_flag = bool(st_now.get("initialized"))
+        overfit_flag = bool(st_now.get("auto_stopped_overfit_guard", False))
+        shell = getattr(self.desktop, "modern_shell", None)
+        cog = getattr(shell, "cognitive_core", None) or getattr(self.desktop, "cognitive_core", None)
+
+        self._seed_training_busy = True
+        self.seed_status_pill.setText("Экзамен 25×5…")
+        self.exam_summary_label.setText("Паркую GPU в 0,0 МБ VRAM и запускаю честный Экзамен зрелости (temperature = 0.1)…")
+        self.exam_results_view.setPlainText("Идёт последовательный прогон вопросов…")
+        self._sync_seed_buttons(initialized=init_flag, overfit_stopped=overfit_flag)
+
+        def _job() -> None:
+            if cog is not None:
+                try:
+                    cog.park(only_gpu=True)
+                except Exception:
+                    pass
+            res = run_cognitive_maturity_exam_v1(
+                prof,
+                target_id=tgt_id,
+                suite_mode=suite_mode,
+                custom_questions=custom_qs,
+                voice_gender=eff_g,
+                temperature=0.1,
+                assets_root=assets_root,
+                on_progress=lambda i, n, row: self._seed_bridge.exam_progress.emit(i, n, row),
+            )
+            self._seed_bridge.finished.emit("maturity_exam", res)
+
+        threading.Thread(target=_job, name="skynet-seed-maturity-exam", daemon=True).start()
 
     def _rebuild_seed_diary_cards(self, diary_entries: list[dict]) -> None:
         while self.seed_diary_layout.count() > 0:
@@ -5884,9 +6180,16 @@ class LearningPage(QWidget):
         st = tr.read_nursery_state()
         init = bool(st.get("initialized"))
         step = int(st.get("step") or 0)
-        vocab_sz = int(st.get("vocab_size") or 8192)
-        default_params = 11_015_040 if vocab_sz <= 4096 else 12_587_904
+        vocab_sz = int(st.get("vocab_size") or 12288)
+        if vocab_sz <= 4096:
+            default_params = 11_015_040
+        elif vocab_sz <= 8192:
+            default_params = 12_587_904
+        else:
+            default_params = 29_893_120
         params = int(st.get("params_count") or default_params)
+        disp_ver = "Skynet-Seed v0.2" if vocab_sz >= 12288 else "Skynet-Seed v0.1"
+        disp_name = str(st.get("display_name") or disp_ver)
         toks = int(st.get("tokens_seen") or 0)
         l0 = float(st.get("loss_initial") or 0.0)
         lc = float(st.get("loss_current") or 0.0)
@@ -5905,8 +6208,9 @@ class LearningPage(QWidget):
                 temp_c = tel.gpu_temp_c
 
         params_m = params / 1_000_000.0
+        self.seed_card_cap.setText(f"СОБСТВЕННАЯ НЕЙРОСЕТЬ · ЛАБОРАТОРИЯ {disp_name.upper()}")
         self.seed_arch_label.setText(
-            f"Skynet-Seed v0.1 · RoPE-GQA-SwiGLU · {params_m:.2f} млн параметров (FP16, BPE {vocab_sz}, Dropout 0.08)"
+            f"{disp_name} · RoPE-GQA-SwiGLU · {params_m:.2f} млн параметров (FP16, BPE {vocab_sz}, Dropout 0.08)"
         )
         ckpt_suffix = f" · Чекпоинтов: {len(frozen_list)}" if frozen_list else ""
         self.seed_progress_label.setText(
@@ -5962,6 +6266,8 @@ class LearningPage(QWidget):
             self._refresh_seed_curriculum_preview()
         if not self.seed_arena_panel.isHidden():
             self._refresh_arena_combos()
+        if not self.seed_exam_panel.isHidden():
+            self._refresh_exam_targets()
         self._rebuild_seed_diary_cards(list(st.get("diary_entries") or ()))
         return st
 
@@ -5988,7 +6294,7 @@ class LearningPage(QWidget):
         self._seed_training_busy = True
         self._seed_bg_loop_active = False
         self.seed_status_pill.setText("Рождение зерна…")
-        self._set_seed_note("Обучаю русский BPE-словарь (8192) и инициализирую случайные веса Skynet-Seed v0.1…")
+        self._set_seed_note("Обучаю русский BPE-словарь (12288) и инициализирую случайные веса Skynet-Seed v0.2…")
         self._sync_seed_buttons(initialized=False)
 
         def _job() -> None:
@@ -6201,14 +6507,45 @@ class LearningPage(QWidget):
             self.refresh_seed_lab_view()
             return
 
+        if kind == "maturity_exam":
+            if res.get("ok"):
+                self._seed_exam_last_report = res
+                sc50 = int(res.get("score_50") or 0)
+                st_ru = str(res.get("stage_ru") or "«Лепет»")
+                lvl_s = res.get("level_scores") if isinstance(res.get("level_scores"), dict) else {}
+                lvl_txt = " · ".join(
+                    f"Ур.{lv}: {lvl_s.get(lv, (0, 10))[0]}/{lvl_s.get(lv, (0, 10))[1]}"
+                    for lv in range(1, 6)
+                )
+                self.exam_summary_label.setText(
+                    f"Итог: {sc50} / 50 баллов · Стадия: {st_ru}  |  {lvl_txt}"
+                )
+                rows_txt: list[str] = []
+                for it in res.get("items") or ():
+                    rows_txt.append(
+                        f"[{int(it['index']):02d}] Ур.{it['level']} · Балл {it['points']}/2 ({it['reason']})\n"
+                        f"  В: {it['question']}\n"
+                        f"  О: {it['answer'] or '(пустой ответ)'}"
+                    )
+                self.exam_results_view.setPlainText("\n\n".join(rows_txt))
+                self._set_seed_note(
+                    f"Экзамен зрелости завершён: {sc50} / 50 ({st_ru}). Летопись записана в cognitive_exam_timeline.md и .csv."
+                )
+            else:
+                self.exam_summary_label.setText("Не удалось завершить Экзамен зрелости.")
+                self._set_seed_note(f"Ошибка Экзамена зрелости: {res.get('error')}", is_error=True)
+            self.refresh_seed_lab_view()
+            return
+
         if not res.get("ok"):
             self._set_seed_note(f"Операция Skynet-Seed завершилась с ошибкой: {res.get('error')}", is_error=True)
         elif kind == "init":
             l0 = float(res.get("loss_initial") or 0.0)
             vl0 = float(res.get("val_loss_initial") or 0.0)
-            vsz = int(res.get("vocab_size") or 8192)
+            vsz = int(res.get("vocab_size") or 12288)
+            v_lbl = "Skynet-Seed v0.2" if vsz >= 12288 else "Skynet-Seed v0.1"
             self._set_seed_note(
-                f"Зерно Skynet-Seed v0.1 рождено с нуля (Шаг 0, BPE {vsz}, Loss {l0:.2f}, Val Loss {vl0:.2f}). "
+                f"Зерно {v_lbl} рождено с нуля (Шаг 0, BPE {vsz}, Loss {l0:.2f}, Val Loss {vl0:.2f}). "
                 "Нажмите «Продолжить обучение (+320 шагов)», чтобы вырастить осмысленную русскую речь."
             )
         elif kind in ("train", "bg_train"):

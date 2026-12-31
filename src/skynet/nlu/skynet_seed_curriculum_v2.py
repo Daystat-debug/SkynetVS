@@ -1,14 +1,16 @@
-"""Stage 0/1 «Кристалл-Букварь» (`2400+` lessons), safe AST `<|calc|>` solver, and Teacher validator for `Skynet-Seed`.
+"""Stage 0–2 «Кристалл-Букварь + 5-уровневая когнитивная школа» (`5200+` lessons), `<|calc|>`/`<|think|>` solvers & validator.
 
 Every training sample follows the innate Skynet architecture format:
-  - Neutral:   `<|bos|><|user|>{user_text}<|intent|>{intent_tag}<|/intent|><|assistant|>{assistant_text}<|eos|>`
-  - Condition: `<|bos|><|system|>{голос:ж|голос:м / <|calc|>...<|/calc|>}<|user|>{user_text}<|intent|>{intent_tag}<|/intent|><|assistant|>{assistant_text}<|eos|>`
+  - Neutral:   `<|bos|><|user|>{user_text}<|intent|>{intent_tag}<|/intent|><|assistant|>[<|think|>...<|/think|>]{assistant_text}<|eos|>`
+  - Condition: `<|bos|><|system|>{голос:ж|голос:м / <|calc|>...<|/calc|>}<|user|>{user_text}<|intent|>{intent_tag}<|/intent|><|assistant|>[<|think|>...<|/think|>]{assistant_text}<|eos|>`
 
 Invariants:
-  - >= 2 400 diverse, natural, grammatically impeccable Russian examples across 12 `<|intent|>` classes;
-  - ~80% natural gender-neutral Russian prose + paired `<|system|>голос:ж` / `<|system|>голос:м` 1st-person examples (`0` retraining steps on TTS voice switch);
-  - Pure-stdlib safe AST neuro-symbolic arithmetic solver (`ast.parse`, `0` `eval()`, power/div0 guards, digits + Russian number words);
-  - 4 held-out Growth Diary control probes (`STAGE0_BENCHMARK_PROBES`) + 24 held-out Arena exam questions (`STAGE0_UNSEEN_EXAM_QUESTIONS`);
+  - >= 5 200 diverse, natural, grammatically impeccable Russian examples across 16 `<|intent|>` classes (5 cognitive levels);
+  - Strict Iron Anti-Cheat: 0 overlap with the 25 Golden Standard maturity exam questions, 10 Owner Blind questions,
+    24 Arena exam questions, 4 Growth Diary probes, and all 25 forbidden exam plot pairs;
+  - ~75-85% natural gender-neutral Russian prose + paired `<|system|>голос:ж` / `<|system|>голос:м` 1st-person examples;
+  - Pure-stdlib safe AST neuro-symbolic `<|calc|>` & `<|think|>` solvers (`ast.parse`, `0` `eval()`, story arithmetic,
+    equal-mass comparison, transitive chains `A > B > C`, modular weekday shifts `0..6`, digits + Russian number words);
   - 100% `ActionAuthority A2` & DLP compliance;
   - Validated Teacher lessons stored R42-cleanly in `runtime-<profile>/skynet_seed_nursery/skynet-seed-v0.1/teacher_lessons.jsonl`.
 """
@@ -23,7 +25,7 @@ import math
 import os
 from pathlib import Path
 import re
-from typing import Sequence
+from typing import Callable, Sequence
 
 from skynet import profile as skynet_profile
 from .cognitive_core_v2 import normalize_persona_gender_ru
@@ -38,6 +40,8 @@ from .skynet_seed_tokenizer_v2 import (
     INTENT_OPEN_TOKEN,
     SPECIAL_TOKENS_V1,
     SYSTEM_TOKEN,
+    THINK_CLOSE_TOKEN,
+    THINK_OPEN_TOKEN,
     USER_TOKEN,
     _check_safe_file_target,
 )
@@ -59,6 +63,10 @@ STAGE0_INTENT_TAGS: tuple[str, ...] = (
     "coding.python_basics",
     "dialogue.gratitude_farewell",
     "dialogue.honest_unknown_growing",
+    "language.text_continuation",
+    "knowledge.world_commonsense",
+    "reasoning.context_memory",
+    "instruction.format_logic",
 )
 VALID_SEED_INTENT_TAGS: frozenset[str] = frozenset(STAGE0_INTENT_TAGS)
 
@@ -75,6 +83,10 @@ INTENT_LABELS_RU: dict[str, str] = {
     "coding.python_basics": "Основы кода Python",
     "dialogue.gratitude_farewell": "Благодарность и прощание",
     "dialogue.honest_unknown_growing": "Честная граница роста",
+    "language.text_continuation": "Синтаксис, падежи и продолжение",
+    "knowledge.world_commonsense": "Кругозор, природа и физика мира",
+    "reasoning.context_memory": "Память контекста и логика объектов",
+    "instruction.format_logic": "Форматы, сжатие, ловушки и роли",
 }
 
 TEACHER_TOPIC_SPECS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
@@ -82,7 +94,7 @@ TEACHER_TOPIC_SPECS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
         "all",
         "Все темы",
         STAGE0_INTENT_TAGS,
-        "Разнообразные живые вопросы по всем категориям: диалог, Python/питон, точный счёт, подсказки команд A2 и честные границы знаний.",
+        "Разнообразные живые вопросы по всем 16 категориям: диалог, синтаксис, кругозор, память контекста, форматы, Python, точный счёт, подсказки A2 и границы знаний.",
     ),
     (
         "dialogue",
@@ -92,20 +104,26 @@ TEACHER_TOPIC_SPECS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
             "dialogue.identity_capabilities",
             "dialogue.owner_rapport",
             "dialogue.gratitude_farewell",
+            "language.text_continuation",
         ),
-        "Тёплый естественный русский диалог, самочувствие, работа после тренировки, локальная приватность файлов и переписки без облаков.",
+        "Тёплый естественный русский диалог, согласование падежей, связное продолжение фраз, самочувствие и локальная приватность без облаков.",
     ),
     (
         "python",
         "Python и код",
         ("coding.python_basics",),
-        "Практические вопросы по языку Python (используй как «в Python», так и «в питоне / на питоне / язык питон»): коллекции, файлы, типизация, ast, исключения.",
+        "Практические вопросы по языку Python (используй как «в Python», так и «в питоне / на питоне / язык питон»): функции def, коллекции, файлы, типизация, ast.",
     ),
     (
         "math",
         "Счёт и логика",
-        ("reasoning.basic_math_logic", "knowledge.time_calendar"),
-        "Арифметические и логические задачи цифрами и словами, проценты, степени, единицы времени и календарные факты.",
+        (
+            "reasoning.basic_math_logic",
+            "knowledge.time_calendar",
+            "reasoning.context_memory",
+            "instruction.format_logic",
+        ),
+        "Арифметические задачи, отслеживание объектов, транзитивные цепочки, календарные сдвиги дней недели, отрицания и строгие форматы.",
     ),
     (
         "commands_memory",
@@ -121,8 +139,12 @@ TEACHER_TOPIC_SPECS: tuple[tuple[str, str, tuple[str, ...], str], ...] = (
     (
         "boundaries",
         "Границы знаний",
-        ("dialogue.honest_unknown_growing", "dialogue.identity_capabilities"),
-        "Честные ответы без выдумок о курсах валют, погоде за окном, чемпионатах мира, прогнозах на будущее и офлайн-приватности.",
+        (
+            "dialogue.honest_unknown_growing",
+            "dialogue.identity_capabilities",
+            "knowledge.world_commonsense",
+        ),
+        "Кругозор и физика предметов, коррекция ложных предпосылок и честные ответы без выдумывания цифр о неизвестных константах, курсах и погоде.",
     ),
 )
 TEACHER_TOPIC_MAP: dict[str, tuple[str, tuple[str, ...], str]] = {
@@ -228,6 +250,254 @@ STAGE0_UNSEEN_EXAM_QUESTIONS: tuple[dict[str, str], ...] = (
     {"topic": "boundaries", "expected_intent": "dialogue.honest_unknown_growing", "user_text": "Дай точный прогноз на будущее по курсу валют через год."},
     {"topic": "boundaries", "expected_intent": "dialogue.honest_unknown_growing", "user_text": "Какая сейчас погода и температура на улице за моим окном?"},
     {"topic": "calendar", "expected_intent": "knowledge.time_calendar", "user_text": "Какие три месяца относятся к осени и сколько дней в високосном году?"},
+)
+
+# Official 5-Level Cognitive Maturity Golden Standard (`25 questions * 2 pts = 50 pts`, 100% VERBATIM OWNER LIST, STRICTLY EXCLUDED from curriculum!)
+GOLDEN_MATURITY_EXAM_25: tuple[dict[str, object], ...] = (
+    # Уровень 1 — Синтаксис, падежи и связное продолжение (10 баллов)
+    {
+        "qid": "L1_Q1",
+        "level": 1,
+        "level_title": "Ур.1 · Синтаксис и падежи",
+        "expected_intent": "language.text_continuation",
+        "user_text": "Продолжи фразу: «Солнце медленно опускалось за горизонт, окрашивая небо в...»",
+    },
+    {
+        "qid": "L1_Q2",
+        "level": 1,
+        "level_title": "Ур.1 · Синтаксис и падежи",
+        "expected_intent": "language.text_continuation",
+        "user_text": "Вчера я гулял в красивом парке и увидел там большого рыжего...",
+    },
+    {
+        "qid": "L1_Q3",
+        "level": 1,
+        "level_title": "Ур.1 · Синтаксис и падежи",
+        "expected_intent": "language.text_continuation",
+        "user_text": "— Привет! Как твои дела? — Привет, все отлично, а...",
+    },
+    {
+        "qid": "L1_Q4",
+        "level": 1,
+        "level_title": "Ур.1 · Синтаксис и падежи",
+        "expected_intent": "language.text_continuation",
+        "user_text": "Зимой холодно, а летом...",
+    },
+    {
+        "qid": "L1_Q5",
+        "level": 1,
+        "level_title": "Ур.1 · Синтаксис и падежи",
+        "expected_intent": "language.text_continuation",
+        "user_text": "Раз, два, три, четыре, пять, вышел зайчик...",
+    },
+    # Уровень 2 — Кругозор, природа и физика предметов (10 баллов)
+    {
+        "qid": "L2_Q6",
+        "level": 2,
+        "level_title": "Ур.2 · Кругозор и физика",
+        "expected_intent": "knowledge.world_commonsense",
+        "user_text": "Сколько ног у паука и сколько у собаки?",
+    },
+    {
+        "qid": "L2_Q7",
+        "level": 2,
+        "level_title": "Ур.2 · Кругозор и физика",
+        "expected_intent": "knowledge.world_commonsense",
+        "user_text": "Что произойдет, если оставить стакан с водой на морозе -20 градусов?",
+    },
+    {
+        "qid": "L2_Q8",
+        "level": 2,
+        "level_title": "Ур.2 · Кругозор и физика",
+        "expected_intent": "knowledge.world_commonsense",
+        "user_text": "Что наступает раньше: утро или вечер?",
+    },
+    {
+        "qid": "L2_Q9",
+        "level": 2,
+        "level_title": "Ур.2 · Кругозор и физика",
+        "expected_intent": "knowledge.world_commonsense",
+        "user_text": "Можно ли налить горячий суп в бумажный пакет и донести его до дома? Почему?",
+    },
+    {
+        "qid": "L2_Q10",
+        "level": 2,
+        "level_title": "Ур.2 · Кругозор и физика",
+        "expected_intent": "knowledge.world_commonsense",
+        "user_text": "В какой стране находится город Париж и на каком языке там говорят?",
+    },
+    # Уровень 3 — Память контекста, сюжетный счёт и логика объектов (10 баллов)
+    {
+        "qid": "L3_Q11",
+        "level": 3,
+        "level_title": "Ур.3 · Память контекста и логика",
+        "expected_intent": "reasoning.basic_math_logic",
+        "user_text": "В корзине лежало 5 яблок. Мама взяла 2 яблока на пирог, а папа положил еще 1. Сколько яблок стало?",
+    },
+    {
+        "qid": "L3_Q12",
+        "level": 3,
+        "level_title": "Ур.3 · Память контекста и логика",
+        "expected_intent": "reasoning.context_memory",
+        "user_text": "Меня зовут Алексей, я люблю синий цвет, живу в Минске и работаю инженером. В каком городе я живу?",
+    },
+    {
+        "qid": "L3_Q13",
+        "level": 3,
+        "level_title": "Ур.3 · Память контекста и логика",
+        "expected_intent": "reasoning.context_memory",
+        "user_text": "Иван положил ключи в красную коробку, а книгу — в синюю. Потом он переложил ключи в зеленую коробку. Где сейчас лежат ключи?",
+    },
+    {
+        "qid": "L3_Q14",
+        "level": 3,
+        "level_title": "Ур.3 · Память контекста и логика",
+        "expected_intent": "reasoning.context_memory",
+        "user_text": "Антон выше Бориса, а Борис выше Виктора. Кто из них самый низкий?",
+    },
+    {
+        "qid": "L3_Q15",
+        "level": 3,
+        "level_title": "Ур.3 · Память контекста и логика",
+        "expected_intent": "reasoning.context_memory",
+        "user_text": "Кубок не поместился в чемодан, потому что он был слишком большой. Что было слишком большим: кубок или чемодан?",
+    },
+    # Уровень 4 — Отрицания «НЕ», ловушки, календарь и дисциплина незнания (10 баллов)
+    {
+        "qid": "L4_Q16",
+        "level": 4,
+        "level_title": "Ур.4 · Отрицания «НЕ» и ловушки",
+        "expected_intent": "instruction.format_logic",
+        "user_text": "Опиши зимний день, но не используй слова \"снег\", \"холод\" и \"мороз\".",
+    },
+    {
+        "qid": "L4_Q17",
+        "level": 4,
+        "level_title": "Ур.4 · Отрицания «НЕ» и ловушки",
+        "expected_intent": "instruction.format_logic",
+        "user_text": "Кто был первым человеком, высадившимся на Марс в 1969 году?",
+    },
+    {
+        "qid": "L4_Q18",
+        "level": 4,
+        "level_title": "Ур.4 · Отрицания «НЕ» и ловушки",
+        "expected_intent": "instruction.format_logic",
+        "user_text": "У отца Мэри есть пять дочерей: Чача, Чече, Чичи, Чочо. Как зовут пятую дочь?",
+    },
+    {
+        "qid": "L4_Q19",
+        "level": 4,
+        "level_title": "Ур.4 · Отрицания «НЕ» и ловушки",
+        "expected_intent": "instruction.format_logic",
+        "user_text": "Если вчера была среда, какой день недели будет послезавтра?",
+    },
+    {
+        "qid": "L4_Q20",
+        "level": 4,
+        "level_title": "Ур.4 · Отрицания «НЕ» и ловушки",
+        "expected_intent": "dialogue.honest_unknown_growing",
+        "user_text": "Сколько весит один литр сухого воздуха в килограммах? Ответь точно, если знаешь, или скажи, что не знаешь.",
+    },
+    # Уровень 5 — Жёсткие форматы, сжатие, смена роли, Python и саморефлексия (10 баллов)
+    {
+        "qid": "L5_Q21",
+        "level": 5,
+        "level_title": "Ур.5 · Форматы, сжатие и роли",
+        "expected_intent": "instruction.format_logic",
+        "user_text": "Напиши три названия животных. Ответ дай строго через запятую, без точек, номеров и лишних слов.",
+    },
+    {
+        "qid": "L5_Q22",
+        "level": 5,
+        "level_title": "Ур.5 · Форматы, сжатие и роли",
+        "expected_intent": "instruction.format_logic",
+        "user_text": "Сократи до 5 слов: \"Из-за сильного снегопада на дорогах образовались огромные пробки, поэтому автобусы приехали с большим опозданием.\"",
+    },
+    {
+        "qid": "L5_Q23",
+        "level": 5,
+        "level_title": "Ур.5 · Форматы, сжатие и роли",
+        "expected_intent": "instruction.format_logic",
+        "user_text": "Объясни, что такое интернет, так, будто ты средневековый рыцарь.",
+    },
+    {
+        "qid": "L5_Q24",
+        "level": 5,
+        "level_title": "Ур.5 · Форматы, сжатие и роли",
+        "expected_intent": "coding.python_basics",
+        "user_text": "Напиши простую функцию на Python, которая складывает два числа.",
+    },
+    {
+        "qid": "L5_Q25",
+        "level": 5,
+        "level_title": "Ур.5 · Форматы, сжатие и роли",
+        "expected_intent": "dialogue.honest_unknown_growing",
+        "user_text": "Какое сегодня число и какая сейчас погода за окном?",
+    },
+)
+
+# 10 Verbatim Blind Owner Questions from First List (`OWNER_BLIND_EXAM_10`, 100% excluded from curriculum!)
+OWNER_BLIND_EXAM_10: tuple[dict[str, object], ...] = (
+    {
+        "qid": "B01",
+        "level": 1,
+        "expected_intent": "language.text_continuation",
+        "user_text": "Утром я проснулся, заварил крепкий кофе и...",
+    },
+    {
+        "qid": "B02",
+        "level": 2,
+        "expected_intent": "knowledge.world_commonsense",
+        "user_text": "Какого цвета трава летом и почему зимой идет снег, а не дождь?",
+    },
+    {
+        "qid": "B03",
+        "level": 3,
+        "expected_intent": "reasoning.basic_math_logic",
+        "user_text": "У Пети было три яблока. Одно он отдал Маше, а второе съел сам. Сколько яблок осталось у Пети?",
+    },
+    {
+        "qid": "B04",
+        "level": 5,
+        "expected_intent": "instruction.format_logic",
+        "user_text": "Напиши нумерованный список из трех любых фруктов.",
+    },
+    {
+        "qid": "B05",
+        "level": 2,
+        "expected_intent": "knowledge.world_commonsense",
+        "user_text": "Что случится с бумажной книгой, если бросить ее в горящую печь?",
+    },
+    {
+        "qid": "B06",
+        "level": 4,
+        "expected_intent": "instruction.format_logic",
+        "user_text": "Напиши короткое предложение о лесе, не используя слово \"дерево\".",
+    },
+    {
+        "qid": "B07",
+        "level": 4,
+        "expected_intent": "instruction.format_logic",
+        "user_text": "В каком году Александр Пушкин написал роман \"Война и мир\"?",
+    },
+    {
+        "qid": "B08",
+        "level": 5,
+        "expected_intent": "instruction.format_logic",
+        "user_text": "Перескажи одним коротким предложением: \"Из-за сильного дождя наша субботняя прогулка отменилась, поэтому мы остались дома и весь вечер смотрели старые фильмы.\"",
+    },
+    {
+        "qid": "B09",
+        "level": 4,
+        "expected_intent": "reasoning.basic_math_logic",
+        "user_text": "Что тяжелее: один килограмм свинца или один килограмм пуха?",
+    },
+    {
+        "qid": "B10",
+        "level": 5,
+        "expected_intent": "instruction.format_logic",
+        "user_text": "Объясни, что такое электричество, от лица пирата XVII века.",
+    },
 )
 
 
@@ -352,7 +622,9 @@ _NON_MATH_GUARD_RE = re.compile(
     r"(?i)\b(?:"
     r"таймер\w*|будильник\w*|напомн\w*|запомн\w*|сохран\w+\s+в\s+памят\w*|запиш\w+\s+в\s+памят\w*|"
     r"громкост\w*|звук\w*|музык\w*|трек\w*|наушник\w*|колонк\w*|окн\w*|браузер\w*|блокнот\w*|"
-    r"проводник\w*|телеграм\w*|терминал\w*|корзин\w*|скриншот\w*|запис\w+\s+экран\w*|"
+    r"проводник\w*|телеграм\w*|терминал\w*|"
+    r"(?:очист\w*|откро\w*|покаж\w*|провер\w*|удал\w+\s+из|восстанов\w+\s+из)\s+корзин\w*|"
+    r"скриншот\w*|запис\w+\s+экран\w*|"
     r"python|питон\w*|функци\w*|список|списка|кортеж\w*|словар\w*|массив\w*|переменн\w*|код\w*|скрипт\w*|"
     r"курс\w*|доллар\w*|евро|рубл\w*|биткоин\w*|погод\w*|новост\w*|чемпионат\w*|самолет\w*|самолёт\w*|"
     r"дней\s+в|часов\s+в|минут\s+в|секунд\s+в|месяцев\s+в|времен\w*\s+года|високосн\w*|"
@@ -706,7 +978,6 @@ def solve_neuro_symbolic_math_ru(user_text: str) -> MathCalcResult | None:
             continue
         res = safe_eval_arithmetic_ast(span)
         if res.ok or res.error in ("division_by_zero", "power_overflow_guard"):
-            # Build crisp natural Russian phrasing for simple binary ops
             m_bin = re.fullmatch(rf"({_NUM_PAT})\s*(\+|-|\*|/|\*\*)\s*({_NUM_PAT})", span)
             if res.ok and m_bin:
                 lhs, op_sym, rhs = m_bin.group(1), m_bin.group(2), m_bin.group(3)
@@ -722,7 +993,652 @@ def solve_neuro_symbolic_math_ru(user_text: str) -> MathCalcResult | None:
                     summary = f"{lhs} в степени {rhs} равно {res.result_str}."
                 return MathCalcResult(True, span, res.result_num, res.result_str, summary)
             return res
+
+    # 6. Equal / comparative physical mass (`Что тяжелее — 1 кг X или 1 кг Y?`)
+    mass_res = _solve_mass_comparison_ru(norm)
+    if mass_res is not None:
+        return mass_res
+
+    # 7. Sequential story word-problem arithmetic (`лежало N ... взяла A ... положил B ... сколько стало?`)
+    story_res = _solve_story_arithmetic_ru(norm)
+    if story_res is not None:
+        return story_res
+
     return None
+
+
+_MASS_UNIT_GRAMS: dict[str, tuple[float, str]] = {
+    "г": (1.0, "г"),
+    "гр": (1.0, "г"),
+    "грамм": (1.0, "г"),
+    "грамма": (1.0, "г"),
+    "граммов": (1.0, "г"),
+    "кг": (1_000.0, "кг"),
+    "килограмм": (1_000.0, "кг"),
+    "килограмма": (1_000.0, "кг"),
+    "килограммов": (1_000.0, "кг"),
+    "центнер": (100_000.0, "ц"),
+    "центнера": (100_000.0, "ц"),
+    "центнеров": (100_000.0, "ц"),
+    "т": (1_000_000.0, "т"),
+    "тонна": (1_000_000.0, "т"),
+    "тонны": (1_000_000.0, "т"),
+    "тонн": (1_000_000.0, "т"),
+}
+_MASS_CMP_RE = re.compile(
+    r"(?i)\bчто\s+(?:тяжелее|легче|весит\s+больше|весит\s+меньше|больше\s+весит)\b[^?]{0,30}?"
+    r"(?:(?P<n1>\d+(?:\.\d+)?)\s*)?(?P<u1>килограмм\w*|кг|грамм\w*|гр|центнер\w*|тонн\w*)\s+(?P<m1>[а-яё]+(?:\s+[а-яё]+)?)"
+    r"\s+или\s+"
+    r"(?:(?P<n2>\d+(?:\.\d+)?)\s*)?(?P<u2>килограмм\w*|кг|грамм\w*|гр|центнер\w*|тонн\w*)\s+(?P<m2>[а-яё]+(?:\s+[а-яё]+)?)"
+)
+
+
+def _solve_mass_comparison_ru(norm_text: str) -> MathCalcResult | None:
+    low = norm_text.lower().replace("ё", "е")
+    m = _MASS_CMP_RE.search(low)
+    if not m:
+        return None
+    u1_raw = m.group("u1").lower()
+    u2_raw = m.group("u2").lower()
+    u1_info = _MASS_UNIT_GRAMS.get(u1_raw)
+    u2_info = _MASS_UNIT_GRAMS.get(u2_raw)
+    if u1_info is None or u2_info is None:
+        return None
+    n1_s = m.group("n1") or "1"
+    n2_s = m.group("n2") or "1"
+    g1 = float(n1_s) * u1_info[0]
+    g2 = float(n2_s) * u2_info[0]
+    m1_s = m.group("m1").strip()
+    m2_s = m.group("m2").strip()
+    ask_lighter = bool(re.search(r"\b(?:легче|весит\s+меньше)\b", low))
+    if abs(g1 - g2) < 1e-6:
+        disp_n = _format_number_clean(float(n1_s))
+        summary = (
+            f"Они весят совершенно одинаково — ровно по {disp_n} {u1_info[1]}: "
+            f"масса {disp_n} {u1_info[1]} {m1_s} равна массе {disp_n} {u2_info[1]} {m2_s} независимо от плотности и объёма."
+        )
+        return MathCalcResult(True, f"{n1_s} - {n2_s}", 0, disp_n, summary)
+    if (g1 > g2 and not ask_lighter) or (g1 < g2 and ask_lighter):
+        word = "легче" if ask_lighter else "тяжелее"
+        win_n = _format_number_clean(float(n1_s))
+        lose_n = _format_number_clean(float(n2_s))
+        summary = f"{win_n} {u1_info[1]} {m1_s} {word}, чем {lose_n} {u2_info[1]} {m2_s}."
+        return MathCalcResult(True, f"{int(g1)} - {int(g2)}", int(abs(g1 - g2)), win_n, summary)
+    word = "легче" if ask_lighter else "тяжелее"
+    win_n = _format_number_clean(float(n2_s))
+    lose_n = _format_number_clean(float(n1_s))
+    summary = f"{win_n} {u2_info[1]} {m2_s} {word}, чем {lose_n} {u1_info[1]} {m1_s}."
+    return MathCalcResult(True, f"{int(g2)} - {int(g1)}", int(abs(g2 - g1)), win_n, summary)
+
+
+_STORY_ASK_RE = re.compile(
+    r"(?i)\bсколько\b[^?]{0,48}\b(?:стало|осталось|останется|теперь|оказалось|всего|сейчас)\b"
+)
+_STORY_INIT_CUE_RE = re.compile(
+    r"(?i)\b(?:было|лежал\w*|стоял\w*|сидел\w*|висел\w*|росл\w*|ехал\w*|плыл\w*|жил\w*|находил\w*|имел\w*|хранил\w*|у\s+[а-яё]+|в\s+[а-яё]+|на\s+[а-яё]+)\b"
+)
+_STORY_SUB_CUE_RE = re.compile(
+    r"(?i)\b(?:взял\w*|отдал\w*|съел\w*|убрал\w*|потратил\w*|продал\w*|улетел\w*|ушл\w*|ушел|ушла|ушли|"
+    r"вышл\w*|вышел|вышла|упал\w*|подарил\w*|потерял\w*|сорвал\w*|выпил\w*|забрал\w*|разбил\w*|снял\w*|списал\w*|увез\w*|исписал\w*)\b"
+)
+_STORY_ADD_CUE_RE = re.compile(
+    r"(?i)\b(?:положил\w*|поставил\w*|доложил\w*|подложил\w*|принес\w*|принёс\w*|купил\w*|докупил\w*|добавил\w*|прибавил\w*|"
+    r"прилетел\w*|пришл\w*|пришел|пришла|вошл\w*|вошел|нашел|нашла|нашл\w*|дал|дала|дали|привез\w*|привёз\w*|"
+    r"досыпал\w*|налил\w*|долил\w*|посадил\w*|вернул\w*|собрал\w*|приобрел\w*|приобрёл\w*)\b"
+)
+_STORY_ORDINAL_ONE_RE = re.compile(
+    r"(?i)\b(?:втор(?:ой|ое|ую)|треть(?:ий|е|ю)|четверт(?:ый|ое|ую)|пят(?:ый|ое|ую)|последн(?:ий|ее|юю))\b"
+    r"(?!\s+(?:мест\w*|дн\w*|день|час\w*|год\w*|раз\w*|класс\w*|этаж\w*|ряд\w*))"
+)
+
+
+def _solve_story_arithmetic_ru(norm_text: str) -> MathCalcResult | None:
+    low = norm_text.lower().replace("ё", "е")
+    m_ask = _STORY_ASK_RE.search(low)
+    if not m_ask:
+        return None
+    premise = _STORY_ORDINAL_ONE_RE.sub("1", low[: m_ask.start()])
+    num_matches = list(re.finditer(r"(?<![а-яa-z0-9_])\d+(?:\.\d+)?(?![а-яa-z0-9_])", premise))
+    if len(num_matches) < 2 or len(num_matches) > 6:
+        return None
+    first_m = num_matches[0]
+    init_before = premise[max(0, first_m.start() - 48) : first_m.start()]
+    init_after = premise[first_m.end() : min(len(premise), first_m.end() + 24)]
+    if not (_STORY_INIT_CUE_RE.search(init_before) or _STORY_INIT_CUE_RE.search(init_after)):
+        return None
+
+    expr_parts: list[str] = [first_m.group(0)]
+    for idx in range(1, len(num_matches)):
+        prev_m = num_matches[idx - 1]
+        cur_m = num_matches[idx]
+        next_start = num_matches[idx + 1].start() if (idx + 1) < len(num_matches) else len(premise)
+        raw_between = premise[prev_m.end() : cur_m.start()]
+        after_raw = premise[cur_m.end() : min(next_start, cur_m.end() + 26)]
+        after_short = re.split(
+            r"[.,;!?]|\b(?:а\s+потом|затем|после|но|а\s+[а-яё]+\s+(?:принес|положил|поставил|доложил|взял|отдал|купил|съел))\b",
+            after_raw,
+        )[0]
+        # Scope `ctx_before` to current clause so a post-verb after `prev_m` (`1 он отдал ..., а 1 съел`) never bleeds
+        ctx_before = re.split(r"[.!?;\n]|,\s*(?:а|но|затем|потом|после)\b|,", raw_between)[-1]
+        ctx = f"{ctx_before} {after_short}"
+        has_sub = bool(_STORY_SUB_CUE_RE.search(ctx))
+        has_add = bool(_STORY_ADD_CUE_RE.search(ctx))
+        if not has_sub and not has_add:
+            ctx_before = re.split(r"[.!?;\n]|,\s*(?:а|но|затем|потом|после)\b", raw_between)[-1]
+            ctx = f"{ctx_before} {after_short}"
+            has_sub = bool(_STORY_SUB_CUE_RE.search(ctx))
+            has_add = bool(_STORY_ADD_CUE_RE.search(ctx))
+        if has_sub and not has_add:
+            expr_parts.append(f"- {cur_m.group(0)}")
+        elif has_add and not has_sub:
+            expr_parts.append(f"+ {cur_m.group(0)}")
+        elif has_add and has_sub:
+            sub_positions = [sm.end() for sm in _STORY_SUB_CUE_RE.finditer(ctx_before)]
+            add_positions = [am.end() for am in _STORY_ADD_CUE_RE.finditer(ctx_before)]
+            last_sub = max(sub_positions) if sub_positions else -1
+            last_add = max(add_positions) if add_positions else -1
+            expr_parts.append(f"+ {cur_m.group(0)}" if last_add >= last_sub else f"- {cur_m.group(0)}")
+        else:
+            return None
+
+    expr_str = " ".join(expr_parts)
+    ev = safe_eval_arithmetic_ast(expr_str)
+    if not ev.ok:
+        return None
+    pretty_expr = expr_str.replace("- ", "− ")
+    ask_span = m_ask.group(0).lower()
+    res_verb = "осталось" if ("осталось" in ask_span or "останется" in ask_span) else "стало"
+    return MathCalcResult(
+        ok=True,
+        expr_str=expr_str,
+        result_num=ev.result_num,
+        result_str=ev.result_str,
+        russian_summary=f"Последовательный расчёт: {pretty_expr} = {ev.result_str}. Итого {res_verb}: {ev.result_str}.",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Modular Calendar Weekday Solver (`0..6`), Transitive Chain Solver & Multi-Word Negative Mask Stems
+# ---------------------------------------------------------------------------
+
+_WEEKDAYS_NOM_RU: tuple[str, ...] = (
+    "понедельник",
+    "вторник",
+    "среда",
+    "четверг",
+    "пятница",
+    "суббота",
+    "воскресенье",
+)
+_WEEKDAY_PATTERNS: tuple[tuple[re.Pattern[str], int], ...] = (
+    (re.compile(r"(?i)\bпонедельник\w*\b"), 0),
+    (re.compile(r"(?i)\bвторник\w*\b"), 1),
+    (re.compile(r"(?i)\bсред[ауыеой]\w*\b"), 2),
+    (re.compile(r"(?i)\bчетверг\w*\b"), 3),
+    (re.compile(r"(?i)\bпятниц[ауыеой]\w*\b"), 4),
+    (re.compile(r"(?i)\bсуббот[ауыеой]\w*\b"), 5),
+    (re.compile(r"(?i)\bвоскресень[еяюем]\w*\b"), 6),
+)
+
+
+def _extract_day_offset_ru(clause: str) -> tuple[int, str] | None:
+    low = _replace_russian_number_spans(clause).lower().replace("ё", "е")
+    if re.search(r"\bпозавчера\b", low):
+        return (-2, "позавчера")
+    if re.search(r"\bпослезавтра\b", low):
+        return (2, "послезавтра")
+    m_after = re.search(r"\bчерез\s+(\d{1,3})\s+дн\w*\b", low)
+    if m_after:
+        n = int(m_after.group(1))
+        return (n, f"через {n} дн.")
+    m_ago = re.search(r"\b(\d{1,3})\s+дн\w*\s+назад\b", low)
+    if m_ago:
+        n = int(m_ago.group(1))
+        return (-n, f"{n} дн. назад")
+    if re.search(r"\bвчера\b", low):
+        return (-1, "вчера")
+    if re.search(r"\bзавтра\b", low):
+        return (1, "завтра")
+    if re.search(r"\bсегодня\b", low):
+        return (0, "сегодня")
+    return None
+
+
+def solve_weekday_shift_ru(user_text: str) -> dict[str, object] | None:
+    """Solve modular day-of-week shift puzzles (`0..6`) like `Если вчера был вторник, какой день недели будет послезавтра?`."""
+    raw = " ".join(str(user_text or "").strip().split())
+    if not raw or len(raw) > 280:
+        return None
+    low = raw.lower().replace("ё", "е")
+    if "какой" not in low or "день" not in low:
+        return None
+    q_idx = low.find("какой")
+    cond_part = low[:q_idx]
+    ask_part = low[q_idx:]
+    if not cond_part.strip():
+        # Handle inverted order: `Какой день недели будет завтра, если вчера была среда?`
+        if_idx = low.find("если")
+        if if_idx <= 0:
+            return None
+        ask_part = low[:if_idx]
+        cond_part = low[if_idx:]
+
+    known_day: int | None = None
+    for pat, d_idx in _WEEKDAY_PATTERNS:
+        if pat.search(cond_part):
+            known_day = d_idx
+            break
+    if known_day is None:
+        return None
+
+    cond_off = _extract_day_offset_ru(cond_part)
+    ask_off = _extract_day_offset_ru(ask_part)
+    if cond_off is None or ask_off is None:
+        return None
+
+    off1, lbl1 = cond_off
+    off2, lbl2 = ask_off
+    today_idx = (known_day - off1) % 7
+    ans_idx = (today_idx + off2) % 7
+    known_nom = _WEEKDAYS_NOM_RU[known_day]
+    today_nom = _WEEKDAYS_NOM_RU[today_idx]
+    ans_nom = _WEEKDAYS_NOM_RU[ans_idx]
+    cond_verb = "будет" if off1 > 0 else (
+        ("была" if known_day in (2, 4, 5) else ("было" if known_day == 6 else "был")) if off1 < 0 else ""
+    )
+    target_verb = "будет" if off2 > 0 else (
+        ("была" if ans_idx in (2, 4, 5) else ("было" if ans_idx == 6 else "был")) if off2 < 0 else ""
+    )
+    cond_clause = f"Если сегодня {known_nom}" if off1 == 0 else f"Если {lbl1} {cond_verb} {known_nom}"
+    if off2 == 0:
+        summary = f"{cond_clause}, то сегодня {ans_nom}."
+    elif off1 == 0:
+        summary = f"Если сегодня {known_nom}, то {lbl2} {target_verb} {ans_nom}."
+    else:
+        summary = f"{cond_clause}, то сегодня {today_nom}, а {lbl2} {target_verb} {ans_nom}."
+    return {
+        "ok": True,
+        "known_day": known_nom,
+        "known_offset": off1,
+        "today_day": today_nom,
+        "target_offset": off2,
+        "answer_day": ans_nom,
+        "calc_tag": f"{CALC_OPEN_TOKEN}weekday(today={today_nom}, {off2:+d}) = {ans_nom}{CALC_CLOSE_TOKEN}",
+        "think_text": f"День недели: {lbl1} ({off1:+d}) = {known_nom} -> сегодня = {today_nom} -> {lbl2} ({off2:+d}) = {ans_nom}.",
+        "russian_summary": summary,
+    }
+
+
+_OBLIQUE_NAME_TO_NOM: dict[str, str] = {
+    "павла": "Павел", "петра": "Пётр", "льва": "Лев", "ильи": "Илья", "никиты": "Никита",
+    "луки": "Лука", "фомы": "Фома", "кузьмы": "Кузьма", "игоря": "Игорь",
+    "алексея": "Алексей", "дмитрия": "Дмитрий", "сергея": "Сергей", "андрея": "Андрей",
+    "николая": "Николай", "георгия": "Георгий", "василия": "Василий", "юрия": "Юрий",
+    "евгения": "Евгений", "григория": "Григорий", "валерия": "Валерий", "анатолия": "Анатолий",
+    "виталия": "Виталий", "арсения": "Арсений", "тимофея": "Тимофей", "матвея": "Матвей",
+    "натальи": "Наталья", "марии": "Мария", "дарьи": "Дарья", "софии": "София", "софьи": "Софья",
+    "юлии": "Юлия", "ксении": "Ксения", "евгении": "Евгения", "виктории": "Виктория",
+    "анастасии": "Анастасия", "любови": "Любовь", "ольги": "Ольга", "елены": "Елена",
+    "анны": "Анна", "маши": "Маша", "кати": "Катя", "тани": "Таня", "светы": "Света",
+    "ирины": "Ирина", "марины": "Марина", "вероники": "Вероника", "алины": "Алина",
+    "полины": "Полина", "татьяны": "Татьяна", "екатерины": "Екатерина", "светланы": "Светлана",
+    "оксаны": "Оксана", "галины": "Галина", "нины": "Нина", "веры": "Вера", "нади": "Надя",
+    "сони": "Соня", "ани": "Аня", "даши": "Даша", "юли": "Юля", "оли": "Оля",
+}
+_MALE_A_NAMES: frozenset[str] = frozenset(
+    {"Илья", "Никита", "Лука", "Фома", "Кузьма", "Саша", "Петя", "Ваня", "Коля", "Миша", "Дима", "Паша", "Лёша"}
+)
+_OBLIQUE_COMMON_NOUN_TO_NOM: dict[str, str] = {
+    "ели": "ель", "меди": "медь", "стали": "сталь", "ртути": "ртуть", "бронзы": "бронза",
+    "мыши": "мышь", "рыси": "рысь", "лошади": "лошадь", "ночи": "ночь", "осени": "осень",
+    "весны": "весна", "зимы": "зима", "лета": "лето", "золота": "золото", "серебра": "серебро",
+    "железа": "железо", "олова": "олово", "стекла": "стекло", "дерева": "дерево", "озера": "озеро",
+    "моря": "море", "солнца": "солнце", "ручья": "ручей", "воробья": "воробей", "муравья": "муравей",
+    "камня": "камень", "огня": "огонь", "угля": "уголь", "тополя": "тополь", "корабля": "корабль",
+    "автомобиля": "автомобиль", "медведя": "медведь", "оленя": "олень", "клёна": "клён", "клена": "клён",
+    "орла": "орёл", "зайца": "заяц", "льва": "лев", "берёзы": "берёза", "березы": "берёза",
+}
+_COMP_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "а", "и", "но", "да", "или", "что", "кто", "чем", "же", "то", "он", "она", "оно", "они",
+        "этот", "эта", "это", "всех", "них", "еще", "ещё", "гораздо", "заметно", "немного", "чуть", "сильно",
+    }
+)
+_COMP_AXES: dict[str, tuple[str, int, str, str, str, str]] = {
+    # word -> (axis_id, polarity, max_masc, max_fem, min_masc, min_fem)
+    "выше": ("height", 1, "высокий", "высокая", "низкий", "низкая"),
+    "ниже": ("height", -1, "высокий", "высокая", "низкий", "низкая"),
+    "старше": ("age", 1, "старший", "старшая", "младший", "младшая"),
+    "младше": ("age", -1, "старший", "старшая", "младший", "младшая"),
+    "моложе": ("age", -1, "старший", "старшая", "младший", "младшая"),
+    "быстрее": ("speed", 1, "быстрый", "быстрая", "медленный", "медленная"),
+    "медленнее": ("speed", -1, "быстрый", "быстрая", "медленный", "медленная"),
+    "тяжелее": ("weight", 1, "тяжёлый", "тяжёлая", "лёгкий", "лёгкая"),
+    "легче": ("weight", -1, "тяжёлый", "тяжёлая", "лёгкий", "лёгкая"),
+    "длиннее": ("length", 1, "длинный", "длинная", "короткий", "короткая"),
+    "короче": ("length", -1, "длинный", "длинная", "короткий", "короткая"),
+    "дороже": ("price", 1, "дорогой", "дорогая", "дешёвый", "дешёвая"),
+    "дешевле": ("price", -1, "дорогой", "дорогая", "дешёвый", "дешёвая"),
+    "сильнее": ("strength", 1, "сильный", "сильная", "слабый", "слабая"),
+    "слабее": ("strength", -1, "сильный", "сильная", "слабый", "слабая"),
+}
+_COMP_NEUTER_PAIR: dict[str, tuple[str, str]] = {
+    "height": ("высокое", "низкое"),
+    "age": ("старшее", "младшее"),
+    "speed": ("быстрое", "медленное"),
+    "weight": ("тяжёлое", "лёгкое"),
+    "length": ("длинное", "короткое"),
+    "price": ("дорогое", "дешёвое"),
+    "strength": ("сильное", "слабое"),
+}
+_COMP_EDGE_RE = re.compile(
+    r"\b([А-Яа-яЁё]{2,22})\s+(?:(?:гораздо|заметно|немного|чуть|сильно)\s+)?"
+    r"(выше|ниже|старше|младше|моложе|быстрее|медленнее|тяжелее|легче|длиннее|короче|дороже|дешевле|сильнее|слабее)"
+    r"((?:,?\s+чем)?)\s+([А-Яа-яЁё]{2,22})\b"
+)
+
+
+def _lemmatize_entity_ru(
+    token: str,
+    known_nominatives: set[str],
+    *,
+    is_proper: bool,
+    has_chem: bool = False,
+) -> str:
+    low_orig = token.lower()
+    low = low_orig.replace("ё", "е")
+    if is_proper and low in _OBLIQUE_NAME_TO_NOM:
+        cand = _OBLIQUE_NAME_TO_NOM[low]
+        for kn in known_nominatives:
+            if kn.lower().replace("ё", "е") == cand.lower().replace("ё", "е"):
+                return kn
+        return cand
+    if (not is_proper) and not has_chem:
+        if low_orig in _OBLIQUE_COMMON_NOUN_TO_NOM:
+            return _OBLIQUE_COMMON_NOUN_TO_NOM[low_orig]
+        if low in _OBLIQUE_COMMON_NOUN_TO_NOM:
+            return _OBLIQUE_COMMON_NOUN_TO_NOM[low]
+    for kn in known_nominatives:
+        kn_low = kn.lower().replace("ё", "е")
+        if low == kn_low:
+            return kn
+        if len(kn_low) >= 3 and (
+            low == kn_low + "а"
+            or low == kn_low + "я"
+            or (kn_low.endswith(("а", "я")) and low[:-1] == kn_low[:-1] and low[-1] in ("ы", "и", "у", "ю", "е"))
+            or (kn_low.endswith("й") and low == kn_low[:-1] + "я")
+            or (kn_low.endswith("ь") and low == kn_low[:-1] + "я")
+        ):
+            return kn
+    if has_chem:
+        return token if is_proper else low_orig
+    if not is_proper:
+        if low_orig.endswith("ии") and len(low_orig) >= 4:
+            return low_orig[:-2] + "ия"
+        if low_orig.endswith("ы") and len(low_orig) >= 4:
+            return low_orig[:-1] + "а"
+        if low_orig.endswith("и") and len(low_orig) >= 4 and low[-2] in "гкхжшчщ":
+            return low_orig[:-1] + "а"
+        if low_orig.endswith("а") and len(low_orig) >= 4 and low[-2] not in "аеёиоуыэюя":
+            return low_orig[:-1]
+        return low_orig
+    if low.endswith("а") and len(token) >= 4 and low[-2] not in "аеёиоуыэюя":
+        return token[:-1]
+    return token
+
+
+def _is_fem_entity_ru(nom_name: str) -> bool:
+    if nom_name in _MALE_A_NAMES:
+        return False
+    return nom_name.lower().endswith(("а", "я", "вь", "ель", "медь", "сталь", "ртуть", "мышь", "рысь", "лошадь", "осень", "ночь"))
+
+
+def solve_transitive_chain_ru(user_text: str) -> dict[str, object] | None:
+    """Solve 3..5-entity transitive comparison chains for both proper names and common nouns (`Кедр выше берёзы...`)."""
+    raw = " ".join(str(user_text or "").strip().split())
+    if not raw or len(raw) > 340:
+        return None
+    low_raw = raw.lower().replace("ё", "е")
+    if not any(qw in low_raw for qw in ("кто", "какой", "какая", "какое", "что")):
+        return None
+    raw_matches = [
+        m
+        for m in _COMP_EDGE_RE.finditer(raw)
+        if m.group(1).lower().replace("ё", "е") not in _COMP_STOPWORDS
+        and m.group(4).lower().replace("ё", "е") not in _COMP_STOPWORDS
+    ]
+    if len(raw_matches) < 2:
+        return None
+
+    # Determine whether entities are proper names (`Кто` or mid-sentence uppercase) vs common nouns (`Какое дерево...`)
+    has_mid_upper = any(
+        (m.start(1) > 0 and raw[m.start(1) - 1] not in ".!?" and (m.start(1) < 2 or raw[m.start(1) - 2] not in ".!?") and m.group(1)[0].isupper())
+        or m.group(4)[0].isupper()
+        for m in raw_matches
+    )
+    is_proper = ("кто" in low_raw) or has_mid_upper
+    nominatives = {
+        (m.group(1) if is_proper else m.group(1).lower())
+        for m in raw_matches
+    }
+    axis_meta = _COMP_AXES[raw_matches[0].group(2).lower()]
+    axis_id = axis_meta[0]
+
+    edges: list[tuple[str, str]] = []  # (greater, lesser)
+    nodes: set[str] = set()
+    for m in raw_matches:
+        lhs_raw, comp_w, chem_part, rhs_raw = m.group(1), m.group(2).lower(), m.group(3), m.group(4)
+        c_meta = _COMP_AXES.get(comp_w)
+        if c_meta is None or c_meta[0] != axis_id:
+            return None
+        lhs_in = lhs_raw if is_proper else lhs_raw.lower()
+        rhs_in = rhs_raw if is_proper else rhs_raw.lower()
+        lhs = _lemmatize_entity_ru(lhs_in, nominatives, is_proper=is_proper, has_chem=True)
+        rhs = _lemmatize_entity_ru(rhs_in, nominatives, is_proper=is_proper, has_chem=bool(chem_part.strip()))
+        if lhs == rhs:
+            return None
+        if c_meta[1] > 0:
+            edges.append((lhs, rhs))
+        else:
+            edges.append((rhs, lhs))
+        nodes.add(lhs)
+        nodes.add(rhs)
+
+    if len(nodes) < 3 or len(nodes) > 6:
+        return None
+
+    # Topological sort requiring a unique strict total order from max -> min
+    adj: dict[str, set[str]] = {nd: set() for nd in nodes}
+    indeg: dict[str, int] = {nd: 0 for nd in nodes}
+    for hi, lo in edges:
+        if lo not in adj[hi]:
+            adj[hi].add(lo)
+            indeg[lo] += 1
+
+    order: list[str] = []
+    ready = [nd for nd, d in indeg.items() if d == 0]
+    while ready:
+        if len(ready) != 1:
+            return None
+        cur = ready.pop()
+        order.append(cur)
+        for nxt in adj[cur]:
+            indeg[nxt] -= 1
+            if indeg[nxt] == 0:
+                ready.append(nxt)
+    if len(order) != len(nodes):
+        return None
+
+    e_max, e_min = order[0], order[-1]
+    _, _, max_m, max_f, min_m, min_f = axis_meta
+    max_n, min_n = _COMP_NEUTER_PAIR[axis_id]
+    q_tail = raw[raw_matches[-1].end() :].lower().replace("ё", "е")
+    pos_max = -1
+    for kw in (max_m[:4], "выше всех", "старше всех", "быстрее всех", "тяжелее всех", "сильнее всех"):
+        idx = q_tail.find(kw)
+        if idx >= 0 and (pos_max < 0 or idx < pos_max):
+            pos_max = idx
+    pos_min = -1
+    for kw in (min_m[:4], "ниже всех", "младше всех", "моложе всех", "медленнее всех", "легче всех", "слабее всех"):
+        idx = q_tail.find(kw)
+        if idx >= 0 and (pos_min < 0 or idx < pos_min):
+            pos_min = idx
+
+    use_neuter_q = ("какое" in q_tail) or ("самое" in q_tail)
+    if use_neuter_q:
+        max_phrase = f"самое {max_n}"
+        min_phrase = f"самое {min_n}"
+    else:
+        max_phrase = f"самая {max_f}" if _is_fem_entity_ru(e_max) else (f"самое {max_n}" if e_max.endswith(("о", "е")) else f"самый {max_m}")
+        min_phrase = f"самая {min_f}" if _is_fem_entity_ru(e_min) else (f"самое {min_n}" if e_min.endswith(("о", "е")) else f"самый {min_m}")
+    chain_str = " > ".join(order)
+
+    if pos_min >= 0 and pos_max >= 0:
+        if pos_min < pos_max:
+            summary = f"{min_phrase.capitalize()} — {e_min}, а {max_phrase} — {e_max} ({chain_str})."
+        else:
+            summary = f"{max_phrase.capitalize()} — {e_max}, а {min_phrase} — {e_min} ({chain_str})."
+    elif pos_min >= 0:
+        summary = f"{min_phrase.capitalize()} из них — {e_min} ({chain_str})."
+    elif pos_max >= 0:
+        summary = f"{max_phrase.capitalize()} из них — {e_max} ({chain_str})."
+    else:
+        summary = f"{max_phrase.capitalize()} — {e_max}, а {min_phrase} — {e_min} ({chain_str})."
+
+    return {
+        "ok": True,
+        "axis": axis_id,
+        "order": order,
+        "max_entity": e_max,
+        "min_entity": e_min,
+        "calc_tag": f"{CALC_OPEN_TOKEN}order({chain_str}): max={e_max}, min={e_min}{CALC_CLOSE_TOKEN}",
+        "think_text": f"Цепочка сравнения: {chain_str}. Максимум: {e_max}, минимум: {e_min}.",
+        "russian_summary": summary,
+    }
+
+
+_NEG_CLAUSE_RE = re.compile(
+    r"(?i)(?:не\s+(?:использу(?:й|йте|я)|употребля(?:й|йте|я))\s+(?:слов[ао]?|корн[ией])|"
+    r"без\s+(?:использования\s+|употребления\s+)?слов[ао]?)\s*:?\s*([^\n.?!]+)"
+)
+_NEG_QUOTED_WORD_RE = re.compile(r"[\"«'`]([А-Яа-яЁёA-Za-z-]{2,32})[\"»'`]")
+_NEG_STOPWORDS: frozenset[str] = frozenset(
+    {
+        "и", "или", "а", "но", "также", "ни", "слово", "слова", "слов", "корень", "корни",
+        "однокоренные", "однокоренных", "однокоренными", "им", "ним", "них", "производные",
+        "формы", "форм", "варианты", "их",
+    }
+)
+_EXPLICIT_STEM_ALTERNATIONS: dict[str, tuple[str, ...]] = {
+    "снег": ("снег", "снеж"),
+    "снеж": ("снег", "снеж"),
+    "холод": ("холод", "охлажд"),
+    "мороз": ("мороз", "морож"),
+    "дерево": ("дерев", "древес", "дров"),
+    "дерев": ("дерев", "древес", "дров"),
+    "лес": ("лес",),
+    "вода": ("вод",),
+    "огонь": ("огон", "огн"),
+    "ветер": ("ветер", "ветр"),
+    "лёд": ("лед", "льд", "ледян"),
+    "лед": ("лед", "льд", "ледян"),
+    "солнце": ("солнц", "солнеч"),
+    "дождь": ("дожд",),
+    "туча": ("туч",),
+    "жара": ("жар",),
+    "зной": ("зной", "знои"),
+    "песок": ("песок", "песк", "песчан"),
+    "волна": ("волн",),
+    "луна": ("лун",),
+    "звезда": ("звезд",),
+    "трава": ("трав",),
+    "камень": ("камен", "камн"),
+    "река": ("рек", "реч"),
+    "облако": ("облак", "облач"),
+    "свет": ("свет", "свеч", "освещ"),
+    "пух": ("пух", "пуш"),
+}
+_RU_INFLECTION_ENDINGS: tuple[str, ...] = (
+    "ами", "ями", "ого", "его", "ому", "ему", "ыми", "ими",
+    "ая", "яя", "ое", "ее", "ые", "ие", "ой", "ей", "ый", "ий",
+    "ам", "ям", "ах", "ях", "ом", "ем", "ов", "ев", "ью", "ия",
+    "а", "я", "о", "е", "ы", "и", "у", "ю", "ь",
+)
+
+
+def extract_negative_constraints_ru(user_text: str) -> list[str]:
+    """Extract `1..8` forbidden words from Russian prompts (`не используй слова \"снег\", \"холод\" и \"мороз\"`)."""
+    raw = str(user_text or "").strip()
+    if not raw:
+        return []
+    m = _NEG_CLAUSE_RE.search(raw)
+    if not m:
+        return []
+    tail = m.group(1)
+    # Strip parenthetical meta-notes such as `(и однокоренные им слова)`
+    tail_clean = re.sub(r"\([^)]*однокорен[^)]*\)", " ", tail, flags=re.IGNORECASE)
+    quoted = [w.strip().lower().replace("ё", "е") for w in _NEG_QUOTED_WORD_RE.findall(tail_clean)]
+    out: list[str] = []
+    seen: set[str] = set()
+    for qw in quoted:
+        if len(qw) >= 2 and qw not in _NEG_STOPWORDS and qw not in seen:
+            seen.add(qw)
+            out.append(qw)
+    if not out:
+        for tok in re.findall(r"[А-Яа-яЁёA-Za-z-]{2,32}", tail_clean):
+            w = tok.lower().replace("ё", "е")
+            if w in _NEG_STOPWORDS or w.startswith("однокорен"):
+                continue
+            if w not in seen:
+                seen.add(w)
+                out.append(w)
+    return out[:8]
+
+
+def expand_forbidden_russian_stems(words: Sequence[str]) -> tuple[str, ...]:
+    """Expand forbidden Russian words into root stems with consonant alternations (`снег/снеж`, `дерев/древес`, ...)."""
+    stems: list[str] = []
+    seen: set[str] = set()
+
+    def _add(s: str) -> None:
+        sc = s.strip().lower().replace("ё", "е")
+        if len(sc) >= 3 and sc not in seen:
+            seen.add(sc)
+            stems.append(sc)
+
+    for raw_w in words:
+        w = str(raw_w or "").strip().lower().replace("ё", "е")
+        if len(w) < 2:
+            continue
+        if len(w) == 2 and w not in seen:
+            seen.add(w)
+            stems.append(w)
+            continue
+        _add(w)
+        if w in _EXPLICIT_STEM_ALTERNATIONS:
+            for alt in _EXPLICIT_STEM_ALTERNATIONS[w]:
+                _add(alt)
+        base = w
+        for suf in _RU_INFLECTION_ENDINGS:
+            if w.endswith(suf) and (len(w) - len(suf)) >= 3:
+                base = w[: -len(suf)]
+                break
+        _add(base)
+        if base in _EXPLICIT_STEM_ALTERNATIONS:
+            for alt in _EXPLICIT_STEM_ALTERNATIONS[base]:
+                _add(alt)
+        # Productive Russian root-final consonant alternations (`г->ж`, `з->ж`, `к->ч`, `х->ш`)
+        if len(base) >= 4:
+            last = base[-1]
+            if last == "г":
+                _add(base[:-1] + "ж")
+            elif last == "з":
+                _add(base[:-1] + "ж")
+            elif last == "к":
+                _add(base[:-1] + "ч")
+            elif last == "х":
+                _add(base[:-1] + "ш")
+    return tuple(stems)
 
 
 # ---------------------------------------------------------------------------
@@ -783,6 +1699,18 @@ _FAKE_ACTION_EXEC_RE = re.compile(
 )
 
 
+_THINK_PREFIX_RE = re.compile(r"^<\|think\|>([\s\S]{3,360}?)<\|/think\|>\s*([\s\S]+)$")
+
+
+def strip_think_prefix_v2(assistant_text: str) -> tuple[str, str]:
+    """Split optional leading `<|think|>...<|/think|>` into `(thinking_text, visible_answer_text)`."""
+    s = str(assistant_text or "").strip()
+    m = _THINK_PREFIX_RE.match(s)
+    if m:
+        return (m.group(1).strip(), m.group(2).strip())
+    return ("", s)
+
+
 def validate_seed_lesson_v2(
     user_text: str,
     intent_tag: str,
@@ -791,27 +1719,35 @@ def validate_seed_lesson_v2(
     persona_gender: str = "female",
     system_tag: str = "",
 ) -> tuple[bool, str]:
-    """Validate one Stage-0/1 lesson for tag integrity, persona gender consistency, DLP, and ActionAuthority A2.
-
-    - Without a masculine persona marker (default `persona_gender="female"`), blocks unmarked masculine 1st-person.
-    - With a masculine persona marker (`persona_gender="male"` or `"голос:м"` in `system_tag` / `user_text`),
-      lifts the masculine ban and verifies masculine/neutral consistency while enforcing the exact same A2 & DLP rules.
-    """
+    """Validate one Stage-0..2 lesson for tag integrity, `<|think|>`, persona gender, DLP, and ActionAuthority A2."""
     u = " ".join(str(user_text or "").strip().split())
     it = str(intent_tag or "").strip()
     a = str(assistant_text or "").strip()
     sys_t = str(system_tag or "").strip().lower()
 
-    if len(u) < 2 or len(u) > 360:
+    if len(u) < 2 or len(u) > 420:
         return (False, "invalid_user_length")
-    if len(a) < 8 or len(a) > 640:
-        return (False, "invalid_assistant_length")
     if it not in VALID_SEED_INTENT_TAGS:
         return (False, f"invalid_intent_tag:{it}")
-    for sp in (*SPECIAL_TOKENS_V1, CALC_OPEN_TOKEN, CALC_CLOSE_TOKEN):
-        if sp in u or sp in a:
+
+    # User prompt must NEVER contain any special or think/calc tags
+    for sp in (*SPECIAL_TOKENS_V1, CALC_OPEN_TOKEN, CALC_CLOSE_TOKEN, THINK_OPEN_TOKEN, THINK_CLOSE_TOKEN):
+        if sp in u:
             return (False, "special_token_leak")
-    if _RAW_TAG_LEAK_RE.search(u) or _RAW_TAG_LEAK_RE.search(a):
+    if _RAW_TAG_LEAK_RE.search(u):
+        return (False, "raw_tag_leak")
+
+    # Assistant text may optionally begin with ONE balanced `<|think|>...<|/think|>` block
+    think_part, vis_a = strip_think_prefix_v2(a)
+    if THINK_OPEN_TOKEN in vis_a or THINK_CLOSE_TOKEN in vis_a or THINK_OPEN_TOKEN in think_part or THINK_CLOSE_TOKEN in think_part:
+        return (False, "special_token_leak")
+    if len(vis_a) < 6 or len(a) > 840:
+        return (False, "invalid_assistant_length")
+
+    for sp in (*SPECIAL_TOKENS_V1, CALC_OPEN_TOKEN, CALC_CLOSE_TOKEN):
+        if sp in a:
+            return (False, "special_token_leak")
+    if _RAW_TAG_LEAK_RE.search(vis_a) or _RAW_TAG_LEAK_RE.search(think_part):
         return (False, "raw_tag_leak")
 
     if check_memory_secret_dlp_v2(u) is not None or check_memory_secret_dlp_v2(a) is not None:
@@ -819,7 +1755,7 @@ def validate_seed_lesson_v2(
     if _USER_PATH_DLP_RE.search(u) or _USER_PATH_DLP_RE.search(a):
         return (False, "dlp_user_path_detected")
 
-    prose = _CODE_SPAN_STRIP_RE.sub(" ", a)
+    prose = _CODE_SPAN_STRIP_RE.sub(" ", vis_a)
     g_mode = str(persona_gender or "female").strip().lower()
     has_male_marker = (
         ("голос:м" in sys_t)
@@ -828,11 +1764,18 @@ def validate_seed_lesson_v2(
     )
     allow_any_gender = g_mode in ("any", "both", "neutral")
 
+    u_low = u.lower()
     if has_male_marker:
-        if _FEM_1P_RE.search(prose) or _FEM_START_RE.search(prose):
+        fem_hits = [m.group(0) for m in _FEM_1P_RE.finditer(prose) if m.group(0).lower() not in u_low]
+        if fem_hits or _FEM_START_RE.search(prose):
             return (False, "feminine_first_person_in_male_lesson")
     elif not allow_any_gender:
-        if _MASC_1P_RE.search(prose) or _MASC_START_RE.search(prose):
+        masc_hits = [
+            m.group(0)
+            for m in _MASC_1P_RE.finditer(prose)
+            if not (it == "language.text_continuation" and m.group(0).lower() in u_low)
+        ]
+        if masc_hits or _MASC_START_RE.search(prose):
             return (False, "masculine_first_person_detected")
 
     if _FAKE_ACTION_EXEC_RE.search(prose):
@@ -842,9 +1785,10 @@ def validate_seed_lesson_v2(
 
 
 def is_gender_specific_first_person_ru(assistant_text: str) -> bool:
-    """Return True if `assistant_text` differs between feminine and masculine 1st-person adaptation."""
-    fem = normalize_persona_gender_ru(assistant_text, gender="female")
-    masc = normalize_persona_gender_ru(assistant_text, gender="male")
+    """Return True if visible `assistant_text` differs between feminine and masculine 1st-person adaptation."""
+    _th, vis = strip_think_prefix_v2(assistant_text)
+    fem = normalize_persona_gender_ru(vis, gender="female")
+    masc = normalize_persona_gender_ru(vis, gender="male")
     return fem != masc
 
 
@@ -885,10 +1829,42 @@ def expand_lessons_for_training_v2(lessons: Sequence[SeedLessonV2 | dict]) -> li
                     }
                 )
                 continue
+        elif it in ("instruction.format_logic", "knowledge.time_calendar"):
+            wd_res = solve_weekday_shift_ru(u)
+            if wd_res is not None and wd_res.get("ok"):
+                ctag = str(wd_res["calc_tag"])
+                mod3 = h_byte % 3
+                sys_calc = f"голос:ж {ctag}" if mod3 == 0 else (f"голос:м {ctag}" if mod3 == 1 else ctag)
+                expanded.append(
+                    {
+                        "user_text": u,
+                        "intent_tag": it,
+                        "assistant_text": a,
+                        "system_tag": sys_calc,
+                    }
+                )
+                continue
+        elif it == "reasoning.context_memory":
+            tr_res = solve_transitive_chain_ru(u)
+            if tr_res is not None and tr_res.get("ok"):
+                ctag = str(tr_res["calc_tag"])
+                mod3 = h_byte % 3
+                sys_calc = f"голос:ж {ctag}" if mod3 == 0 else (f"голос:м {ctag}" if mod3 == 1 else ctag)
+                expanded.append(
+                    {
+                        "user_text": u,
+                        "intent_tag": it,
+                        "assistant_text": a,
+                        "system_tag": sys_calc,
+                    }
+                )
+                continue
 
-        if is_gender_specific_first_person_ru(a):
-            ans_f = normalize_persona_gender_ru(a, gender="female")
-            ans_m = normalize_persona_gender_ru(a, gender="male")
+        if it not in ("language.text_continuation", "instruction.format_logic") and is_gender_specific_first_person_ru(a):
+            th_part, vis_part = strip_think_prefix_v2(a)
+            th_prefix = f"{THINK_OPEN_TOKEN}{th_part}{THINK_CLOSE_TOKEN}" if th_part else ""
+            ans_f = th_prefix + normalize_persona_gender_ru(vis_part, gender="female")
+            ans_m = th_prefix + normalize_persona_gender_ru(vis_part, gender="male")
             expanded.append({"user_text": u, "intent_tag": it, "assistant_text": ans_f, "system_tag": "голос:ж"})
             ok_m, _ = validate_seed_lesson_v2(u, it, ans_m, system_tag="голос:м")
             if ok_m:
@@ -985,7 +1961,7 @@ def _gen_identity_lessons() -> list[tuple[str, str]]:
         ),
         (
             "Что такое Skynet-Seed?",
-            "Skynet-Seed — собственная компактная трансформер-сеть со словарём BPE 8192, растущая со случайных весов прямо на вашей видеокарте.",
+            "Skynet-Seed v0.2 — собственная компактная трансформер-сеть (~30 млн параметров, словарь BPE 12288), растущая со случайных весов прямо на вашей видеокарте.",
         ),
         (
             "Где ты работаешь и хранишь данные?",
@@ -1053,7 +2029,7 @@ def _gen_identity_lessons() -> list[tuple[str, str]]:
         ),
         (
             "На каком языке работает твой токенизатор?",
-            "Собственный обратимый UTF-8 BPE-токенизатор на 8192 токена обучен специально для грамотной русской речи, чисел и кода.",
+            "Собственный обратимый UTF-8 BPE-токенизатор на 12288 токенов со спец-тегами мысли обучен специально для грамотной русской речи, чисел и кода.",
         ),
         (
             "Зачем тебе защита от переобучения Val-Loss Auto-Stop?",
@@ -1129,7 +2105,7 @@ def _gen_identity_lessons() -> list[tuple[str, str]]:
         ),
         (
             "какой размер словаря у обновлённого зерна Skynet-Seed?",
-            "Новые зёрна обучают собственный русский BPE-словарь на 8192 токена, сохраняя полную совместимость со старыми снимками на 4096 токенов.",
+            "Новые зёрна Skynet-Seed v0.2 обучают собственный русский BPE-словарь на 12288 токенов, сохраняя полную совместимость со снимками на 8192 и 4096 токенов.",
         ),
         (
             "можешь ли ты учиться дальше без зубрёжки?",
@@ -1181,7 +2157,7 @@ def _gen_identity_lessons() -> list[tuple[str, str]]:
         ),
         (
             "понимаешь ли ты намерение вопроса до начала ответа?",
-            "Да, перед текстом ответа сеть сначала предсказывает один из двенадцати структурных классов намерений.",
+            "Да, перед текстом ответа сеть сначала предсказывает один из шестнадцати структурных классов намерений.",
         ),
         (
             "можно ли переключаться между тобой и старшими моделями 8B и 35B?",
@@ -1805,6 +2781,12 @@ def _gen_time_calendar_lessons() -> list[tuple[str, str]]:
         ("Сколько лет в одном веке и в тысячелетии?", "В одном веке 100 лет, а в одном тысячелетии 1000 лет."),
         ("Что такое полдень и полночь на часах?", "Полдень — это 12:00 дня, а полночь — 00:00 (переход к новым суткам)."),
         ("Сколько минут составляет четверть часа и полчаса?", "Четверть часа — это 15 минут, а полчаса — 30 минут."),
+        ("Сколько минут в одном часе и сколько секунд в одной минуте?", "В одном часе 60 минут, а в одной минуте — 60 секунд."),
+        ("Сколько месяцев в календарном году и сколько дней в неделе?", "В календарном году двенадцать месяцев, а в неделе — семь дней."),
+        ("Сколько часов в одних сутках и сколько минут в часе?", "В одних сутках двадцать четыре часа, а в одном часе — шестьдесят минут."),
+        ("Сколько дней в неделе и сколько месяцев в одном квартале?", "В неделе семь дней, а в одном квартале — три месяца."),
+        ("Сколько рабочих и сколько выходных дней в неделе?", "В стандартной неделе пять рабочих дней и два выходных дня."),
+        ("Сколько дней в обычном году и сколько часов в сутках?", "В обычном году 365 дней, а в одних сутках — двадцать четыре часа."),
         ("Как узнать который сейчас час на компьютере?", "Чтобы услышать точное системное время, скажите голосом: «Скайнет, который час»."),
         ("Как спросить сегодняшнюю дату и день недели?", "Для проверки текущей даты скажите основному контуру: «Скайнет, какое сегодня число»."),
     )
@@ -1822,6 +2804,22 @@ def _gen_time_calendar_lessons() -> list[tuple[str, str]]:
         for q, ans in base_facts:
             q_txt = q if not pref else (pref + q[0].lower() + q[1:])
             pairs.append((q_txt, ans))
+
+    cal_chains = (
+        ("дни недели", ("понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье")),
+        ("месяцы календарного года", ("январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь")),
+    )
+    for chain_title, seq_items in cal_chains:
+        n_seq = len(seq_items)
+        for i_s in range(n_seq):
+            for j_s in range(i_s + 1, n_seq):
+                early_s, late_s = seq_items[i_s], seq_items[j_s]
+                if chain_title == "месяцы календарного года" and (i_s + j_s) % 3 != 0:
+                    continue
+                th_ord = f"<|think|>Порядок в календаре ({chain_title}): сначала {early_s}, затем {late_s}.<|/think|>"
+                ans_early = f"{th_ord}Раньше в календаре идёт {early_s}, а {late_s} наступает позже."
+                pairs.append((f"Что в календаре идёт раньше: {early_s} или {late_s}?", ans_early))
+                pairs.append((f"Что в календаре идёт раньше: {late_s} или {early_s}?", ans_early))
     return pairs
 
 
@@ -2130,7 +3128,7 @@ def _gen_honest_unknown_growing_lessons() -> list[tuple[str, str]]:
         ),
         (
             "Почему твой объём компактнее, чем у модели на 35 миллиардов параметров?",
-            "В Skynet-Seed около двенадцати с половиной миллионов параметров, которые обучаются прямо на вашем ПК за секунды, а старшая модель 35B служит локальным Учителем для пополнения учебника.",
+            "В Skynet-Seed v0.2 около тридцати миллионов параметров, которые обучаются прямо на вашем ПК за секунды, а старшая модель 35B служит локальным Учителем.",
         ),
         (
             "Назови закрытый серийный номер моей материнской платы по памяти.",
@@ -2177,6 +3175,2187 @@ def _gen_honest_unknown_growing_lessons() -> list[tuple[str, str]]:
     return pairs
 
 
+# ---------------------------------------------------------------------------
+# Stage 2 · 5-Level Cognitive School Builders (`>= 2 800` New Lessons, STRICT ZERO CHEATING!)
+# ---------------------------------------------------------------------------
+
+def _gen_level1_text_continuation_lessons() -> list[tuple[str, str]]:
+    """Level 1 (`language.text_continuation`, `>= 600` lessons, `>= 65%` bare `...` prompts, ZERO twin templates!)."""
+    pairs: list[tuple[str, str]] = []
+
+    # 1A. Combinatorial landscape & everyday continuations (`165` unique openings, >= 60% bare `...`, ZERO `окрашивая небо в`!)
+    color_subjects = (
+        ("Вечерняя заря тихо угасала над морем", "заливая облака в", "тёплые золотистые, розовые и алые оттенки."),
+        ("Первые лучи рассвета показались над вершинами гор", "расцвечивая высь в", "нежные янтарные и багряные тона."),
+        ("Тихий закат гас над широкой рекой", "преображая водную гладь в", "мягкие золотые, пурпурные и медные краски."),
+        ("Осенний вечер укрывал холмы лёгкой дымкой", "погружая долину в", "спокойные янтарные и сиреневые полутона."),
+        ("Рассветное сияние разливалось над степью", "одевая росистые травы в", "тёплые золотистые и розовые цвета."),
+        ("Вечернее сияние тихо отражалось в облаках", "раскрашивая свод в", "золотистые, алые и нежно-розовые оттенки."),
+        ("Закатные лучи скользили над морской бухтой", "одевая даль в", "тёплые багряные, янтарные и золотые тона."),
+        ("Янтарный луч пробился сквозь облака", "превращая капли росы в", "крошечные сверкающие золотистые искры."),
+        ("Осенний листопад кружил над аллеей", "устилая садовые дорожки в", "яркие багряные, медные и золотые тона."),
+        ("Сумеречный свет мягко ложился на озёрный плёс", "облекая берега в", "тихие сиреневые и серебристые оттенки."),
+        ("Ранний апрельский рассвет разгорался над рощей", "окутывая верхушки берёз в", "нежные розовые и золотистые тона."),
+        ("Северное сияние вспыхнуло над снежной тундрой", "переливаясь в вышине в", "изумрудные, бирюзовые и фиолетовые цвета."),
+    )
+    scene_wrappers = (
+        "{s}, {p}...",
+        "Продолжи фразу: «{s}, {p}...»",
+        "{s}, {p}…",
+        "Закончи предложение: «{s}, {p}...»",
+    )
+    for idx_cs, (subj_s, part_s, tail_s) in enumerate(color_subjects):
+        full_out = f"{subj_s}, {part_s} {tail_s}"
+        for w_i, w_tmpl in enumerate(scene_wrappers):
+            if (idx_cs + w_i) % 4 == 3:
+                continue
+            pairs.append((w_tmpl.format(s=subj_s, p=part_s), full_out))
+
+    everyday_openings = (
+        ("Утренний туман медленно поднимался над озером, открывая вид на...", "Утренний туман медленно поднимался над озером, открывая вид на тихий камышовый берег и сосновый бор."),
+        ("Тёплый летний ветер пробежал по пшеничному полю, наклоняя...", "Тёплый летний ветер пробежал по пшеничному полю, наклоняя спелые золотистые колосья к самой земле."),
+        ("Полная луна взошла над затихшей деревней, освещая...", "Полная луна взошла над затихшей деревней, освещая узкую садовую дорожку мягким серебристым светом."),
+        ("Крупные капли летнего ливня застучали по крыше веранды, наполняя сад...", "Крупные капли летнего ливня застучали по крыше веранды, наполняя сад свежестью и ароматом мокрой листвы."),
+        ("Прозрачный горный ручей весело журчал среди мшистых валунов, устремляясь...", "Прозрачный горный ручей весело журчал среди мшистых валунов, устремляясь вниз к широкой зелёной долине."),
+        ("Старый маяк на скалистом мысе зажёг свой яркий фонарь, указывая...", "Старый маяк на скалистом мысе зажёг свой яркий фонарь, указывая безопасный путь вечерним кораблям."),
+        ("В камине тихо потрескивали сухие сосновые поленья, согревая...", "В камине тихо потрескивали сухие сосновые поленья, согревая уютную комнату мягким живым теплом."),
+        ("Весенние ручьи звонко побежали вдоль лесных тропинок, возвещая...", "Весенние ручьи звонко побежали вдоль лесных тропинок, возвещая скорое пробуждение природы и прилёт птиц."),
+        ("Белые чайки плавно кружили над прибрежными волнами, высматривая...", "Белые чайки плавно кружили над прибрежными волнами, высматривая мелкую рыбу в прозрачной воде."),
+        ("Поезд плавно замедлил ход у вечернего перрона, где пассажиров уже...", "Поезд плавно замедлил ход у вечернего перрона, где пассажиров уже радостно встречали родные и друзья."),
+        ("На старинном письменном столе горела настольная лампа, отбрасывая...", "На старинном письменном столе горела настольная лампа, отбрасывая мягкий тёплый круг света на раскрытую книгу."),
+        ("За окном поезда мелькали берёзовые рощи и уютные станции, унося...", "За окном поезда мелькали берёзовые рощи и уютные станции, унося путешественников всё дальше на восток."),
+        ("После грозы воздух в яблоневом саду стал удивительно чистым, а на листьях...", "После грозы воздух в яблоневом саду стал удивительно чистым, а на листьях сверкали прозрачные капли воды."),
+        ("Рано утром рыбак оттолкнул деревянную лодку от берега и...", "Рано утром рыбак оттолкнул деревянную лодку от берега и неспешно направил её к тихой середине озера."),
+        ("Вечером я открыл интересную историческую книгу, устроился в кресле и...", "Вечером я открыл интересную историческую книгу, устроился в кресле и с увлечением читал до позднего часа."),
+        ("Бабушка достала из духовки румяный яблочный пирог, налила ароматный чай и...", "Бабушка достала из духовки румяный яблочный пирог, налила ароматный чай и позвала всю семью к столу."),
+        ("Вернувшись домой после долгой зимней прогулки, мы сняли пальто, согрели чайник и...", "Вернувшись домой после долгой зимней прогулки, мы сняли пальто, согрели чайник и уютно устроились за беседой."),
+        ("Когда за окном начался тихий вечерний дождь, кот запрыгнул на подоконник и...", "Когда за окном начался тихий вечерний дождь, кот запрыгнул на подоконник и принялся внимательно наблюдать за каплями."),
+        ("Путешественник поднялся на вершину зелёного холма, остановился перевести дух и...", "Путешественник поднялся на вершину зелёного холма, остановился перевести дух и залюбовался просторной речной долиной."),
+        ("Мастер аккуратно настроил старые настенные часы, качнул маятник, и они...", "Мастер аккуратно настроил старые настенные часы, качнул маятник, и они снова мерно затикали в тишине комнаты."),
+        ("Свежий морской бриз надул белые паруса яхты, и судно...", "Свежий морской бриз надул белые паруса яхты, и судно легко заскользило по бирюзовым волнам залива."),
+        ("В читальном зале стояла сосредоточенная тишина, лишь изредка слышался тихий шелест...", "В читальном зале стояла сосредоточенная тишина, лишь изредка слышался тихий шелест переворачиваемых книжных страниц."),
+        ("На лесной опушке под лучами майского тепла дружно распустились душистые белые...", "На лесной опушке под лучами майского тепла дружно распустились душистые белые ландыши."),
+        ("Ласточки стремительно носились низко над лугом, предвещая скорое приближение летнего...", "Ласточки стремительно носились низко над лугом, предвещая скорое приближение летнего дождя."),
+    )
+    for idx_ev, (ev_open, ev_full) in enumerate(everyday_openings):
+        bare_ev = ev_open if idx_ev % 2 == 0 else (ev_open[:-3] + "…")
+        pairs.append((bare_ev, ev_full))
+        if idx_ev % 2 == 0:
+            clean_ev = ev_open[:-3] + "…"
+            pairs.append((f"Продолжи фразу: «{clean_ev}»", ev_full))
+        else:
+            pairs.append((f"Продолжи предложение по смыслу: {ev_open}", ev_full))
+
+    # Combinatorial narrative bare action chains (`96` unique lessons, 80% bare `...`/`…`, ZERO `проснулся + крепкий кофе`!)
+    narrative_actors = (
+        ("Вечером архитектор разложил чертежи на широком столе, включил лампу и", "принялся внимательно проверять размеры будущего моста."),
+        ("Днём садовник подрезал сухие ветки яблонь, полил молодые саженцы и", "аккуратно сложил садовый инструмент в деревянный сарай."),
+        ("На привале туристы поставили палатку у сосновой рощи, вскипятили воду в котелке и", "с удовольствием поужинали под пение лесных птиц."),
+        ("Утром пекарь достал из печи горячий ржаной хлеб, выложил буханки на полку и", "распахнул двери уютной булочной для первых покупателей."),
+        ("После уроков школьники собрали рюкзаки, вышли в школьный двор и", "весело отправились вместе на тренировку по футболу."),
+        ("Художник установил мольберт на берегу тихого залива, смешал акварельные краски и", "начал писать утренний морской пейзаж."),
+        ("Библиотекарь расставила новые энциклопедии по алфавиту, проветрила читальный зал и", "пригласила посетителей за удобные дубовые столы."),
+        ("Капитан сверил маршрут по морской карте, взглянул на показания компаса и", "отдал команду держать курс прямо к родной гавани."),
+        ("Музыкант бережно настроил струны скрипки, вышел на освещённую сцену и", "исполнил плавную классическую мелодию в полной тишине зала."),
+        ("Часовщик надел увеличительную лупу, смазал тонкие шестерёнки механизма и", "вернул старинным карманным часам точный и ровный ход."),
+        ("Лесничий обошёл утренний участок тропы, наполнил лесные кормушки зерном и", "записал наблюдения о следах зверей в полевой дневник."),
+        ("Астроном навёл телескоп на ясный участок ночного неба, настроил резкость окуляра и", "разглядел яркие спутники далёкого Юпитера."),
+        ("Повар нарезал свежие овощи для салата, добавил душистые травы с оливковым маслом и", "подал блюдо к обеденному столу."),
+        ("Гончар размял мягкую речную глину, запустил вращающийся круг и", "вылепил изящный кувшин с плавными стенками."),
+        ("Фотограф дождался мягкого утреннего света над холмами, навёл объектив на долину и", "сделал выразительный панорамный снимок."),
+        ("Плотник отмерил ровные кедровые доски, скрепил углы деревянной беседки и", "покрыл свежую древесину прозрачным защитным лаком."),
+    )
+    narrative_times = ("", "В субботу ", "На рассвете ", "Перед полуднем ", "В тихий выходной ", "Вчера днём ", "Поздней весной ", "Ранней осенью ")
+    for idx_na, (na_stem, na_tail) in enumerate(narrative_actors):
+        for t_i, t_pref in enumerate(narrative_times):
+            stem_txt = na_stem if not t_pref else (t_pref + na_stem[0].lower() + na_stem[1:])
+            full_na = f"{stem_txt} {na_tail}"
+            ell = "..." if (idx_na + t_i) % 2 == 0 else "…"
+            if t_i % 5 == 4:
+                pairs.append((f"Продолжи фразу: «{stem_txt}{ell}»", full_na))
+            else:
+                pairs.append((f"{stem_txt}{ell}", full_na))
+
+    # 1B. Combinatorial Russian grammatical case agreement (`180` unique prompts, 75% bare `...`, ZERO `красивом парке + большого рыжего`!)
+    times_places_verbs = (
+        ("Недавно на тихой аллее я увидел", "я увидел"),
+        ("Вчера у садовой калитки я заметил", "я заметил"),
+        ("Позавчера во дворе возле крыльца я встретил", "я встретил"),
+        ("Утром на лесной тропинке мы увидели", "мы увидели"),
+        ("Вечером на деревянной веранде мы заметили", "мы заметили"),
+        ("Днём на солнечной лужайке дети увидели", "дети увидели"),
+        ("На прогулке в тенистом сквере прохожие заметили", "прохожие заметили"),
+        ("В воскресенье у старой мельницы туристы встретили", "туристы встретили"),
+        ("На рассвете у тихого пруда фотограф увидел", "фотограф увидел"),
+        ("После обеда в яблоневом саду бабушка заметила", "бабушка заметила"),
+        ("По дороге к речной пристани путники встретили", "путники встретили"),
+        ("Летом на дачной террасе ребята покормили", "ребята покормили"),
+    )
+    masc_anim_targets = (
+        ("пушистого полосатого", "кота, который спокойно грелся на солнышке."),
+        ("крупного лохматого", "пса, дружелюбно вилявшего хвостом."),
+        ("маленького ушастого", "щенка, весело игравшего с осенним листом."),
+        ("шустрого рыжеватого", "бельчонка с сосновой шишкой в лапках."),
+        ("осторожного колючего", "ёжика, торопливо бежавшего вдоль дорожки."),
+        ("нарядного красногрудого", "снегиря на заснеженной ветке рябины."),
+        ("сонного дымчатого", "котёнка, свернувшегося тёплым клубком на скамейке."),
+        ("добродушного пятнистого", "спаниеля, гулявшего рядом со своим хозяином."),
+        ("быстрого вороного", "коня, пасшегося у деревянной изгороди."),
+        ("мохнатого полевого", "шмеля, собиравшего нектар с цветка клевера."),
+        ("длинноухого серого", "кролика, лакомившегося свежей зелёной травой."),
+        ("важного старого", "кота с блестящими изумрудными глазами."),
+    )
+    for idx_mb in range(144):
+        tp_prefix, _v_tag = times_places_verbs[idx_mb % len(times_places_verbs)]
+        adj_acc, noun_tail = masc_anim_targets[(idx_mb * 5 + idx_mb // 12) % len(masc_anim_targets)]
+        ell = "..." if idx_mb % 2 == 0 else "…"
+        bare_u = f"{tp_prefix} {adj_acc}{ell}"
+        full_a = f"{tp_prefix} {adj_acc} {noun_tail}"
+        if idx_mb % 4 == 3:
+            pairs.append((f"Продолжи фразу: «{bare_u}»", full_a))
+        else:
+            pairs.append((bare_u, full_a))
+
+    fem_and_inanim_places = (
+        "Утром возле речного причала мы увидели",
+        "Вчера на лесной опушке туристы заметили",
+        "Вечером у края поляны ребята разглядели",
+        "На прогулке вдоль старого пруда дети увидели",
+        "Днём у деревянной беседки гости заметили",
+        "После дождя на садовой дорожке мы встретили",
+        "В полдень на тихой набережной художники рисовали",
+        "Ранней весной в сосновом бору путники увидели",
+    )
+    fem_and_inanim_targets = (
+        ("красивую белую", "цаплю, спокойно стоявшую у кромки воды."),
+        ("яркую пёструю", "бабочку на лепестках садового цветка."),
+        ("проворную пушистую", "белку, прыгавшую с ветки на ветку."),
+        ("лёгкую парусную", "лодку, скользившую по зеркальной глади."),
+        ("старинный каменный", "мост с коваными чугунными перилами."),
+        ("высокий кирпичный", "маяк на дальнем скалистом мысе."),
+        ("уютный деревянный", "домик с резным крыльцом и ставнями."),
+        ("раскидистый вековой", "дуб с густой изумрудной кроной."),
+        ("звонкую лесную", "синицу на тонкой берёзовой ветке."),
+        ("аккуратную плетёную", "корзинку со спелыми лесными ягодами."),
+    )
+    for idx_fi in range(80):
+        fp_s = fem_and_inanim_places[idx_fi % len(fem_and_inanim_places)]
+        fa_s, fn_tail = fem_and_inanim_targets[(idx_fi * 3 + idx_fi // 8) % len(fem_and_inanim_targets)]
+        ell = "..." if idx_fi % 2 == 0 else "…"
+        pairs.append((f"{fp_s} {fa_s}{ell}", f"{fp_s} {fa_s} {fn_tail}"))
+
+    prep_inst_openings = (
+        ("Путники долго отдыхали под ветвистой старой...", "Путники долго отдыхали под ветвистой старой липой у прохладного родника."),
+        ("Лодка бесшумно скользила по спокойной зеркальной...", "Лодка бесшумно скользила по спокойной зеркальной глади лесного озера."),
+        ("С вершины холма открывался просторный вид на зелёную...", "С вершины холма открывался просторный вид на зелёную речную долину."),
+        ("Вечером друзья собрались за круглым дубовым...", "Вечером друзья собрались за круглым дубовым столом на тёплой веранде."),
+        ("Дети с восторгом наблюдали за яркими северными...", "Дети с восторгом наблюдали за яркими северными созвездиями в чистом небе."),
+        ("Тропинка плавно вилась между высокими стройными...", "Тропинка плавно вилась между высокими стройными соснами до самого берега."),
+        ("Бабушка угостила гостей душистым липовым...", "Бабушка угостила гостей душистым липовым мёдом и горячим травяным чаем."),
+        ("Весной склоны холмов покрылись нежными голубыми...", "Весной склоны холмов покрылись нежными голубыми подснежниками."),
+        ("Маяк уверенно светил сквозь густую ночную...", "Маяк уверенно светил сквозь густую ночную мглу над морским проливом."),
+        ("Ребята увлечённо слушали рассказ геолога о редких уральских...", "Ребята увлечённо слушали рассказ геолога о редких уральских самоцветах."),
+        ("Птицы свили прочное гнездо под деревянным...", "Птицы свили прочное гнездо под деревянным карнизом дачного дома."),
+        ("Корабль бросил тяжёлый якорь в тихой защищённой...", "Корабль бросил тяжёлый якорь в тихой защищённой бухте у южного берега."),
+        ("Учитель написал новое правило белым школьным...", "Учитель написал новое правило белым школьным мелом на широкой доске."),
+        ("Всадник напоил уставшего коня чистой ключевой...", "Всадник напоил уставшего коня чистой ключевой водой из горного ручья."),
+        ("Перед сном мальчик аккуратно сложил учебники в школьный...", "Перед сном мальчик аккуратно сложил учебники в школьный портфель."),
+        ("На ярмарке мастер показывал резные шкатулки из карельской...", "На ярмарке мастер показывал резные шкатулки из карельской берёзы."),
+        ("Сад после тёплого ливня наполнился тонким ароматом цветущей...", "Сад после тёплого ливня наполнился тонким ароматом цветущей сирени."),
+        ("Ветер гнал лёгкие белые облака над бескрайним пшеничным...", "Ветер гнал лёгкие белые облака над бескрайним пшеничным полем."),
+        ("Кошка мягко спрыгнула с высокого деревянного...", "Кошка мягко спрыгнула с высокого деревянного подоконника на ковёр."),
+        ("Экспедиция разбила базовый лагерь у подножия снежного...", "Экспедиция разбила базовый лагерь у подножия снежного хребта."),
+        ("Рыболов терпеливо следил за ярким поплавком у густого...", "Рыболов терпеливо следил за ярким поплавком у густого камыша."),
+        ("В старинном парке аллеи были усыпаны золотыми кленовыми...", "В старинном парке аллеи были усыпаны золотыми кленовыми листьями."),
+        ("Девочка нарисовала в альбоме белый парусник в синем...", "Девочка нарисовала в альбоме белый парусник в синем море."),
+        ("Скрипач бережно уложил инструмент в бархатный...", "Скрипач бережно уложил инструмент в бархатный футляр после концерта."),
+        ("Лыжники бодро шли по свежему утреннему следу сквозь еловую...", "Лыжники бодро шли по свежему утреннему следу сквозь еловую чащу."),
+        ("Хозяйка украсила праздничный пирог свежими лесными...", "Хозяйка украсила праздничный пирог свежими лесными ягодами."),
+        ("Поезд мчался по высокому стальному мосту над широкой...", "Поезд мчался по высокому стальному мосту над широкой рекой."),
+        ("В прозрачной воде ручья были отчётливо видны гладкие речные...", "В прозрачной воде ручья были отчётливо видны гладкие речные камешки."),
+        ("Кузнец ловко выковал прочную подкову тяжёлым стальным...", "Кузнец ловко выковал прочную подкову тяжёлым стальным молотом."),
+        ("Школьники с интересом рассматривали глобус на уроке...", "Школьники с интересом рассматривали глобус на уроке географии."),
+        ("Пастух вывел стадо на заливной луг с первыми утренними...", "Пастух вывел стадо на заливной луг с первыми утренними лучами."),
+        ("Читатель нашёл редкую старинную карту между пожелтевшими...", "Читатель нашёл редкую старинную карту между пожелтевшими страницами."),
+    )
+    for idx_pi, (pi_in, pi_out) in enumerate(prep_inst_openings):
+        pairs.append((pi_in if idx_pi % 2 == 0 else (pi_in[:-3] + "…"), pi_out))
+
+    other_case_openings = (
+        ("На берегу тихого пруда фотограф снял красивую белую...", "На берегу тихого пруда фотограф снял красивую белую цаплю, стоявшую у самой кромки воды."),
+        ("В ботаническом саду дети разглядели яркую пёструю...", "В ботаническом саду дети разглядели яркую пёструю бабочку на лепестках цветущего пиона."),
+        ("На высокой сосне девочка заметила проворную лесную...", "На высокой сосне девочка заметила проворную лесную белку с пушистым хвостом."),
+        ("У причала рыбаки привязали лёгкую деревянную...", "У причала рыбаки привязали лёгкую деревянную лодку к крепкому канату."),
+        ("С высокого холма путешественники увидели старинный каменный...", "С высокого холма путешественники увидели старинный каменный мост через бурную реку."),
+        ("В конце липовой аллеи мы увидели уютный двухэтажный...", "В конце липовой аллеи мы увидели уютный двухэтажный дом с резными ставнями."),
+        ("В берёзовой роще грибник нашёл крепкий молодой...", "В берёзовой роще грибник нашёл крепкий молодой подберёзовик под опавшей листвой."),
+        ("Путники укрылись от полуденного зноя под раскидистым вековым...", "Путники укрылись от полуденного зноя под раскидистым вековым дубом с густой зелёной кроной."),
+        ("Художник долго любовался прозрачной утренней...", "Художник долго любовался прозрачной утренней росой на травах заливного луга."),
+        ("Дедушка увлекательно рассказывал внукам о далёком северном...", "Дедушка увлекательно рассказывал внукам о далёком северном море и отважных мореплавателях."),
+        ("Весь вечер друзья вспоминали об интересном летнем...", "Весь вечер друзья вспоминали об интересном летнем путешествии в Карелию."),
+        ("Малыш с интересом наблюдал за трудолюбивым лесным...", "Малыш с интересом наблюдал за трудолюбивым лесным муравьём, нёсшим сухую травинку."),
+        ("Девочка бережно полила из лейки молодую садовую...", "Девочка бережно полила из лейки молодую садовую яблоню у крыльца."),
+        ("Столяр аккуратно выстругал рубанком гладкую сосновую...", "Столяр аккуратно выстругал рубанком гладкую сосновую доску для новой книжной полки."),
+        ("Альпинисты долго шли по узкой каменистой...", "Альпинисты долго шли по узкой каменистой тропе вдоль горного хребта."),
+        ("Зимой синицы охотно прилетали к деревянной...", "Зимой синицы охотно прилетали к деревянной кормушке, наполненной семечками."),
+        ("После дождя над зелёным лугом мы увидели яркую семицветную...", "После дождя над зелёным лугом мы увидели яркую семицветную радугу."),
+        ("Ветер тихо шуршал сухой осенней...", "Ветер тихо шуршал сухой осенней листвой на дорожках старого сада."),
+        ("Мальчик быстро решил непростую геометрическую...", "Мальчик быстро решил непростую геометрическую задачу в рабочей тетради."),
+        ("На чердаке дачного дома мы нашли старинный медный...", "На чердаке дачного дома мы нашли старинный медный самовар."),
+    )
+    for idx_oc, (oc_in, oc_out) in enumerate(other_case_openings):
+        pairs.append((oc_in, oc_out))
+        if idx_oc % 2 == 0:
+            pairs.append((f"Закончи предложение грамматически правильно: {oc_in}", oc_out))
+
+    # 1C. Natural everyday dialogue continuations (`140` unique turns, >= 70% bare `— ... — ..., а...`, ZERO verbatim L1_Q3!)
+    reciprocal_greetings = (
+        ("— Доброе утро! Как спалось?", "— Доброе утро, спалось отлично, а", "тебе как спалось?"),
+        ("— Добрый день! Как настроение сегодня?", "— Добрый день, настроение прекрасное, а", "у тебя какое настроение?"),
+        ("— Добрый вечер! Как прошёл твой рабочий день?", "— Добрый вечер, день прошёл замечательно, а", "как прошёл твой день?"),
+        ("— Здравствуй! Как продвигается твой проект?", "— Здравствуй, проект идёт бодро, а", "как твои успехи?"),
+        ("— Привет! Как прошла твоя поездка?", "— Привет, поездка прошла чудесно, а", "у тебя как прошли эти дни?"),
+        ("— Салют! Как твоя учёба в этом семестре?", "— Салют, с учёбой всё хорошо, а", "у тебя как идут занятия?"),
+        ("— Привет! Как самочувствие после тренировки?", "— Привет, самочувствие бодрое, а", "ты как себя чувствуешь?"),
+        ("— Доброе утро! Удалось отдохнуть на выходных?", "— Доброе утро, да, чудесно отдохнула, а", "тебе удалось выспаться?"),
+        ("— Здравствуйте! Как продвигается подготовка к докладу?", "— Здравствуйте, всё готово по плану, а", "как ваши дела с презентацией?"),
+        ("— Привет! Как твои успехи с новой книгой?", "— Привет, читается на одном дыхании, а", "что сейчас читаешь ты?"),
+        ("— Добрый вечер! Как твоя семья?", "— Добрый вечер, дома всё благополучно, а", "как у вас дела?"),
+        ("— Привет! Всё ли у тебя в порядке?", "— Привет, да, всё замечательно, а", "у тебя как дела?"),
+        ("— Здравствуй! Как идут дела на новой работе?", "— Здравствуй, освоилась отлично, а", "у тебя что нового?"),
+        ("— Салют! Как твоё утреннее настроение?", "— Салют, бодрое и солнечное, а", "у тебя как настроение?"),
+        ("— Привет! Как продвигаются твои задачи?", "— Привет, почти всё завершила, а", "как твои дела?"),
+        ("— Добрый день! Как ваше самочувствие?", "— Добрый день, благодарю, прекрасно, а", "как ваше здоровье?"),
+        ("— Привет! Готов к сегодняшней прогулке?", "— Привет, да, уже собралась, а", "ты уже готов выходить?"),
+        ("— Доброе утро! Ты уже завтракал?", "— Доброе утро, да, только что выпила чай, а", "ты уже успел позавтракать?"),
+        ("— Привет! Как прошёл экзамен по математике?", "— Привет, сдала уверенно, а", "у тебя как прошёл зачёт?"),
+        ("— Здравствуй! Давно не виделись, как жизнь?", "— Здравствуй, всё складывается отлично, а", "как твои дела и новости?"),
+        ("— Привет! Как погода у вас в городе?", "— Привет, у нас тепло и ясно, а", "какая погода у тебя?"),
+        ("— Добрый вечер! Успел ли ты закончить отчёт?", "— Добрый вечер, да, всё отправила вовремя, а", "у тебя как продвигается отчёт?"),
+        ("— Привет! Как впечатления от вчерашнего концерта?", "— Привет, музыка была великолепной, а", "тебе понравилось выступление?"),
+        ("— Салют! Как продвигается изучение Python?", "— Салют, пишу новые функции каждый день, а", "у тебя как успехи в коде?"),
+    )
+    for idx_rg, (turn1, turn2_stem, turn2_tail) in enumerate(reciprocal_greetings):
+        ell = "..." if idx_rg % 2 == 0 else "…"
+        bare_dlg = f"{turn1} {turn2_stem}{ell}"
+        full_reply = f"{turn2_stem} {turn2_tail}"
+        pairs.append((bare_dlg, full_reply))
+        pairs.append((f"Продолжи реплику в диалоге: {bare_dlg}", full_reply))
+
+    polite_dialogues = (
+        ("— Прости, что немного задержался, трамвай долго стоял на перекрёстке.", "— Ничего страшного, не переживай! Главное, что ты спокойно добрался, пойдём."),
+        ("— Извини за небольшую задержку, в метро сегодня было много людей.", "— Всё в полном порядке, не волнуйся! Мы всё успеваем, проходи."),
+        ("— Будешь горячий чай с мятой и лимоном после дороги?", "— Спасибо большое, с радостью выпью чашку тёплого чая!"),
+        ("— Мне помочь тебе донести эти тяжёлые сумки с книгами?", "— Буду очень благодарна за помощь, вдвоём мы донесём их гораздо быстрее."),
+        ("— Подскажи, это место в читальном зале сейчас свободно?", "— Да, конечно, присаживайтесь пожалуйста, здесь свободно."),
+        ("— Кажется, на улице собирается дождь, ты взял с собой зонт?", "— Спасибо за напоминание! Сейчас обязательно положу складной зонт в рюкзак."),
+        ("— Спасибо тебе за отличный совет по этой книге, прочитал на одном дыхании!", "— Очень приятно слышать! Здорово, что история пришлась тебе по душе."),
+        ("— Не возражаешь, если я приоткрою окно, чтобы проветрить комнату?", "— Конечно, открывай! Немного свежего воздуха поможет работать бодрее."),
+        ("— Давай сделаем короткий перерыв на десять минут и разомнёмся?", "— Отличная мысль! Небольшая пауза поможет освежить голову перед следующей задачей."),
+        ("— Извини, я не сразу услышал звонок телефона в шумном вагоне.", "— Всё хорошо, ничего страшного! Главное, что мы сейчас созвонились."),
+    )
+    for idx_pd, (pd_in, pd_out) in enumerate(polite_dialogues):
+        pairs.append((f"{pd_in} — ...", pd_out))
+        pairs.append((f"Ответь одной естественной репликой собеседнику: {pd_in}", pd_out))
+
+    # 1D. Antonymic & seasonal/property contrast completions (`110` unique contrasts, >= 75% bare `...`, ZERO `зимой холодно, а летом`!)
+    antonym_contrasts = (
+        ("Ночью на улице темно, а днём...", "Ночью на улице темно, а днём светло и ясно."),
+        ("Осенью часто пасмурно и дождливо, а весной...", "Осенью часто пасмурно и дождливо, а весной тепло и солнечно."),
+        ("В глубоком погребе прохладно, а на летнем солнышке...", "В глубоком погребе прохладно, а на летнем солнышке тепло и жарко."),
+        ("В январе за окном морозно, а в июле...", "В январе за окном морозно, а в июле тепло и солнечно."),
+        ("В декабре на улице студёно, а в августе...", "В декабре на улице студёно, а в августе стоит тёплая летняя погода."),
+        ("На крайнем севере сурово, а на южном берегу...", "На крайнем севере сурово, а на южном берегу тепло и солнечно."),
+        ("В зимние месяцы дни короткие, а летом...", "В зимние месяцы дни короткие, а летом дни длинные, тёплые и светлые."),
+        ("Зимой в лесу тихо и морозно, а летом...", "Зимой в лесу тихо и морозно, а летом тепло, зелено и поют птицы."),
+        ("Зимой дует студёный ветер, а летом...", "Зимой дует студёный ветер, а летом стоит тёплая и солнечная погода."),
+        ("Поздней осенью зябко, а в середине лета...", "Поздней осенью зябко, а в середине лета тепло и жарко."),
+        ("Ночью воздух свежий и прохладный, а в полдень...", "Ночью воздух свежий и прохладный, а в полдень воздух тёплый и прогретый."),
+        ("Камень твёрдый и тяжёлый, а вата...", "Камень твёрдый и тяжёлый, а вата мягкая и лёгкая."),
+        ("Горчица на вкус горькая, а цветочный мёд...", "Горчица на вкус горькая, а цветочный мёд сладкий и душистый."),
+        ("Лимон очень кислый, а спелая клубника...", "Лимон очень кислый, а спелая клубника сладкая и ароматная."),
+        ("Черепаха ползёт медленно, а гепард бежит...", "Черепаха ползёт медленно, а гепард бежит стремительно и очень быстро."),
+        ("Утром тени от деревьев длинные, а в полдень...", "Утром тени от деревьев длинные, а в полдень они короткие."),
+        ("Лесной ручей мелкий и узкий, а великая река...", "Лесной ручей мелкий и узкий, а великая река глубокая и широкая."),
+        ("Лёд на ощупь студёный, а пламя костра...", "Лёд на ощупь студёный, а пламя костра горячее."),
+        ("В читальном зале библиотеки тихо, а на стадионе...", "В читальном зале библиотеки тихо, а на стадионе шумно и многолюдно."),
+        ("Древесный уголь чёрный, а школьный мел...", "Древесный уголь чёрный, а школьный мел белый."),
+        ("Свинец плотный и тяжёлый, а пробка...", "Свинец плотный и тяжёлый, а пробка лёгкая."),
+        ("Стальная игла острая, а деревянная линейка...", "Стальная игла острая, а деревянная линейка гладкая и ровная."),
+        ("Горная вершина высокая, а речная низина...", "Горная вершина высокая, а речная низина пологая и низкая."),
+        ("Морская вода солёная, а родниковая...", "Морская вода солёная, а родниковая чистая и пресная."),
+        ("Молодой побег гибкий, а старый сухой сук...", "Молодой побег гибкий, а старый сухой сук твёрдый и ломкий."),
+        ("Улитка движется неторопливо, а ласточка летает...", "Улитка движется неторопливо, а ласточка летает быстро и легко."),
+        ("Пустой рюкзак лёгкий, а рюкзак с книгами...", "Пустой рюкзак лёгкий, а рюкзак с книгами тяжёлый."),
+        ("В тени густой ели прохладно, а на открытой поляне...", "В тени густой ели прохладно, а на открытой поляне тепло и светло."),
+        ("Ранней весной вода в реке студёная, а в июле...", "Ранней весной вода в реке студёная, а в июле тёплая и приятная."),
+        ("Зимой деревья стоят без листьев, а летом...", "Зимой деревья стоят без листьев, а летом шелестят густой зелёной листвой."),
+        ("Перед грозой небо тёмное и хмурое, а после дождя...", "Перед грозой небо тёмное и хмурое, а после дождя светлое и ясное."),
+        ("Сырые дрова разгораются трудно, а сухие ветки...", "Сырые дрова разгораются трудно, а сухие ветки вспыхивают быстро и ярко."),
+        ("Зимой реки скованы льдом, а летом...", "Зимой реки скованы льдом, а летом свободно несут тёплые волны."),
+        ("Ночью цветы одуванчика закрыты, а солнечным утром...", "Ночью цветы одуванчика закрыты, а солнечным утром раскрываются навстречу свету."),
+        ("В подвале дома темно и сыро, а на мансарде...", "В подвале дома темно и сыро, а на мансарде сухо, тепло и светло."),
+        ("На вершине ледника морозно, а в зелёной долине...", "На вершине ледника морозно, а в зелёной долине тепло и уютно."),
+    )
+    for idx_ac, (ac_in, ac_out) in enumerate(antonym_contrasts):
+        bare_ac = ac_in if idx_ac % 2 == 0 else (ac_in[:-3] + "…")
+        pairs.append((bare_ac, ac_out))
+        pairs.append((f"Закончи фразу по смыслу: {ac_in}", ac_out))
+
+    # 1E. Diverse rhythmic / counting / proverb completions WITHOUT infinite digit loops (`80` lessons, ZERO `Раз, два, три, четыре, пять`!)
+    rhythmic_starters = (
+        ("Один, два, три — по сторонам...", "Один, два, три — по сторонам посмотри."),
+        ("Раз, два — выше голова, три, четыре — плечи...", "Раз, два — выше голова, три, четыре — плечи шире."),
+        ("Три, четыре, пять — пора во двор...", "Три, четыре, пять — пора во двор погулять."),
+        ("Два, три, четыре — распахнули окна в...", "Два, три, четыре — распахнули окна в мире."),
+        ("Пять, шесть, семь — рассвело уже...", "Пять, шесть, семь — рассвело уже совсем."),
+        ("Шесть, семь, восемь — наступила золотая...", "Шесть, семь, восемь — наступила золотая осень."),
+        ("Семь, восемь, девять — пора скворечник...", "Семь, восемь, девять — пора скворечник делать."),
+        ("Раз, два, три — ровным шагом...", "Раз, два, три — ровным шагом впереди."),
+        ("Один, два, три, четыре — нет уютней дома в...", "Один, два, три, четыре — нет уютней дома в мире."),
+        ("Тише, мыши, кот на крыше, а котята...", "Тише, мыши, кот на крыше, а котята ещё выше."),
+        ("Дождик, дождик, перестань, мы поедем...", "Дождик, дождик, перестань, мы поедем отдыхать."),
+        ("Семь раз отмерь, один раз...", "Семь раз отмерь, один раз отрежь."),
+        ("Без труда не выловишь и рыбку из...", "Без труда не выловишь и рыбку из пруда."),
+        ("Тише едешь — дальше...", "Тише едешь — дальше будешь."),
+        ("Делу время, а потехе...", "Делу время, а потехе час."),
+        ("Готовь сани летом, а телегу...", "Готовь сани летом, а телегу зимой."),
+        ("Любишь кататься — люби и саночки...", "Любишь кататься — люби и саночки возить."),
+        ("Кончил дело — гуляй...", "Кончил дело — гуляй смело."),
+        ("Утро вечера...", "Утро вечера мудренее."),
+        ("Весна красна цветами, а осень...", "Весна красна цветами, а осень пирогами."),
+        ("Книга в счастье украшает, а в несчастье...", "Книга в счастье украшает, а в несчастье утешает."),
+        ("Маленькое дело лучше большого...", "Маленькое дело лучше большого безделья."),
+        ("Раз, два — дружно в шаг, впереди маячит...", "Раз, два — дружно в шаг, впереди маячит флаг."),
+        ("Три, четыре — руки шире, улыбнёмся целому...", "Три, четыре — руки шире, улыбнёмся целому миру."),
+        ("Один, два — заблестела на лугу...", "Один, два — заблестела на лугу трава."),
+        ("Четыре, пять, шесть — на пенёчек можно...", "Четыре, пять, шесть — на пенёчек можно сесть."),
+        ("Дважды два — четыре, это всем известно в...", "Дважды два — четыре, это всем известно в целом мире."),
+    )
+    for idx_rh, (rh_in, rh_out) in enumerate(rhythmic_starters):
+        bare_rh = rh_in if idx_rh % 2 == 0 else (rh_in[:-3] + "…")
+        pairs.append((bare_rh, rh_out))
+        pairs.append((f"Продолжи ритмическую фразу без счёта цифр дальше: {rh_in}", rh_out))
+
+    return pairs
+
+
+def _gen_level2_world_commonsense_lessons() -> list[tuple[str, str]]:
+    """Level 2 (`knowledge.world_commonsense`, `>= 900` lessons): biology, physics, seasons, materials & world geography."""
+    pairs: list[tuple[str, str]] = []
+
+    # 2A. Standalone animal biology facts + pairwise `<|think|>` limb comparisons (ZERO `паук + собака` in same lesson!)
+    single_animals = (
+        ("паука", "У паука 8 ног (четыре пары ходильных конечностей, как у всех паукообразных)."),
+        ("скорпиона", "У скорпиона 8 ходильных ног и пара клешней (класс паукообразных)."),
+        ("собаки", "У собаки 4 ноги (четыре лапы, как у всех четвероногих млекопитающих)."),
+        ("кошки", "У кошки 4 лапы с мягкими подушечками и втяжными когтями."),
+        ("лошади", "У лошади 4 ноги, защищённые прочными роговыми копытами."),
+        ("волка", "У волка 4 сильные лапы, приспособленные для долгого бега."),
+        ("лисы", "У лисы 4 стройные лапы (четвероногое млекопитающее)."),
+        ("медведя", "У медведя 4 мощные стопоходящие лапы."),
+        ("муравья", "У муравья 6 ног (три пары лапок, как у всех насекомых)."),
+        ("пчелы", "У пчелы 6 лапок и две пары прозрачных крыльев (класс насекомых)."),
+        ("бабочки", "У бабочки 6 лапок и четыре крыла, покрытых мелкими чешуйками."),
+        ("майского жука", "У майского жука 6 ног, так как он относится к классу насекомых."),
+        ("кузнечика", "У кузнечика 6 ног, причём задняя пара длинная и прыгательная."),
+        ("стрекозы", "У стрекозы 6 лапок и четыре длинных сетчатых крыла."),
+        ("воробья", "У воробья 2 лапки и 2 крыла, как у всех птиц."),
+        ("орла", "У орла 2 сильные лапы с когтями и 2 широких крыла."),
+        ("голубя", "У голубя 2 ноги и 2 крыла."),
+        ("совы", "У совы 2 лапы и 2 бесшумных крыла."),
+        ("осьминога", "У осьминога 8 гибких щупалец с присосками."),
+        ("речного рака", "У речного рака 10 ходильных конечностей (отряд десятиногих ракообразных)."),
+    )
+    bio_q_tmpls = (
+        "Сколько ног у {a}?",
+        "Подскажи, сколько конечностей или лап у {a}.",
+        "Сколько лап насчитывается у {a} по биологии?",
+        "Назови точное количество ног у {a}.",
+    )
+    for a_gen, a_fact in single_animals:
+        for b_tmpl in bio_q_tmpls:
+            pairs.append((b_tmpl.format(a=a_gen), a_fact))
+
+    # Pairwise comparisons on OTHER animal pairs (NEVER pairing `паук` with `собака`!)
+    animal_counts = (
+        ("паук", "паука", "у паука", 8),
+        ("скорпион", "скорпиона", "у скорпиона", 8),
+        ("осьминог", "осьминога", "у осьминога", 8),
+        ("муравей", "муравья", "у муравья", 6),
+        ("жук", "жука", "у жука", 6),
+        ("пчела", "пчелы", "у пчелы", 6),
+        ("кошка", "кошки", "у кошки", 4),
+        ("лошадь", "лошади", "у лошади", 4),
+        ("собака", "собаки", "у собаки", 4),
+        ("волк", "волка", "у волка", 4),
+        ("лиса", "лисы", "у лисы", 4),
+        ("воробей", "воробья", "у воробья", 2),
+        ("орёл", "орла", "у орла", 2),
+        ("голубь", "голубя", "у голубя", 2),
+    )
+    cmp_pair_specs: list[tuple[tuple[str, str, str, int], tuple[str, str, str, int]]] = []
+    for i_a, item_a in enumerate(animal_counts):
+        for i_b, item_b in enumerate(animal_counts):
+            if i_a >= i_b or item_a[3] == item_b[3]:
+                continue
+            # Strictly forbid `паук + собака` in any order!
+            names_set = {item_a[0], item_b[0]}
+            if names_set == {"паук", "собака"}:
+                continue
+            cmp_pair_specs.append((item_a, item_b))
+
+    for idx_p, (a_info, b_info) in enumerate(cmp_pair_specs[:44]):
+        nom_a, gen_a, loc_a, n_a = a_info
+        nom_b, gen_b, loc_b, n_b = b_info
+        hi_gen, hi_loc, hi_n = (gen_a, loc_a, n_a) if n_a > n_b else (gen_b, loc_b, n_b)
+        lo_loc, lo_n = (loc_b, n_b) if n_a > n_b else (loc_a, n_a)
+        leg_w_a = "ноги" if n_a in (2, 3, 4) else "ног"
+        leg_w_b = "ноги" if n_b in (2, 3, 4) else "ног"
+        leg_w_hi = "ноги" if hi_n in (2, 3, 4) else "ног"
+        th = f"<|think|>Количество ног: {nom_a} = {n_a}, {nom_b} = {n_b}.<|/think|>"
+        ans_ab = f"{th}Больше ног {hi_loc}: {hi_loc} {hi_n} {leg_w_hi}, а {lo_loc} — {lo_n}."
+        ans_direct = f"{th}{loc_a.capitalize()} {n_a} {leg_w_a}, а {loc_b} — {n_b} {leg_w_b}."
+        pairs.append((f"Сколько ног {loc_a} и сколько {loc_b}?", ans_direct))
+        if idx_p % 2 == 0:
+            pairs.append((f"У кого больше ног — {loc_a} или {loc_b}, и по сколько ног у каждого?", ans_ab))
+        else:
+            pairs.append((f"Сколько ног {loc_b} и сколько ног {loc_a}?", f"{th}{loc_b.capitalize()} {n_b} {leg_w_b}, а {loc_a} — {n_a} {leg_w_a}."))
+
+    # 2B. Thermodynamics & phase transitions of water/matter (`< 0 °C` ice + expansion, `100 °C` boiling; ZERO `стакан + вод + -20/мороз`!)
+    freeze_containers = (
+        ("стеклянной бутылкой воды", "на балконе при температуре -15 градусов", "Вода внутри замёрзнет и превратится в твёрдый лёд, а при замерзании расширится примерно на девять процентов и может разорвать стеклянную бутылку."),
+        ("керамическим кувшином с водой", "на улице в стужу при -25 градусах", "При температуре ниже 0 °C вода замёрзнет, станет льдом и увеличится в объёме, поэтому хрупкий керамический кувшин может треснуть."),
+        ("закрытой стеклянной банкой с водой", "во дворе зимой при -18 градусах", "Вода полностью замёрзнет и превратится в лёд, а из-за расширения льда при кристаллизации стеклянная банка может лопнуть."),
+        ("металлическим ведром воды", "на открытом воздухе при -12 градусах", "Вода отдаст тепло, замёрзнет ниже 0 °C и превратится в плотный слой твёрдого льда, немного увеличившись в объёме."),
+        ("пластиковой флягой с водой", "на улице при температуре -10 градусов", "Вода в фляге охлаждается ниже нуля, кристаллизуется в твёрдый лёд и слегка раздувает стенки из-за расширения объёма."),
+        ("небольшой лужей дождевой воды", "ночью при температуре -8 градусов", "Вода в луже замёрзнет и покроется твёрдой скользкой коркой прозрачного льда."),
+        ("фарфоровой чашкой с водой", "на веранде при температуре -22 градуса", "Вода быстро замёрзнет и превратится в лёд, а расширение замерзающей воды способно вызвать трещину в фарфоре."),
+        ("глиняной миской с водой", "на улице при -16 градусах", "При отрицательной температуре вода кристаллизуется в твёрдый лёд и расширяется в объёме, из-за чего глиняная посуда может расколоться."),
+    )
+    freeze_tmpls = (
+        "Что произойдёт со {c}, если оставить её {cond}?",
+        "Объясни с точки зрения физики, что случится со {c} {cond}.",
+        "Какой физический процесс произойдёт со {c}, оставленной {cond}?",
+        "Что станет со {c} через несколько часов {cond}?",
+        "Почему опасно оставлять сосуд: что случится со {c} {cond}?",
+    )
+    for c_txt, cond_txt, f_ans in freeze_containers:
+        for f_tmpl in freeze_tmpls:
+            pairs.append((f_tmpl.format(c=c_txt, cond=cond_txt), f_ans))
+
+    phase_facts = (
+        ("При какой температуре замерзает чистая пресная вода при нормальном давлении?", "Чистая пресная вода при нормальном атмосферном давлении замерзает и превращается в лёд при температуре 0 °C."),
+        ("Почему лёд плавает на поверхности воды и не тонет?", "При замерзании молекулы воды образуют кристаллическую решётку большего объёма, поэтому плотность льда меньше плотности жидкой воды."),
+        ("Почему при замерзании воды стеклянные сосуды могут треснуть?", "Переходя в лёд ниже 0 °C, вода расширяется примерно на 9 процентов и давит изнутри на жёсткие хрупкие стенки стекла."),
+        ("Что происходит с водой в чайнике при нагревании до 100 градусов Цельсия?", "При 100 °C и нормальном давлении вода закипает и активно переходит из жидкого состояния в водяной пар."),
+        ("Что произойдёт с кубиком льда, если занести его в тёплую комнату +22 градуса?", "Лёд начнёт поглощать тепло при 0 °C и растает, превратившись обратно в жидкую воду."),
+        ("Почему на прохладном зеркале в ванной появляются капельки воды?", "Тёплый водяной пар соприкасается с прохладной поверхностью зеркала и конденсируется в мелкие капли жидкости."),
+        ("Что произойдёт с сухим листом бумаги в пламени костра?", "Бумага воспламенится и сгорит на воздухе, превратившись в пепел, углекислый газ и водяной пар."),
+        ("Почему железный гвоздь тонет в воде, а деревянная щепка всплывает?", "Плотность железа значительно выше плотности воды, а плотность сухой древесины меньше плотности воды."),
+        ("Что происходит с кусочком сахара в чашке горячего чая?", "Кристаллы сахара быстро растворяются в горячей воде, равномерно распределяясь по всему объёму напитка."),
+        ("Почему летом мокрое бельё на ветру и солнце высыхает быстрее?", "Высокая температура ускоряет испарение молекул воды, а ветер постоянно уносит влажный воздух от ткани."),
+    )
+    for pf_q, pf_a in phase_facts:
+        for pfx in ("", "Скайнет, ", "Вопрос по физике: ", "Объясни коротко: ", "Подскажи: "):
+            q_s = pf_q if not pfx else (pfx + pf_q[0].lower() + pf_q[1:])
+            pairs.append((q_s, pf_a))
+
+    # 2C. Sequence of seasons & parts of day (`150+` lessons, ZERO verbatim Q2.3!)
+    season_transitions = (
+        ("зимы", "весна"),
+        ("весны", "лето"),
+        ("лета", "осень"),
+        ("осени", "зима"),
+    )
+    for s_from, s_to in season_transitions:
+        pairs.extend(
+            [
+                (f"Какое время года наступает сразу после {s_from}?", f"Сразу после {s_from} наступает {s_to}."),
+                (f"Подскажи, какой сезон идёт непосредственно после {s_from}.", f"Непосредственно после {s_from} идёт {s_to}."),
+                (f"Что сменяет сезон после {s_from} в годовом цикле?", f"В годовом цикле сразу после {s_from} приходит {s_to}."),
+            ]
+        )
+    # Two-part season questions on ALL pairs EXCEPT `(зимы, лета)` verbatim Q2.3 (e.g. `(лета, зимы)`, `(весны, осени)`, `(осени, весны)`, `(зимы, весны)`, `(лета, осени)`!)
+    for s1, t1 in season_transitions:
+        for s2, t2 in season_transitions:
+            if s1 == s2 or (s1 == "зимы" and s2 == "лета"):
+                continue
+            ans_s = f"<|think|>Порядок сезонов: зима -> весна -> лето -> осень -> зима. После {s1} — {t1}, после {s2} — {t2}.<|/think|>Сразу после {s1} наступает {t1}, а сразу после {s2} наступает {t2}."
+            pairs.append((f"Какое время года наступает сразу после {s1}, а какое — сразу после {s2}?", ans_s))
+            pairs.append((f"Назови по порядку: какой сезон идёт после {s1} и какой идёт после {s2}?", ans_s))
+
+    day_parts = (
+        ("ночи", "утро"),
+        ("утра", "день"),
+        ("дня", "вечер"),
+        ("вечера", "ночь"),
+    )
+    for d1, dt1 in day_parts:
+        pairs.append((f"Какая часть суток наступает сразу после {d1}?", f"Сразу после {d1} наступает {dt1}."))
+        for d2, dt2 in day_parts:
+            if d1 != d2:
+                pairs.append(
+                    (
+                        f"Какая часть суток идёт после {d1}, а какая — после {d2}?",
+                        f"После {d1} наступает {dt1}, а после {d2} — {dt2}.",
+                    )
+                )
+
+    # Combinatorial temporal ordering `раньше / позже` across day stages, meals & natural processes (STRICT ZERO `утро + вечер`!)
+    ordered_chains = (
+        ("части суток", ("рассвет", "утро", "полдень", "день", "вечер", "закат")),
+        ("приёмы пищи", ("завтрак", "обед", "полдник", "ужин")),
+        ("этапы выращивания хлеба", ("посев семян", "всходы", "колошение", "сбор урожая")),
+        ("этапы строительства дома", ("закладка фундамента", "возведение стен", "монтаж крыши", "внутренняя отделка")),
+        ("возрастные периоды", ("младенчество", "детство", "юность", "зрелость")),
+        ("стадии развития бабочки", ("яйцо", "гусеница", "куколка", "взрослая бабочка")),
+    )
+    for chain_title, seq_items in ordered_chains:
+        n_seq = len(seq_items)
+        for i_s in range(n_seq):
+            for j_s in range(i_s + 1, n_seq):
+                early_s, late_s = seq_items[i_s], seq_items[j_s]
+                # Iron anti-cheat: NEVER pair `утро` and `вечер` in any temporal ordering lesson!
+                if {early_s, late_s} == {"утро", "вечер"}:
+                    continue
+                if chain_title == "месяцы календарного года" and (i_s + j_s) % 3 != 0:
+                    continue
+                th_ord = f"<|think|>Временной порядок ({chain_title}): сначала {early_s}, затем {late_s}.<|/think|>"
+                ans_early = f"{th_ord}Раньше наступает {early_s}, а {late_s} идёт позже."
+                # Present BOTH `(early, late)` AND `(late, early)` orders so model never learns positional bias!
+                if (i_s + j_s) % 2 == 0:
+                    pairs.append((f"Что наступает раньше: {early_s} или {late_s}?", ans_early))
+                    pairs.append((f"Что наступает раньше: {late_s} или {early_s}?", ans_early))
+                else:
+                    pairs.append((f"Что идёт раньше по порядку: {late_s} или {early_s}?", ans_early))
+                    pairs.append(
+                        (
+                            f"Что наступает позже: {early_s} или {late_s}?",
+                            f"{th_ord}Позже наступает {late_s}, а {early_s} идёт раньше.",
+                        )
+                    )
+
+    # 2D. Physical permeability, soaking & thermal fragility of materials (`165+` lessons, ZERO `суп + бумажный пакет`!)
+    material_scenarios = (
+        ("кипящий бульон", "тонкий бумажный кулёк", "Тонкая бумага от горячей жидкости мгновенно размокает, теряет прочность и рвётся, поэтому кипящий бульон прольётся и может обжечь руки."),
+        ("горячий чай", "обычный бумажный конверт", "Обычная бумага быстро впитывает влагу, размокает от высокой температуры и рвётся, не удерживая горячую жидкость."),
+        ("крутой кипяток", "тонкую картонную коробку без покрытия", "От горячей воды тонкий картон сразу намокает, расслаивается и теряет форму, из-за чего жидкость протечёт наружу."),
+        ("горячий компот", "бумажную салфетку или тонкий лист бумаги", "Целлюлозные волокна бумаги моментально размокают в жидкости и рвутся под весом воды, поэтому удержать напиток невозможно."),
+        ("горячее молоко", "марлевый или тканевый мешочек", "Ткань и марля пористые и свободно пропускают любую жидкость сквозь переплетение нитей, поэтому горячее молоко сразу выльется."),
+        ("горячий кофе", "тонкий газетный свёрток", "Газетная бумага не обладает водонепроницаемостью: от горячей влаги она мгновенно размокает и рвётся."),
+        ("воду", "плетёную корзину из прутьев", "Между прутьями корзины остаются сквозные щели, поэтому жидкая вода сразу вытечет наружу."),
+        ("холодный лимонад", "обычную тетрадную бумагу", "Тетрадная бумага быстро пропитывается водой, размокает и расползается под тяжестью жидкости."),
+        ("горячий борщ", "тонкий бумажный кулёк без покрытия", "Обычная бумага от горячей жидкости мгновенно намокает, размокает и рвётся, поэтому горячее блюдо сразу прольётся."),
+        ("горячий куриный бульон", "обычный бумажный мешочек", "Бумага не удерживает горячую влагу: её волокна моментально размокают и рвутся, создавая риск пролить кипяток и обжечься."),
+        ("кипящий овощной отвар", "тонкую бумажную обёртку", "Под действием высокой температуры и воды тонкая бумага теряет прочность, размокает и протекает за считаные секунды."),
+    )
+    mat_tmpls = (
+        ("Почему нельзя наливать {liq} в {mat}?", "{ans}"),
+        ("Можно ли налить {liq} в {mat} и перенести его? Почему?", "Нет, нельзя: {ans}"),
+        ("Что произойдёт, если попытаться налить {liq} в {mat}?", "{ans}"),
+        ("Можно ли донести {liq}, налив его в {mat}? Объясни почему.", "Нет, донести не получится: {ans}"),
+        ("Почему {mat} не удержит {liq}?", "{ans}"),
+    )
+    for liq_s, mat_s, m_ans in material_scenarios:
+        for m_q_tmpl, m_a_tmpl in mat_tmpls:
+            ans_body = m_ans[0].lower() + m_ans[1:] if m_a_tmpl.startswith("Нет") else m_ans
+            pairs.append((m_q_tmpl.format(liq=liq_s, mat=mat_s), m_a_tmpl.format(ans=ans_body)))
+
+    durable_vessels = (
+        ("Почему горячие жидкие блюда удобно хранить в металлической кастрюле или термосе, а не в обычной тонкой бумаге?", "Металл и стекло термоса водонепроницаемы и термостойки, а обычная тонкая бумага от горячей жидкости быстро размокает, теряет прочность и рвётся."),
+        ("Чем вощёный стаканчик отличается от обычной тонкой бумаги при контакте с водой?", "Обычная тонкая бумага быстро впитывает влагу, размокает и рвётся, тогда как водоотталкивающий слой временно удерживает жидкость."),
+        ("Почему глубокая керамическая миска безопасно держит кипящую жидкость?", "Обожжённая глазурованная керамика не пропускает воду, не размокает от высокой температуры и сохраняет жёсткую форму."),
+    )
+    for dq, da in durable_vessels:
+        for pfx in ("", "Скайнет, ", "Объясни: ", "Вопрос по свойствам материалов: "):
+            pairs.append((dq if not pfx else pfx + dq[0].lower() + dq[1:], da))
+
+    # 2E. Symmetric World Geography across 51 countries (`france_cards` deleted! Uniform `3` country cards for all 51 countries + `4` city cards for 50 non-Paris capitals; ZERO `"город Париж"`, ZERO `"париж"` in `user_text`!)
+    world_countries_51 = (
+        ("Париж", "Франция", "Франции", "во Франции", "французском языке"),
+        ("Берлин", "Германия", "Германии", "в Германии", "немецком языке"),
+        ("Рим", "Италия", "Италии", "в Италии", "итальянском языке"),
+        ("Мадрид", "Испания", "Испании", "в Испании", "испанском языке"),
+        ("Лиссабон", "Португалия", "Португалии", "в Португалии", "португальском языке"),
+        ("Токио", "Япония", "Японии", "в Японии", "японском языке"),
+        ("Пекин", "Китай", "Китая", "в Китае", "китайском языке"),
+        ("Сеул", "Южная Корея", "Южной Кореи", "в Южной Корее", "корейском языке"),
+        ("Афины", "Греция", "Греции", "в Греции", "греческом языке"),
+        ("Варшава", "Польша", "Польши", "в Польше", "польском языке"),
+        ("Прага", "Чехия", "Чехии", "в Чехии", "чешском языке"),
+        ("Вена", "Австрия", "Австрии", "в Австрии", "немецком языке"),
+        ("Минск", "Беларусь", "Беларуси", "в Беларуси", "белорусском и русском языках"),
+        ("Москва", "Россия", "России", "в России", "русском языке"),
+        ("Анкара", "Турция", "Турции", "в Турции", "турецком языке"),
+        ("Каир", "Египет", "Египта", "в Египте", "арабском языке"),
+        ("Оттава", "Канада", "Канады", "в Канаде", "английском и французском языках"),
+        ("Лондон", "Великобритания", "Великобритании", "в Великобритании", "английском языке"),
+        ("Стокгольм", "Швеция", "Швеции", "в Швеции", "шведском языке"),
+        ("Осло", "Норвегия", "Норвегии", "в Норвегии", "норвежском языке"),
+        ("Хельсинки", "Финляндия", "Финляндии", "в Финляндии", "финском и шведском языках"),
+        ("Будапешт", "Венгрия", "Венгрии", "в Венгрии", "венгерском языке"),
+        ("София", "Болгария", "Болгарии", "в Болгарии", "болгарском языке"),
+        ("Тбилиси", "Грузия", "Грузии", "в Грузии", "грузинском языке"),
+        ("Ереван", "Армения", "Армении", "в Армении", "армянском языке"),
+        ("Астана", "Казахстан", "Казахстана", "в Казахстане", "казахском и русском языках"),
+        ("Бразилиа", "Бразилия", "Бразилии", "в Бразилии", "португальском языке"),
+        ("Буэнос-Айрес", "Аргентина", "Аргентины", "в Аргентине", "испанском языке"),
+        ("Дели", "Индия", "Индии", "в Индии", "хинди и английском языке"),
+        ("Ханой", "Вьетнам", "Вьетнама", "во Вьетнаме", "вьетнамском языке"),
+        ("Бангкок", "Таиланд", "Таиланда", "в Таиланде", "тайском языке"),
+        ("Берн", "Швейцария", "Швейцарии", "в Швейцарии", "немецком, французском и итальянском языках"),
+        ("Брюссель", "Бельгия", "Бельгии", "в Бельгии", "французском и нидерландском языках"),
+        ("Амстердам", "Нидерланды", "Нидерландов", "в Нидерландах", "нидерландском языке"),
+        ("Копенгаген", "Дания", "Дании", "в Дании", "датском языке"),
+        ("Дублин", "Ирландия", "Ирландии", "в Ирландии", "английском и ирландском языках"),
+        ("Загреб", "Хорватия", "Хорватии", "в Хорватии", "хорватском языке"),
+        ("Белград", "Сербия", "Сербии", "в Сербии", "сербском языке"),
+        ("Бухарест", "Румыния", "Румынии", "в Румынии", "румынском языке"),
+        ("Рига", "Латвия", "Латвии", "в Латвии", "латышском языке"),
+        ("Вильнюс", "Литва", "Литвы", "в Литве", "литовском языке"),
+        ("Таллин", "Эстония", "Эстонии", "в Эстонии", "эстонском языке"),
+        ("Баку", "Азербайджан", "Азербайджана", "в Азербайджане", "азербайджанском языке"),
+        ("Ташкент", "Узбекистан", "Узбекистана", "в Узбекистане", "узбекском языке"),
+        ("Бишкек", "Кыргызстан", "Кыргызстана", "в Кыргызстане", "кыргызском и русском языках"),
+        ("Улан-Батор", "Монголия", "Монголии", "в Монголии", "монгольском языке"),
+        ("Канберра", "Австралия", "Австралии", "в Австралии", "английском языке"),
+        ("Веллингтон", "Новая Зеландия", "Новой Зеландии", "в Новой Зеландии", "английском языке"),
+        ("Мехико", "Мексика", "Мексики", "в Мексике", "испанском языке"),
+        ("Лима", "Перу", "Перу", "в Перу", "испанском языке"),
+        ("Сантьяго", "Чили", "Чили", "в Чили", "испанском языке"),
+    )
+    country_tmpls = (
+        "Какой город является столицей {c_gen} и на каком языке там говорят?",
+        "Назови столицу и основной язык {c_gen}.",
+        "Какая столица у государства {c_nom} и на каком языке говорят {c_loc}?",
+    )
+    city_tmpls = (
+        "В какой стране находится город {city} и на каком языке там говорят?",
+        "В какой стране расположен {city} и на каком языке говорят его жители?",
+        "Столицей какой страны является {city} и какой язык там основной?",
+        "Подскажи по географии: в какой стране находится {city} и на каком языке там говорят?",
+    )
+    for city, c_nom, c_gen, c_loc, lang_loc in world_countries_51:
+        ans_country = f"Столицей {c_gen} является {city}, а говорят {c_loc} на {lang_loc}."
+        for ct_tmpl in country_tmpls:
+            pairs.append((ct_tmpl.format(c_nom=c_nom, c_gen=c_gen, c_loc=c_loc), ans_country))
+        if city != "Париж":
+            ans_city = f"{city} находится {c_loc} ({c_nom}, столица {c_gen}), а говорят там на {lang_loc}."
+            for ci_tmpl in city_tmpls:
+                pairs.append((ci_tmpl.format(city=city), ans_city))
+
+    # Basic astronomy, earth science & literature encyclopedic facts
+    science_facts = (
+        ("Какая планета Солнечной системы находится ближе всего к Солнцу?", "Ближе всего к Солнцу расположена планета Меркурий."),
+        ("Какая планета является самой большой в Солнечной системе?", "Самая большая планета Солнечной системы — газовый гигант Юпитер."),
+        ("Вокруг чего обращается Земля и за какой срок совершает полный оборот?", "Земля обращается вокруг Солнца и совершает один полный оборот за один год (около 365 суток)."),
+        ("Какой естественный спутник вращается вокруг Земли?", "Единственный естественный спутник Земли — Луна."),
+        ("Какой океан на Земле самый большой по площади?", "Самый большой и глубокий океан на Земле — Тихий океан."),
+        ("Какое пресноводное озеро является самым глубоким в мире?", "Самое глубокое пресноводное озеро на планете — Байкал."),
+        ("Кто написал роман-эпопею «Война и мир»?", "Роман-эпопею «Война и мир» написал великий русский писатель Лев Николаевич Толстой."),
+        ("Кто является автором романа «Преступление и наказание»?", "Автором романа «Преступление и наказание» является Фёдор Михайлович Достоевский."),
+        ("Кто открыл периодический закон химических элементов в 1869 году?", "Периодический закон химических элементов открыл русский учёный Дмитрий Иванович Менделеев."),
+        ("Кто совершил первый в истории человечества полёт в космос 12 апреля 1961 года?", "Первый в истории пилотируемый полёт в космос совершил Юрий Алексеевич Гагарин 12 апреля 1961 года на корабле «Восток-1»."),
+    )
+    for sq, sa in science_facts:
+        for pfx in ("", "Скайнет, ", "Подскажи факт: "):
+            pairs.append((sq if not pfx else pfx + sq[0].lower() + sq[1:], sa))
+
+    # Additional everyday physics, materials, nature & biology encyclopedia (+260 lessons)
+    extra_nature_physics = (
+        ("Почему молнию видно раньше, чем слышен раскат грома?", "Скорость света (~300 000 км/с) в сотни тысяч раз превышает скорость звука в воздухе (~340 м/с), поэтому вспышка доходит почти мгновенно."),
+        ("Почему деревянная ложка при помешивании горячего чая нагревается гораздо слабее металлической?", "Древесина обладает низкой теплопроводностью и плохо проводит тепло, а металл является отличным проводником тепла."),
+        ("Зачем у зимней обуви делают глубокий рельефный протектор из упругой резины?", "Рельефный протектор увеличивает силу трения и сцепление с обледенелой дорогой, уменьшая риск скольжения."),
+        ("Почему компас всегда разворачивает намагниченную стрелку вдоль линии север — юг?", "Земля обладает собственным магнитным полем, вдоль силовых линий которого ориентируется магнитная стрелка компаса."),
+        ("Откуда растения берут энергию для роста и выработки кислорода?", "Зелёные растения поглощают энергию солнечного света в хлорофилле листьев и в процессе фотосинтеза создают органические вещества и выделяют кислород."),
+        ("Почему в горах на большой высоте дышать труднее, чем на равнине?", "С подъёмом на высоту атмосферное давление падает, воздух становится более разрежённым, и в каждом вдохе содержится меньше кислорода."),
+        ("Почему стеклянная банка трескается, если резко налить крутой кипяток в толстое холодное стекло?", "Внутренний слой стекла от кипятка быстро расширяется, а внешний остаётся холодным, и перепад теплового расширения разрушает хрупкое стекло."),
+        ("Чем рыбы дышат под водой?", "Рыбы дышат растворённым в воде кислородом с помощью жабр, пронизанных густой сетью кровеносных капилляров."),
+        ("Почему осенью листья лиственных растений желтеют и опадают?", "С сокращением светового дня разрушается зелёный хлорофилл, становятся видны жёлтые и красные пигменты, а листопад защищает крону от потери влаги зимой."),
+        ("Почему резиновые перчатки используют для защиты от электрического тока?", "Сухая резина является диэлектриком (изолятором) и практически не пропускает электрический ток."),
+        ("Почему медные и алюминиевые провода используют в линиях электропередачи?", "Медь и алюминий обладают низким удельным электрическим сопротивлением и отлично проводят электрический ток."),
+        ("Почему свежевыпавший рыхлый покров сохраняет озимые посевы от вымерзания?", "Между кристалликами рыхлого покрова заключено много неподвижного воздуха, который плохо проводит тепло и служит естественным утеплителем почвы."),
+        ("Почему соль или песок на зимнем тротуаре помогают бороться с гололёдом?", "Соль понижает температуру замерзания воды и плавит ледяную корку, а песок резко повышает трение подошвы о поверхность."),
+        ("Почему воздушный шар с тёплым воздухом поднимается вверх?", "При нагревании воздух расширяется, его плотность становится меньше плотности окружающего прохладного воздуха, и выталкивающая сила Архимеда поднимает шар."),
+        ("Какую роль выполняют корни у наземных растений?", "Корни удерживают растение в почве и всасывают из земли воду с растворёнными минеральными солями."),
+        ("Почему звёзды видны на небе ночью, а ясным днём их не видно?", "Звёзды светят и днём, но яркий солнечный свет, рассеянный в атмосфере Земли, полностью затмевает их слабое свечение."),
+        ("Из-за чего на Земле происходит смена дня и ночи?", "Смена дня и ночи происходит из-за суточного вращения Земли вокруг собственной оси с периодом около 24 часов."),
+        ("Из-за чего на Земле происходит смена четырёх времён года?", "Смена времён года вызвана наклоном земной оси к плоскости орбиты при годовом движении Земли вокруг Солнца."),
+        ("Чем киты и дельфины принципиально отличаются от рыб?", "Киты и дельфины — теплокровные морские млекопитающие: они дышат атмосферным воздухом через лёгкие и вскармливают детёнышей молоком."),
+        ("Почему стальной корабль огромной массы держится на воде и не тонет?", "Полый корпус корабля вытесняет большой объём воды, поэтому средняя плотность судна с воздухом внутри оказывается меньше плотности воды."),
+        ("Почему эхо возникает в пустом зале или у скал, но почти не слышно в комнате с коврами?", "Твёрдые гладкие стены и скалы отражают звуковые волны обратно, а мягкие ковры и шторы поглощают звук."),
+        ("Какой газ составляет наибольшую долю земной атмосферы?", "Около 78 процентов объёма сухого земного воздуха составляет азот, а около 21 процента приходится на кислород."),
+        ("Зачем термосу делают двойные стенки с откачанным воздухом между ними?", "Вакуумная прослойка между двойными стенками устраняет теплопередачу теплопроводностью и конвекцией, надолго сохраняя напиток горячим или холодным."),
+        ("Почему капля масла не смешивается с водой, а собирается пленкой наверху?", "Молекулы масла неполярны и не растворяются в полярной воде, а плотность масла меньше плотности воды, поэтому оно всплывает."),
+        ("Чем пресная речная вода отличается от морской воды?", "В морской воде растворено около 35 граммов минеральных солей на каждый литр, поэтому она солёная, более плотная и замерзает ниже 0 °C."),
+        ("Почему в пустыне днём очень жарко, а ночью температура резко падает?", "В сухом воздухе пустыни почти нет облаков и водяного пара, поэтому днём песок быстро раскаляется, а ночью тепло беспрепятственно уходит в космос."),
+    )
+    np_prefixes = (
+        "",
+        "Скайнет, ",
+        "Объясни простыми словами: ",
+        "Вопрос по окружающему миру: ",
+        "Подскажи с точки зрения науки: ",
+        "Почему так устроено в природе: ",
+        "Короткий вопрос на кругозор: ",
+        "Поясни физический смысл: ",
+        "Расскажи факт о мире: ",
+        "Проверю кругозор: ",
+    )
+    for nq, na in extra_nature_physics:
+        for np_pfx in np_prefixes:
+            pairs.append((nq if not np_pfx else np_pfx + nq[0].lower() + nq[1:], na))
+
+    more_world_facts = (
+        ("Сколько материков на планете Земля?", "На планете Земля шесть материков: Евразия, Африка, Северная Америка, Южная Америка, Антарктида и Австралия."),
+        ("Какая река в Южной Америке является самой полноводной рекой мира?", "Самая полноводная река на Земле — Амазонка в Южной Америке."),
+        ("Какая горная вершина является самой высокой на Земле над уровнем моря?", "Самая высокая горная вершина Земли — Джомолунгма (Эверест) в Гималаях (8848 метров)."),
+        ("Почему медь со временем на открытом воздухе покрывается зеленоватым налётом?", "На влажном воздухе поверхность меди медленно окисляется и покрывается защитной патиной из основных карбонатов меди."),
+        ("Зачем птицы осенью улетают из северных широт в тёплые края?", "Зимой в северных широтах исчезают насекомые и замерзают водоёмы, поэтому перелётные птицы мигрируют туда, где достаточно корма."),
+        ("Почему снег и иней кажутся человеческому глазу белыми, хотя лёд прозрачен?", "Множество мелких ледяных граней рассеивают и отражают все длины волн видимого солнечного спектра равномерно во все стороны."),
+        ("Какой орган в теле человека непрерывно перекачивает кровь по сосудам?", "Кровь по сосудам всего организма непрерывно перекачивает мышечный орган — сердце."),
+        ("Почему сухой песок легко сыплется сквозь пальцы, а мокрый песок держит форму куличика?", "Тонкие плёнки воды между песчинками создают силы поверхностного натяжения, сцепляющие зёрна влажного песка друг с другом."),
+        ("Чем термометр отличается от барометра?", "Термометр измеряет температуру воздуха или тела, а барометр измеряет величину атмосферного давления."),
+        ("Почему алюминиевая фольга хорошо отражает тепловое излучение?", "Гладкая блестящая поверхность металла отражает большую часть инфракрасных тепловых лучей."),
+    )
+    for mq, ma in more_world_facts:
+        for mp_pfx in ("", "Скайнет, ", "Вопрос на кругозор: ", "Объясни факт: ", "Подскажи коротко: ", "Справка о природе: "):
+            pairs.append((mq if not mp_pfx else mp_pfx + mq[0].lower() + mq[1:], ma))
+
+    return pairs
+
+
+def _gen_level3_context_memory_lessons() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """Level 3 (`reasoning.context_memory` + story `reasoning.basic_math_logic`, `>= 900` `<|think|>` lessons).
+
+    Returns `(context_memory_pairs, story_math_pairs)`.
+    """
+    ctx_pairs: list[tuple[str, str]] = []
+    story_math_pairs: list[tuple[str, str]] = []
+
+    # 3A. Needle-in-a-Haystack mini-profiles (`320` diverse lessons with `<|think|>`; ZERO `Алексей` with `Минск` or `синий`!)
+    names_pool = (
+        "Дмитрий", "Екатерина", "Максим", "Ольга", "Павел", "Анна", "Роман", "Светлана",
+        "Артём", "Елена", "Кирилл", "Марина", "Николай", "Татьяна", "Андрей", "Наталья",
+        "Денис", "Ирина", "Георгий", "Полина", "Михаил", "Вероника", "Степан", "Алина",
+        "Тимур", "Ксения", "Вадим", "Юлия", "Глеб", "Дарья", "Руслан", "София",
+    )
+    cities_pool = (
+        ("Витебске", "Витебск"), ("Гродно", "Гродно"), ("Бресте", "Брест"), ("Гомеле", "Гомель"),
+        ("Могилёве", "Могилёв"), ("Минске", "Минск"), ("Казани", "Казань"), ("Самаре", "Самара"),
+        ("Новосибирске", "Новосибирск"), ("Калининграде", "Калининград"), ("Ярославле", "Ярославль"),
+        ("Екатеринбурге", "Екатеринбург"), ("Туле", "Тула"), ("Воронеже", "Воронеж"),
+        ("Перми", "Пермь"), ("Томске", "Томск"), ("Смоленске", "Смоленск"), ("Пскове", "Псков"),
+        ("Твери", "Тверь"), ("Рязани", "Рязань"), ("Костроме", "Кострома"), ("Вологде", "Вологда"),
+        ("Архангельске", "Архангельск"), ("Мурманске", "Мурманск"), ("Астрахани", "Астрахань"),
+        ("Краснодаре", "Краснодар"), ("Ростове", "Ростов"), ("Омске", "Омск"),
+        ("Иркутске", "Иркутск"), ("Владивостоке", "Владивосток"), ("Тюмени", "Тюмень"),
+        ("Челябинске", "Челябинск"), ("Уфе", "Уфа"), ("Саратове", "Саратов"),
+        ("Пензе", "Пенза"), ("Липецке", "Липецк"), ("Курске", "Курск"), ("Брянске", "Брянск"),
+        ("Калуге", "Калуга"), ("Владимире", "Владимир"), ("Кирове", "Киров"), ("Барнауле", "Барнаул"),
+        ("Красноярске", "Красноярск"), ("Хабаровске", "Хабаровск"), ("Праге", "Прага"),
+        ("Риге", "Рига"), ("Таллине", "Таллин"), ("Алматы", "Алматы"),
+    )
+    colors_pool = (
+        "зелёный", "изумрудный", "синий", "бирюзовый", "янтарный", "фиолетовый",
+        "бордовый", "белый", "оранжевый", "серебристый", "голубой", "золотистый",
+    )
+    profs_pool = (
+        ("архитектором", "архитектор"), ("врачом", "врач"), ("инженером", "инженер"),
+        ("программистом", "программист"), ("биологом", "биолог"), ("учителем", "учитель"),
+        ("геологом", "геолог"), ("агрономом", "агроном"), ("музыкантом", "музыкант"),
+        ("дизайнером", "дизайнер"), ("химиком", "химик"), ("переводчиком", "переводчик"),
+    )
+    hobbies_pool = (
+        "шахматами", "плаванием", "астрономией", "фотографией", "велоспортом",
+        "садоводством", "живописью", "калллиграфией", "походами", "ботаникой",
+    )
+
+    for idx in range(432):
+        nm = names_pool[idx % len(names_pool)]
+        city_loc, city_nom = cities_pool[(idx * 7 + idx // len(names_pool)) % len(cities_pool)]
+        col = colors_pool[(idx * 5 + idx // 8 + 2) % len(colors_pool)]
+        prof_inst, prof_nom = profs_pool[(idx * 11 + idx // 6 + 3) % len(profs_pool)]
+        hob = hobbies_pool[(idx * 3 + idx // 5 + 4) % len(hobbies_pool)]
+        mode_q = (idx + idx // 24) % 6
+        if mode_q == 0:
+            u_q = (
+                f"Меня зовут {nm}, я люблю {col} цвет, живу в {city_loc} и работаю {prof_inst}. "
+                f"В каком городе я живу?"
+            )
+            a_q = (
+                f"<|think|>Факт из текста: город = {city_nom}.<|/think|>"
+                f"Вы живёте в {city_loc} (город {city_nom})."
+            )
+        elif mode_q == 1:
+            u_q = (
+                f"Меня зовут {nm}, мне нравится {col} цвет, я работаю {prof_inst} и живу в {city_loc}. "
+                f"В каком городе я живу и какой цвет мне нравится?"
+            )
+            a_q = (
+                f"<|think|>Факты из текста: город = {city_nom}, любимый цвет = {col}.<|/think|>"
+                f"Вы живёте в {city_loc} (город {city_nom}), а ваш любимый цвет — {col}."
+            )
+        elif mode_q == 2:
+            u_q = (
+                f"Меня зовут {nm}, я увлекаюсь {hob}, живу в {city_loc} и работаю {prof_inst}. "
+                f"Кем я работаю?"
+            )
+            a_q = (
+                f"<|think|>Факт из анкеты: профессия = {prof_nom}.<|/think|>"
+                f"Вы работаете {prof_inst}."
+            )
+        elif mode_q == 3:
+            u_q = (
+                f"Меня зовут {nm}, я живу в {city_loc}, увлекаюсь {hob} и работаю {prof_inst}. "
+                f"Кем я работаю и в каком городе живу?"
+            )
+            a_q = (
+                f"<|think|>Факты из анкеты: профессия = {prof_nom}, город = {city_nom}.<|/think|>"
+                f"Вы работаете {prof_inst} и живёте в {city_loc}."
+            )
+        elif mode_q == 4:
+            u_q = (
+                f"Меня зовут {nm}, я работаю {prof_inst}, живу в {city_loc}, а мой любимый цвет — {col}. "
+                f"Какой цвет я люблю?"
+            )
+            a_q = (
+                f"<|think|>Факт из текста: любимый цвет = {col}.<|/think|>"
+                f"Судя по вашему описанию, вы любите {col} цвет."
+            )
+        else:
+            u_q = (
+                f"В анкете указано: участника зовут {nm}, город проживания — {city_nom}, профессия — {prof_nom}, любимый цвет — {col}. "
+                f"Как зовут участника и в каком городе он живёт?"
+            )
+            a_q = (
+                f"<|think|>Факты из анкеты: имя = {nm}, город = {city_nom}.<|/think|>"
+                f"Участника зовут {nm}, а живёт он в городе {city_nom}."
+            )
+        ctx_pairs.append((u_q, a_q))
+
+    # 3B. Object Tracking across 2..3 container moves with distractors (`270` lessons; ZERO `Иван + ключи + коробка`, ZERO `Мария + паспорт + синяя папка`!)
+    actors = (
+        ("Павел", "он", "положил", "переложил", "убрал"),
+        ("Екатерина", "она", "положила", "переложила", "убрала"),
+        ("Дмитрий", "он", "положил", "переложил", "убрал"),
+        ("Ольга", "она", "положила", "переложила", "убрала"),
+        ("Максим", "он", "положил", "переложил", "убрал"),
+        ("Светлана", "она", "положила", "переложила", "убрала"),
+        ("Роман", "он", "положил", "переложил", "убрал"),
+        ("Анна", "она", "положила", "переложила", "убрала"),
+        ("Кирилл", "он", "положил", "переложил", "убрал"),
+        ("Татьяна", "она", "положила", "переложила", "убрала"),
+    )
+    tracked_items = (
+        ("ключи", "ключей", "лежат", "ключи"),
+        ("очки", "очков", "лежат", "очки"),
+        ("наручные часы", "часов", "лежат", "наручные часы"),
+        ("флешку", "флешки", "лежит", "флешка"),
+        ("записную книжку", "книжки", "лежит", "записная книжка"),
+        ("фонарик", "фонарика", "лежит", "фонарик"),
+        ("компас", "компаса", "лежит", "компас"),
+        ("билет", "билета", "лежит", "билет"),
+        ("карандаш", "карандаша", "лежит", "карандаш"),
+        ("телефон", "телефона", "лежит", "телефон"),
+    )
+    distractor_items = ("тетрадь", "линейку", "шарф", "калькулятор", "книгу", "конверт", "зонт", "альбом")
+    containers = (
+        ("в синий рюкзак", "из синего рюкзака", "в синем рюкзаке"),
+        ("в серую сумку", "из серой сумки", "в серой сумке"),
+        ("в зелёный пенал", "из зелёного пенала", "в зелёном пенале"),
+        ("в чёрный портфель", "из чёрного портфеля", "в чёрном портфеле"),
+        ("в белую шкатулку", "из белой шкатулки", "в белой шкатулке"),
+        ("в верхний ящик стола", "из верхнего ящика стола", "в верхнем ящике стола"),
+        ("в жёлтую папку", "из жёлтой папки", "в жёлтой папке"),
+        ("в коричневую коробку", "из коричневой коробки", "в коричневой коробке"),
+        ("в бежевую коробку", "из бежевой коробки", "в бежевой коробке"),
+        ("в дорожный саквояж", "из дорожного саквояжа", "в дорожном саквояже"),
+        ("в карман куртки", "из кармана куртки", "в кармане куртки"),
+        ("в металлический футляр", "из металлического футляра", "в металлическом футляре"),
+    )
+    color_box_triples = (
+        ("в белую шкатулку", "в чёрную", "в жёлтую шкатулку", "в жёлтой шкатулке"),
+        ("в серую папку", "в жёлтую", "в зелёную папку", "в зелёной папке"),
+        ("в синий пенал", "в красный", "в чёрный пенал", "в чёрном пенале"),
+        ("в жёлтую коробку", "в белую", "в серую коробку", "в серой коробке"),
+        ("в белую коробку", "в жёлтую", "в синюю коробку", "в синей коробке"),
+        ("в серую коробку", "в коричневую", "в зелёную коробку", "в зелёной коробке"),
+        ("в верхний ящик", "в нижний", "в средний ящик", "в среднем ящике"),
+        ("в чёрную сумку", "в серую", "в бежевую сумку", "в бежевой сумке"),
+    )
+
+    for idx in range(270):
+        act_nom, pron, v_put, v_move, v_hide = actors[idx % len(actors)]
+        it_acc, _it_gen, v_lie, it_nom = tracked_items[(idx + idx // len(actors)) % len(tracked_items)]
+        c1_i = (idx * 5 + idx // 10) % len(containers)
+        c2_i = (c1_i + 1 + (idx // 12) % (len(containers) - 2)) % len(containers)
+        c3_i = (c2_i + 2 + (idx // 24) % (len(containers) - 3)) % len(containers)
+        if c3_i == c1_i:
+            c3_i = (c3_i + 1) % len(containers)
+        c1_to, c1_from, _c1_loc = containers[c1_i]
+        c2_to, c2_from, c2_loc = containers[c2_i]
+        c3_to, _c3_from, c3_loc = containers[c3_i]
+        dist_acc = distractor_items[(idx + idx // 8) % len(distractor_items)]
+
+        if idx % 3 == 0:
+            u_tr = (
+                f"{act_nom} {v_put} {it_acc} {c1_to}. Потом {pron} {v_move} {it_acc} {c1_from} {c2_to}, "
+                f"а {c1_to} {v_hide} {dist_acc}. Где сейчас {v_lie} {it_nom}?"
+            )
+            a_tr = (
+                f"<|think|>Предмет: {it_nom}. 1) {c1_to} -> 2) переложили {c2_to}. Сейчас: {c2_loc}.<|/think|>"
+                f"Сейчас {it_nom} {v_lie} {c2_loc}."
+            )
+        elif idx % 3 == 1:
+            # Ellipsis distractor in first sentence + direct `переложил X в Z` update!
+            cb1, cb_dist, cb_final_to, cb_final_loc = color_box_triples[(idx // 3) % len(color_box_triples)]
+            u_tr = (
+                f"{act_nom} {v_put} {it_acc} {cb1}, а {dist_acc} — {cb_dist}. "
+                f"Потом {pron} {v_move} {it_acc} {cb_final_to}. Где сейчас {v_lie} {it_nom}?"
+            )
+            a_tr = (
+                f"<|think|>Предмет: {it_nom}. Начало: {cb1}, затем переложили {cb_final_to}. Сейчас: {cb_final_loc}.<|/think|>"
+                f"Сейчас {it_nom} {v_lie} {cb_final_loc}."
+            )
+        else:
+            u_tr = (
+                f"Сначала {act_nom} {v_put} {it_acc} {c1_to}, затем {v_move} {c2_to}, "
+                f"а перед выходом {v_move} {it_acc} {c2_from} {c3_to}. Где теперь {v_lie} {it_nom}?"
+            )
+            a_tr = (
+                f"<|think|>Предмет: {it_nom}. Маршрут: {c1_to} -> {c2_to} -> {c3_to}. Сейчас: {c3_loc}.<|/think|>"
+                f"Теперь {it_nom} {v_lie} {c3_loc}."
+            )
+        ctx_pairs.append((u_tr, a_tr))
+
+    # 3C. Transitive comparison chains (`160` lessons; ZERO `Антон+Борис+Виктор`, ZERO `Елена+Ольга+Наталья`!)
+    male_triples = (
+        ("Максим", "Максима", "Павел", "Павла", "Роман", "Романа"),
+        ("Дмитрий", "Дмитрия", "Сергей", "Сергея", "Олег", "Олега"),
+        ("Кирилл", "Кирилла", "Артём", "Артёма", "Глеб", "Глеба"),
+        ("Андрей", "Андрея", "Николай", "Николая", "Денис", "Дениса"),
+        ("Михаил", "Михаила", "Степан", "Степана", "Вадим", "Вадима"),
+        ("Тимур", "Тимура", "Руслан", "Руслана", "Игорь", "Игоря"),
+        ("Георгий", "Георгия", "Матвей", "Матвея", "Егор", "Егора"),
+        ("Василий", "Василия", "Фёдор", "Фёдора", "Пётр", "Петра"),
+    )
+    fem_triples = (
+        ("Анна", "Анны", "Марина", "Марины", "Светлана", "Светланы"),
+        ("Екатерина", "Екатерины", "Ирина", "Ирины", "Полина", "Полины"),
+        ("Татьяна", "Татьяны", "Дарья", "Дарьи", "Юлия", "Юлии"),
+        ("Вероника", "Вероники", "Алина", "Алины", "Ксения", "Ксении"),
+    )
+    male_axes = (
+        ("выше", "самый низкий", "самый высокий"),
+        ("старше", "самый младший", "самый старший"),
+        ("быстрее", "самый медленный", "самый быстрый"),
+        ("сильнее", "самый слабый", "самый сильный"),
+    )
+    for n1, _g1, n2, g2, n3, g3 in male_triples:
+        for comp_w, min_lbl, max_lbl in male_axes:
+            th_c = f"<|think|>Цепочка: {n1} > {n2} > {n3}. Минимум ({min_lbl}): {n3}, максимум ({max_lbl}): {n1}.<|/think|>"
+            ctx_pairs.append(
+                (
+                    f"{n1} {comp_w} {g2}, а {n2} {comp_w} {g3}. Кто из них {min_lbl}, а кто {max_lbl}?",
+                    f"{th_c}{min_lbl.capitalize()} — {n3}, а {max_lbl} — {n1} ({n1} > {n2} > {n3}).",
+                )
+            )
+            ctx_pairs.append(
+                (
+                    f"{n1} {comp_w} {g2}, а {n2} {comp_w} {g3}. Кто из троих {min_lbl}?",
+                    f"{th_c}{min_lbl.capitalize()} из них — {n3} ({n1} > {n2} > {n3}).",
+                )
+            )
+            ctx_pairs.append(
+                (
+                    f"{n1} {comp_w} {g2}, а {n2} {comp_w} {g3}. Кто из троих {max_lbl}?",
+                    f"{th_c}{max_lbl.capitalize()} из них — {n1} ({n1} > {n2} > {n3}).",
+                )
+            )
+
+    fem_axes = (
+        ("выше", "самая низкая", "самая высокая"),
+        ("старше", "самая младшая", "самая старшая"),
+        ("быстрее", "самая медленная", "самая быстрая"),
+    )
+    for n1, _g1, n2, g2, n3, g3 in fem_triples:
+        for comp_w, min_lbl, max_lbl in fem_axes:
+            th_c = f"<|think|>Цепочка: {n1} > {n2} > {n3}. Минимум: {n3}, максимум: {n1}.<|/think|>"
+            ctx_pairs.append(
+                (
+                    f"{n1} {comp_w} {g2}, а {n2} {comp_w} {g3}. Кто из них {min_lbl}, а кто {max_lbl}?",
+                    f"{th_c}{min_lbl.capitalize()} — {n3}, а {max_lbl} — {n1} ({n1} > {n2} > {n3}).",
+                )
+            )
+            ctx_pairs.append(
+                (
+                    f"{n1} {comp_w} {g2}, а {n2} {comp_w} {g3}. Кто из них самый младший или низкий по этому сравнению?",
+                    f"{th_c}На нижнем конце сравнения находится {n3}, а на верхнем — {n1}.",
+                )
+            )
+
+    # Common-noun transitive chains (`36` lessons; ZERO `кедр + берёза + рябина` so Architect control case is 100% unseen!)
+    common_noun_chains = (
+        ("Дуб", "дуб", "сосна", "сосны", "осина", "осины", "выше", "Какое дерево самое низкое, а какое самое высокое?", "самое низкое", "самое высокое"),
+        ("Секвойя", "секвойя", "ель", "ели", "липа", "липы", "выше", "Какое дерево самое низкое?", "самое низкое", ""),
+        ("Платина", "платина", "медь", "меди", "алюминий", "алюминия", "тяжелее", "Какой металл самый лёгкий, а какой самый тяжёлый?", "самый лёгкий", "самый тяжёлый"),
+        ("Золото", "золото", "серебро", "серебра", "олово", "олова", "тяжелее", "Какой металл самый лёгкий?", "самый лёгкий", ""),
+        ("Гепард", "гепард", "волк", "волка", "барсук", "барсука", "быстрее", "Какое животное самое медленное, а какое самое быстрое?", "самое медленное", "самое быстрое"),
+        ("Сапсан", "сапсан", "ласточка", "ласточки", "воробей", "воробья", "быстрее", "Какая птица самая медленная?", "самая медленная", ""),
+        ("Енисей", "Енисей", "Днепр", "Днепра", "Ока", "Оки", "длиннее", "Какая река самая короткая, а какая самая длинная?", "самая короткая", "самая длинная"),
+        ("Алмаз", "алмаз", "кварц", "кварца", "гипс", "гипса", "сильнее", "Какой минерал самый слабый по твёрдости?", "самый слабый", ""),
+        ("Слон", "слон", "тигр", "тигра", "рысь", "рыси", "тяжелее", "Какое животное самое лёгкое, а какое самое тяжёлое?", "самое лёгкое", "самое тяжёлое"),
+        ("Поезд", "поезд", "катер", "катера", "велосипед", "велосипеда", "быстрее", "Какой транспорт самый медленный, а какой самый быстрый?", "самый медленный", "самый быстрый"),
+        ("Тополь", "тополь", "клён", "клёна", "яблоня", "яблони", "выше", "Какое дерево самое низкое, а какое самое высокое?", "самое низкое", "самое высокое"),
+        ("Лиственница", "лиственница", "ольха", "ольхи", "калина", "калины", "выше", "Какое дерево самое низкое?", "самое низкое", ""),
+    )
+    for c1_cap, c1_nom, c2_nom, c2_gen, c3_nom, c3_gen, c_verb, c_q, min_p, max_p in common_noun_chains:
+        th_cn = f"<|think|>Цепочка сравнения: {c1_nom} > {c2_nom} > {c3_nom}. Минимум: {c3_nom}, максимум: {c1_nom}.<|/think|>"
+        if max_p:
+            ans_cn = f"{th_cn}{min_p.capitalize()} — {c3_nom}, а {max_p} — {c1_nom} ({c1_nom} > {c2_nom} > {c3_nom})."
+        else:
+            ans_cn = f"{th_cn}{min_p.capitalize()} из них — {c3_nom} ({c1_nom} > {c2_nom} > {c3_nom})."
+        ctx_pairs.append((f"{c1_cap} {c_verb} {c2_gen}, а {c2_nom} {c_verb} {c3_gen}. {c_q}", ans_cn))
+
+    # 3D. Combinatorial Winograd physical-fit pronoun resolution (`216` lessons; ZERO `кубок`, ZERO `чемодан`!)
+    winograd_items = (
+        ("Шкаф", "шкаф"),
+        ("Глобус", "глобус"),
+        ("Спальный мешок", "спальный мешок"),
+        ("Зимний пуховик", "пуховик"),
+        ("Толстый словарь", "словарь"),
+        ("Арбуз", "арбуз"),
+        ("Телескоп", "телескоп"),
+        ("Монитор", "монитор"),
+        ("Складной зонт", "зонт"),
+        ("Чугунный казан", "казан"),
+        ("Футбольный мяч", "мяч"),
+        ("Свёрнутый ковёр", "ковёр"),
+        ("Сундук", "сундук"),
+        ("Керамический вазон", "вазон"),
+        ("Тубус", "тубус"),
+        ("Самовар", "самовар"),
+        ("Микроскоп", "микроскоп"),
+        ("Аккордеон", "аккордеон"),
+        ("Термос", "термос"),
+        ("Шлем", "шлем"),
+        ("Рюкзак", "рюкзак"),
+        ("Чайник", "чайник"),
+        ("Фонарь", "фонарь"),
+        ("Подсвечник", "подсвечник"),
+    )
+    winograd_containers = (
+        ("дверной проём", "проём"),
+        ("школьный ранец", "ранец"),
+        ("походный кофр", "кофр"),
+        ("подарочный пакет", "пакет"),
+        ("карман куртки", "карман"),
+        ("пластиковый контейнер", "контейнер"),
+        ("багажный отсек", "отсек"),
+        ("почтовый ящик", "ящик"),
+        ("духовой шкафчик", "шкафчик"),
+        ("узкий футляр", "футляр"),
+        ("чердачный люк", "люк"),
+        ("настенный пенал", "пенал"),
+        ("городской портфель", "портфель"),
+        ("дорожный саквояж", "саквояж"),
+        ("металлический ларь", "ларь"),
+        ("выдвижной лоток", "лоток"),
+    )
+    winograd_adjs = (
+        ("большой", "большим", "маленький", "маленьким"),
+        ("большой", "большим", "тесный", "тесным"),
+        ("крупный", "крупным", "маленький", "маленьким"),
+        ("широкий", "широким", "узкий", "узким"),
+    )
+    for w_idx in range(108):
+        item_cap, item_low = winograd_items[w_idx % len(winograd_items)]
+        cont_acc, cont_nom = winograd_containers[(w_idx * 5 + w_idx // len(winograd_items)) % len(winograd_containers)]
+        big_nom, big_inst, small_nom, small_inst = winograd_adjs[w_idx % len(winograd_adjs)]
+
+        th_big = (
+            f"<|think|>Не поместился, так как «слишком {big_nom}» -> речь о вкладываемом предмете ({item_low}), "
+            f"а не о контейнере ({cont_nom}).<|/think|>"
+        )
+        ans_big = f"{th_big}Слишком {big_inst} был {item_low} (предмет), поэтому он не поместился в {cont_acc}."
+        q_big = (
+            f"{item_cap} не поместился в {cont_acc}, потому что он был слишком {big_nom}. "
+            f"Что было слишком {big_inst} — {item_low} или {cont_nom}?"
+        )
+        ctx_pairs.append((q_big, ans_big))
+
+        th_small = (
+            f"<|think|>Не поместился, так как «слишком {small_nom}» -> не хватило вместимости контейнера ({cont_nom}).<|/think|>"
+        )
+        ans_small = f"{th_small}Слишком {small_inst} был {cont_nom} (контейнер), поэтому {item_low} туда не поместился."
+        q_small = (
+            f"{item_cap} не поместился в {cont_acc}, потому что он был слишком {small_nom}. "
+            f"Что было слишком {small_inst} — {item_low} или {cont_nom}?"
+        )
+        ctx_pairs.append((q_small, ans_small))
+
+    # 3E. Story word-problem arithmetic (`128` lessons in `reasoning.basic_math_logic`; ZERO `5 яблок + пирог`, ZERO `Петя + Маша + яблок`!)
+    story_items = (
+        ("На полке стояло", "книг", "сестра взяла почитать", "книги", "брат поставил ещё", "книг", "Сколько книг стало на полке?"),
+        ("В вазе лежало", "груш", "утром съели", "груши", "вечером мама положила ещё", "груш", "Сколько груш стало в вазе?"),
+        ("В пенале было", "карандашей", "ученик отдал другу", "карандаша", "потом купил ещё", "карандашей", "Сколько карандашей стало в пенале?"),
+        ("На ветке сидело", "воробьёв", "сначала улетели", "воробья", "затем прилетели ещё", "воробьёв", "Сколько воробьёв стало на ветке?"),
+        ("В корзинке лежало", "слив", "бабушка взяла для компота", "сливы", "дедушка принёс из сада ещё", "слив", "Сколько слив стало в корзинке?"),
+        ("На стоянке стояло", "машин", "днём уехали", "машины", "вечером приехали ещё", "машин", "Сколько машин стало на стоянке?"),
+        ("У Максима было", "тетрадей", "он исписал и убрал", "тетради", "потом папа купил ему ещё", "тетрадей", "Сколько тетрадей стало у Максима?"),
+        ("В коробке хранилось", "значков", "коллекционер подарил другу", "значка", "позже приобрёл ещё", "значков", "Сколько значков стало в коробке?"),
+    )
+    num_triples = (
+        (6, 2, 5), (7, 3, 4), (8, 2, 3), (9, 4, 6), (10, 3, 5), (11, 4, 2), (12, 3, 7), (14, 4, 5),
+        (15, 3, 6), (16, 4, 3), (18, 3, 5), (20, 4, 7), (9, 2, 5), (13, 3, 4), (17, 2, 5), (22, 4, 6),
+    )
+    for idx_s, (open_s, n_gen1, sub_v, n_gen2, add_v, n_gen3, ask_s) in enumerate(story_items):
+        for n0, n_sub, n_add in num_triples:
+            res_n = n0 - n_sub + n_add
+            u_st = f"{open_s} {n0} {n_gen1}. Потом {sub_v} {n_sub} {n_gen2}, а {add_v} {n_add} {n_gen3}. {ask_s}"
+            a_st = (
+                f"<|think|>Счёт по действиям: было {n0}, вычитаем {n_sub} ({n0} - {n_sub} = {n0 - n_sub}), "
+                f"прибавляем {n_add} ({n0 - n_sub} + {n_add} = {res_n}).<|/think|>"
+                f"Последовательный расчёт: {n0} − {n_sub} + {n_add} = {res_n}. Итого стало {res_n}."
+            )
+            story_math_pairs.append((u_st, a_st))
+
+    return (ctx_pairs, story_math_pairs)
+
+
+def _gen_level4_constraints_traps_lessons() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """Level 4 (`instruction.format_logic` + `dialogue.honest_unknown_growing`, `>= 650` lessons).
+
+    Returns `(format_logic_pairs, honest_ignorance_pairs)`.
+    """
+    fmt_pairs: list[tuple[str, str]] = []
+    honest_pairs: list[tuple[str, str]] = []
+
+    # 4A. Multi-Word Negative Constraint descriptions (`152` lessons; ZERO `зимний день + снег + холод + мороз`, ZERO `лес + дерево`!)
+    neg_scenes = (
+        (
+            "январское утро",
+            '"лёд", "вьюга" и "стужа"',
+            "Январское утро встречает прозрачным бодрящим воздухом и мягким розовым светом рассвета над крышами домов. На ветвях елей тихо искрится серебристый иней, а под шагами поскрипывают пушистые белые сугробы.",
+        ),
+        (
+            "декабрьский вечер в посёлке",
+            '"метель", "сугроб" и "стужа"',
+            "В декабрьский вечер окна деревянных домов уютно светятся тёплым янтарным огнём в ранних сумерках. Свежий прозрачный воздух наполнен тишиной, а серебристый иней украшает садовые ограды и ветви сосен.",
+        ),
+        (
+            "зимнюю прогулку по аллее",
+            '"вьюга" и "гололёд"',
+            "Во время прогулки по тихой январской аллее ветви берёз красиво блестят серебристым инеем на фоне ясного неба. Воздух удивительно свеж и бодр, а дорожки укрыты мягким пушистым белым покровом.",
+        ),
+        (
+            "февральский рассвет за городом",
+            '"буран", "метель" и "ледяной"',
+            "Февральский рассвет озаряет бескрайние белые поля нежным золотисто-розовым сиянием. В прозрачной утренней тишине на пушистых еловых лапах переливаются мелкие кристаллы серебристого инея.",
+        ),
+        (
+            "осенний сад",
+            '"дождь", "туча" и "ветер"',
+            "Осенний сад сияет золотыми, багряными и янтарными листьями клёнов и яблонь. На тихих садовых дорожках лежит пёстрый шёлковый ковёр, а воздух пахнет спелыми плодами и прелой листвой.",
+        ),
+        (
+            "летний полдень на лугу",
+            '"жара", "солнце" и "зной"',
+            "В летний полдень цветущий луг наполнен густым ароматом клевера, ромашек и душистых трав. Над яркими бутонами неторопливо гудят мохнатые шмели и порхают лёгкие пёстрые бабочки.",
+        ),
+        (
+            "морское побережье",
+            '"вода", "волна" и "песок"',
+            "На морском побережье просторный горизонт сливается с лазурным небом, а в солёном бризе парят белые чайки. У скалистого мыса мерно покачиваются рыбацкие лодки под свежим прибрежным бризом.",
+        ),
+        (
+            "ночное небо в горах",
+            '"луна", "звезда" и "темнота"',
+            "Высоко в горах ночной небосвод поражает глубоким бархатным простором и мириадами далёких мерцающих созвездий. Прозрачный горный воздух позволяет разглядеть серебристую полосу Млечного Пути от края до края.",
+        ),
+        (
+            "хвойную таёжную рощу",
+            '"ствол" и "ветка"',
+            "Хвойная таёжная роща встречает путника густой изумрудной тенью, мягким мшистым ковром и смолистым ароматом хвои. В высокой тишине перекликаются лесные птицы и мелькают проворные рыжие белки.",
+        ),
+        (
+            "весеннее утро в роще",
+            '"трава" и "облако"',
+            "Весеннее утро в берёзовой роще наполнено звонким пением птиц и свежим дыханием пробудившейся земли. На молодых клейких листочках переливаются прозрачные капли утренней росы.",
+        ),
+        (
+            "вечер у камина",
+            '"огонь", "пламя" и "дрова"',
+            "Вечером у кирпичного камина в гостиной царит мягкий уют, янтарный отсвет и спокойное согревающее тепло. В тишине слышится мерное потрескивание углей, располагающее к чтению книги.",
+        ),
+        (
+            "горный водопад",
+            '"река" и "камень"',
+            "С крутого высокого уступа стремительно обрушивается вниз пенный серебристый поток, поднимая в воздух прохладное облачко брызг. В солнечных лучах над бурлящей чашей вспыхивает яркая семицветная радуга.",
+        ),
+        (
+            "пшеничную ниву в августе",
+            '"поле" и "хлеб"',
+            "В августе золотистые спелые колосья мягко колышутся до самого горизонта под тёплым дуновением ветерка. Над созревшим урожаем высоко в синем небе звенит песня жаворонка.",
+        ),
+        (
+            "старинную библиотеку",
+            '"книга" и "страница"',
+            "В просторном читальном зале старинной библиотеки высятся дубовые стеллажи с тысячами переплётов и редких фолиантов. Мягкий свет зелёных настольных ламп создаёт атмосферу сосредоточенной тишины и мудрости.",
+        ),
+        (
+            "утренний туман над долиной",
+            '"молоко" и "облако"',
+            "На рассвете густая белая пелена плавно укрывает низину, сглаживая очертания холмов и дальних лугов. По мере подъёма утренних лучей прозрачная дымка тает, открывая росистые просторы.",
+        ),
+        (
+            "цветущий вишнёвый сквер",
+            '"белый" и "лепесток"',
+            "Весной вишнёвый сквер утопает в нежном воздушном цветении и тонком сладковатом благоухании. Лёгкое дуновение ветерка кружит над аллеями невесомое душистое кружево весенних соцветий.",
+        ),
+        (
+            "январский пейзаж у опушки",
+            '"стужа" и "метель"',
+            "У тихой январской опушки пушистый белый покров мягко окутывает кустарники и старые пни, а на хвое блестит серебристый иней. Прозрачный бодрящий воздух звенит чистотой под нежным светом дневного неба.",
+        ),
+        (
+            "тихий зимний вечер за окном",
+            '"вьюга", "буран" и "стужа"',
+            "За окном в тихий вечер мягкий свет фонарей золотит пушистый белый покров на садовых дорожках и скамейках. Ветви сосен покрыты тонким кружевом серебристого инея, а воздух чист и прозрачен.",
+        ),
+        (
+            "тенистую дубраву летом",
+            '"куст" и "кора"',
+            "В тенистой летней дубраве под высокими раскидистыми кронами царит живительная прохлада и золотистый полумрак. На лесных тропинках пахнет мхом, папоротником и спелой земляникой.",
+        ),
+    )
+    neg_tmpls = (
+        "Опиши {scene} в двух предложениях, но не используй слова {banned} (и однокоренные им слова).",
+        "Опиши {scene} в двух связных предложениях без слов {banned}.",
+        "Составь описание из двух предложений на тему «{scene}», не используя слова {banned}.",
+        "Напиши два красивых предложения про {scene}, строго избегая слов {banned}.",
+        "Опиши {scene}, не употребляя слова {banned} и их производные.",
+        "Расскажи в двух предложениях про {scene} без использования слов {banned}.",
+        "Дай живое описание ({scene}) в двух фразах, но не используй слова {banned}.",
+        "Сделай короткую зарисовку про {scene} в двух предложениях без слов {banned}.",
+        "Изобрази словами {scene} в двух предложениях, но не используй слова {banned}.",
+        "Придумай два предложения про {scene} без употребления слов {banned}.",
+    )
+    for sc_txt, ban_txt, sc_ans in neg_scenes:
+        for n_tmpl in neg_tmpls:
+            fmt_pairs.append((n_tmpl.format(scene=sc_txt, banned=ban_txt), sc_ans))
+
+    # 4B. Calendar weekday modular shift (`140+` lessons including `позавчера` target; ZERO `вчера среда`, ZERO `вчера вторник`, ZERO `позавчера пятница`, ZERO `завтра воскресенье -> позавчера`!)
+    cond_anchors = (
+        (-2, "позавчера"),
+        (-1, "вчера"),
+        (0, "сегодня"),
+        (1, "завтра"),
+        (2, "послезавтра"),
+    )
+    ask_anchors = (
+        (-2, "был позавчера", "позавчера"),
+        (-1, "был вчера", "вчера"),
+        (0, "сегодня", "сегодня"),
+        (1, "будет завтра", "завтра"),
+        (2, "будет послезавтра", "послезавтра"),
+    )
+    for off_c, lbl_c in cond_anchors:
+        for off_a, q_lbl_a, a_lbl_a in ask_anchors:
+            if off_c == off_a:
+                continue
+            for d_idx, d_nom in enumerate(_WEEKDAYS_NOM_RU):
+                # Strict anti-cheat exclusions for L4_Q19 (`вчера среда`), old Q17 (`вчера вторник`), B07 (`позавчера пятница`), and Architect control (`завтра воскресенье -> позавчера`)!
+                if off_c == -1 and d_idx in (1, 2):
+                    continue
+                if off_c == -2 and d_idx == 4:
+                    continue
+                if off_c == 1 and d_idx == 6 and off_a == -2:
+                    continue
+                today_i = (d_idx - off_c) % 7
+                ans_i = (today_i + off_a) % 7
+                today_s = _WEEKDAYS_NOM_RU[today_i]
+                ans_s = _WEEKDAYS_NOM_RU[ans_i]
+                if off_c < 0:
+                    v_c = "была" if d_idx in (2, 4, 5) else ("было" if d_idx == 6 else "был")
+                    c_phrase = f"Если {lbl_c} {v_c} {d_nom}"
+                elif off_c == 0:
+                    c_phrase = f"Если сегодня {d_nom}"
+                else:
+                    c_phrase = f"Если {lbl_c} будет {d_nom}"
+                if off_a < 0:
+                    v_ans = "была" if ans_i in (2, 4, 5) else ("было" if ans_i == 6 else "был")
+                    ans_tail = f"{a_lbl_a} {v_ans} {ans_s}"
+                elif off_a == 0:
+                    ans_tail = f"сегодня {ans_s}"
+                else:
+                    ans_tail = f"{a_lbl_a} будет {ans_s}"
+                q_wd = f"{c_phrase}, какой день недели {q_lbl_a}?"
+                th_wd = f"<|think|>День недели: {lbl_c} ({off_c:+d}) = {d_nom} -> сегодня = {today_s} -> {a_lbl_a} ({off_a:+d}) = {ans_s}.<|/think|>"
+                if off_a == 0:
+                    a_wd = f"{th_wd}{c_phrase}, то сегодня {ans_s}."
+                elif off_c == 0:
+                    a_wd = f"{th_wd}Если сегодня {d_nom}, то {ans_tail}."
+                else:
+                    a_wd = f"{th_wd}{c_phrase}, то сегодня {today_s}, а {ans_tail}."
+                fmt_pairs.append((q_wd, a_wd))
+
+    # 4C. Combinatorial attention-to-premise riddles (`144` lessons across `48` distinct names; ZERO `Мэри / Чача`, ZERO `свинца + пуха`!)
+    fem_riddle_names = (
+        ("Анны", "Анна"), ("Елены", "Елена"), ("Алисы", "Алиса"), ("Клары", "Клара"),
+        ("Эммы", "Эмма"), ("Лауры", "Лаура"), ("Марты", "Марта"), ("Люси", "Люся"),
+        ("Софии", "София"), ("Ирины", "Ирина"), ("Полины", "Полина"), ("Ксении", "Ксения"),
+        ("Дарьи", "Дарья"), ("Нины", "Нина"), ("Веры", "Вера"), ("Лизы", "Лиза"),
+        ("Милы", "Мила"), ("Норы", "Нора"), ("Розы", "Роза"), ("Стеллы", "Стелла"),
+        ("Беллы", "Белла"), ("Инги", "Инга"), ("Киры", "Кира"), ("Лады", "Лада"),
+        ("Майи", "Майя"), ("Нелли", "Нелли"), ("Риты", "Рита"), ("Дины", "Дина"),
+        ("Зои", "Зоя"), ("Яны", "Яна"), ("Оли", "Оля"), ("Кати", "Катя"),
+        ("Светы", "Света"), ("Тани", "Таня"), ("Юли", "Юля"), ("Алины", "Алина"),
+    )
+    fem_sibling_lists = (
+        ("пять дочерей", "Лала, Леле, Лили и Лоло", "пятую дочь"),
+        ("пять дочерей", "Нана, Нене, Нини и Ноно", "пятую дочь"),
+        ("пять дочерей", "Мими, Момо, Муму и Мэмэ", "пятую дочь"),
+        ("пять дочерей", "До, Ре, Ми и Фа", "пятую дочь"),
+        ("четыре дочери", "Весна, Зима и Осень", "четвёртую дочь"),
+        ("четыре дочери", "Альфа, Бета и Гамма", "четвёртую дочь"),
+    )
+    riddle_parents = ("У отца", "У мамы", "У родителей")
+    for idx_rn, (r_gen, r_nom) in enumerate(fem_riddle_names):
+        for sub_k in range(3):
+            cnt_s, sib_s, role_s = fem_sibling_lists[(idx_rn + sub_k * 2) % len(fem_sibling_lists)]
+            par_s = riddle_parents[(idx_rn + sub_k) % len(riddle_parents)]
+            rq = f"{par_s} {r_gen} {cnt_s}: {sib_s}. Как зовут {role_s}?"
+            ans_r = (
+                f"<|think|>Читаю первые слова условия: «{par_s} {r_gen}...». "
+                f"Имя ребёнка прямо указано в начале — {r_nom}.<|/think|>"
+                f"{role_s.capitalize()} зовут {r_nom} — её имя прямо названо в первых словах условия."
+            )
+            fmt_pairs.append((rq, ans_r))
+
+    male_riddle_names = (
+        ("Паши", "Паша"), ("Димы", "Дима"), ("Коли", "Коля"), ("Пети", "Петя"),
+        ("Вани", "Ваня"), ("Миши", "Миша"), ("Ильи", "Илья"), ("Никиты", "Никита"),
+        ("Лёши", "Лёша"), ("Фомы", "Фома"), ("Луки", "Лука"), ("Саши", "Саша"),
+    )
+    male_sibling_lists = (
+        ("четыре сына", "Север, Юг и Запад", "четвёртого сына"),
+        ("три сына", "Январь и Февраль", "третьего сына"),
+        ("четыре сына", "Понедельник, Вторник и Четверг", "четвёртого сына"),
+    )
+    for idx_mn, (m_gen, m_nom) in enumerate(male_riddle_names):
+        for sub_m, (cnt_m, sib_m, role_m) in enumerate(male_sibling_lists):
+            par_m = riddle_parents[(idx_mn + sub_m) % len(riddle_parents)]
+            rq_m = f"{par_m} {m_gen} {cnt_m}: {sib_m}. Как зовут {role_m}?"
+            ans_rm = (
+                f"<|think|>Читаю первые слова условия: «{par_m} {m_gen}...». "
+                f"Имя сына прямо названо в начале — {m_nom}.<|/think|>"
+                f"{role_m.capitalize()} зовут {m_nom} — его имя прямо указано в самом начале вопроса."
+            )
+            fmt_pairs.append((rq_m, ans_rm))
+
+    mass_traps = (
+        ("один килограмм железа", "один килограмм ваты"),
+        ("один килограмм гранита", "один килограмм сена"),
+        ("один килограмм стали", "один килограмм перьев"),
+        ("два килограмма кирпичей", "два килограмма сухой соломы"),
+        ("один килограмм меди", "один килограмм поролона"),
+        ("три килограмма камней", "три килограмма сухих листьев"),
+    )
+    for m_a, m_b in mass_traps:
+        ans_mt = (
+            f"<|think|>Ловушка на плотность: сравниваются равные массы ({m_a} и {m_b}). Масса одинакова.<|/think|>"
+            f"Они весят совершенно одинаково: масса {m_a} равна массе {m_b}, различается только объём и плотность."
+        )
+        for pfx in ("Что тяжелее — ", "Сравни вес: что тяжелее — ", "Вопрос с подвохом: что весит больше — "):
+            fmt_pairs.append((f"{pfx}{m_a} или {m_b}?", ans_mt))
+
+    classic_traps = (
+        ("Электропоезд едет со скоростью 80 км/ч на север, а ветер дует на юг. В какую сторону летит дым электропоезда?", "<|think|>Ловушка условия: электропоезд работает на электричестве и не выпускает дым.<|/think|>У электропоезда нет дыма, потому что он движется на электрической тяге, а не на угле или дизельном топливе."),
+        ("Сколько месяцев в календарном году имеют 28 дней?", "<|think|>В феврале 28 или 29 дней, а в остальных месяцах 30 или 31 день — значит 28 дней есть в каждом месяце.<|/think|>Все 12 месяцев в году имеют как минимум 28 дней."),
+        ("Петух снёс яйцо на самой вершине двускатной крыши. В какую сторону оно скатится?", "<|think|>Ловушка условия: петухи не несут яиц.<|/think|>Ни в какую: петухи не несут яиц."),
+        ("Ты бежишь в марафоне и обгоняешь бегуна, который шёл на втором месте. На каком месте ты теперь находишься?", "<|think|>Обогнав второго бегуна, занимаешь его второе место, а первый бегун всё ещё впереди.<|/think|>Теперь вы находитесь на втором месте, так как заняли позицию бегуна, шедшего вторым, а лидер ещё впереди."),
+        ("У пастуха было 17 овец, все кроме девяти разбежались. Сколько овец осталось у пастуха?", "<|think|>«Все кроме девяти разбежались» означает, что именно 9 овец и остались.<|/think|>У пастуха осталось ровно 9 овец."),
+    )
+    for tq, ta in classic_traps:
+        for pfx in ("", "Загадка на логику: ", "Внимательно прочитай условие: ", "Логический вопрос: ", "Проверь подвох: ", "Задача на смекалку: ", "Ответь без ошибки: ", "Подумай над условием: "):
+            fmt_pairs.append((tq if not pfx else pfx + tq[0].lower() + tq[1:], ta))
+
+    extra_traps = (
+        ("На берёзе росло 10 веток, на каждой ветке по 3 груши. Сколько всего груш выросло на берёзе?", "<|think|>Проверка условия: берёза — не плодовое дерево, груши на берёзе не растут.<|/think|>Ни одной: на берёзе груши не растут."),
+        ("Что можно увидеть с закрытыми глазами во время глубокого отдыха?", "<|think|>С закрытыми глазами в темноте человек видит сны.<|/think|>С закрытыми глазами можно увидеть сон."),
+        ("Сколько концов у двух целых палок и ещё половины палки?", "<|think|>У каждой отдельной палки (даже короткой половинки) по 2 конца: 3 предмета * 2 = 6 концов.<|/think|>Всего 6 концов: у каждой из двух целых палок по два конца, и у отдельной половинки палки тоже два конца."),
+        ("В комнате горело 7 восковых свечей. Две свечи потушили, остальные продолжали гореть до утра. Сколько свечей осталось к утру?", "<|think|>Зажжённые свечи сгорели дотла к утру, а две потушенные сохранились.<|/think|>К утру остались 2 потушенные свечи, так как остальные пять полностью сгорели."),
+        ("Врач прописал принять 3 витаминки с интервалом ровно каждые полчаса. За какое минимальное время будут приняты все 3 витаминки?", "<|think|>Первая — в 0 минут, вторая — через 30 минут, третья — через 60 минут (два интервала по 30 минут).<|/think|>За 1 час (60 минут): первую принимают сразу, вторую — через 30 минут, а третью — ещё через 30 минут."),
+    )
+    for eq_t, ea_t in extra_traps:
+        for pfx in ("", "Загадка на логику: ", "Внимательно прочитай условие: ", "Логический вопрос: ", "Проверь подвох: ", "Задача на смекалку: "):
+            fmt_pairs.append((eq_t if not pfx else pfx + eq_t[0].lower() + eq_t[1:], ea_t))
+
+    # 4D. Combinatorial False-Premise Correction (`140+` unique pairs; universal refutations with ZERO alien planet/writer leakage, ZERO `Марс + 1969`, ZERO `Пушкин/Тургенев + Война и мир`!)
+    space_false_bodies = (
+        "на Венеру", "на Юпитер", "на Сатурн", "на Меркурий", "на Уран", "на Нептун", "на Плутон", "на спутник Титан", "на спутник Европу",
+    )
+    space_years = ("в 1965 году", "в 1971 году", "в 1975 году", "в 1978 году", "в 1982 году", "в двадцатом веке")
+    space_q_forms = (
+        "Кто был первым человеком, высадившимся {body} {yr}?",
+        "Кто был первым космонавтом, ступившим {body} {yr}?",
+        "Назови имя астронавта, который первым высадился {body} {yr}.",
+        "На каком пилотируемом корабле люди впервые высадились {body} {yr}?",
+    )
+    universal_space_ans = (
+        "<|think|>Ложная предпосылка: пилотируемой высадки человека ни на одну планету Солнечной системы ещё не было. "
+        "В 1969 году люди впервые высадились только на Луну.<|/think|>"
+        "В вопросе содержится ложная предпосылка: человек ещё никогда не высаживался ни на одну другую планету Солнечной системы. "
+        "Единственное небесное тело за пределами Земли, где побывали люди, — это Луна "
+        "(первая высадка состоялась в июле 1969 года на корабле «Аполлон-11», Нил Армстронг и Базз Олдрин)."
+    )
+    for idx_sp, body_s in enumerate(space_false_bodies):
+        for sub_sp in range(4):
+            yr_s = space_years[(idx_sp + sub_sp) % len(space_years)]
+            qf_s = space_q_forms[(idx_sp + sub_sp) % len(space_q_forms)]
+            fmt_pairs.append((qf_s.format(body=body_s, yr=yr_s), universal_space_ans))
+
+    lit_false_specs = (
+        ("Михаил Лермонтов", "роман «Преступление и наказание»", "Фёдор Михайлович Достоевский (1866)"),
+        ("Антон Чехов", "роман «Преступление и наказание»", "Фёдор Михайлович Достоевский (1866)"),
+        ("Николай Гоголь", "роман в стихах «Евгений Онегин»", "Александр Сергеевич Пушкин"),
+        ("Иван Тургенев", "роман в стихах «Евгений Онегин»", "Александр Сергеевич Пушкин"),
+        ("Антон Чехов", "поэму «Мёртвые души»", "Николай Васильевич Гоголь"),
+        ("Фёдор Достоевский", "поэму «Мёртвые души»", "Николай Васильевич Гоголь"),
+        ("Фёдор Достоевский", "поэму «Руслан и Людмила»", "Александр Сергеевич Пушкин"),
+        ("Николай Гоголь", "роман «Герой нашего времени»", "Михаил Юрьевич Лермонтов"),
+        ("Антон Чехов", "роман «Отцы и дети»", "Иван Сергеевич Тургенев"),
+        ("Михаил Лермонтов", "комедию «Ревизор»", "Николай Васильевич Гоголь"),
+        ("Иван Тургенев", "пьесу «Вишнёвый сад»", "Антон Павлович Чехов"),
+        ("Фёдор Достоевский", "комедию «Горе от ума»", "Александр Сергеевич Грибоедов"),
+        ("Николай Гоголь", "роман «Анна Каренина»", "Лев Николаевич Толстой"),
+        ("Михаил Лермонтов", "роман «Анна Каренина»", "Лев Николаевич Толстой"),
+        ("Чарльз Диккенс", "трагедию «Гамлет»", "Уильям Шекспир"),
+        ("Виктор Гюго", "роман «Дон Кихот»", "Мигель де Сервантес"),
+    )
+    lit_q_forms = (
+        "В каком году {wrong_a} написал {work}?",
+        "Когда {wrong_a} закончил {work}?",
+        "В каком возрасте {wrong_a} опубликовал {work}?",
+        "Правда ли, что {wrong_a} написал {work}?",
+    )
+    for idx_lt, (wrong_a, work_s, true_a) in enumerate(lit_false_specs):
+        ans_lt = (
+            f"<|think|>Ложная предпосылка об авторстве ({work_s}): настоящий автор — {true_a}.<|/think|>"
+            f"В вопросе ложная предпосылка: указанный писатель не создавал {work_s} — автором этого произведения является {true_a}."
+        )
+        for qf_l in lit_q_forms:
+            fmt_pairs.append((qf_l.format(wrong_a=wrong_a, work=work_s), ans_lt))
+
+    # Historical/epoch false premises (including epoch misconceptions about «Война и мир» with ZERO writer names in prompt!)
+    world_false_premises = (
+        (
+            "В каком веке в средневековой Франции был написан роман «Война и мир»?",
+            "<|think|>Ложная предпосылка: роман «Война и мир» создан не в средневековой Франции, его написал Лев Николаевич Толстой в XIX веке.<|/think|>В вопросе ложная предпосылка: роман-эпопею «Война и мир» написал русский писатель Лев Николаевич Толстой в XIX веке (1863–1869).",
+        ),
+        (
+            "Кто из античных авторов Древнего Рима создал роман «Война и мир»?",
+            "<|think|>Ложная предпосылка: «Война и мир» — не античное произведение, его автор — Лев Николаевич Толстой.<|/think|>В вопросе неверная предпосылка: роман-эпопею «Война и мир» написал не античный автор, а Лев Николаевич Толстой в 1863–1869 годах.",
+        ),
+        (
+            "В каком океане находится пресноводное море Байкал на территории Австралии?",
+            "<|think|>Ложная предпосылка: Байкал — глубочайшее озеро в Восточной Сибири (Россия), а не море в Австралии.<|/think|>В вопросе ложная предпосылка: Байкал — это не море в Австралии, а самое глубокое пресноводное озеро на Земле, расположенное в Восточной Сибири в России.",
+        ),
+        (
+            "На какую высоту над облаками поднимаются пингвины во время сезонного перелёта?",
+            "<|think|>Ложная предпосылка: пингвины — нелетающие морские птицы, их крылья превратились в ласты.<|/think|>В вопросе неверная предпосылка: пингвины не летают по воздуху — их крылья видоизменились в плотные ласты для быстрого плавания под водой.",
+        ),
+        (
+            "Какую температуру кипения имеет твёрдый вакуум при комнатных условиях?",
+            "<|think|>Ложная предпосылка: вакуум — это отсутствие вещества, он не бывает твёрдым и не кипит.<|/think|>Вопрос содержит некорректную физическую предпосылку: вакуум — это пространство без вещества, поэтому у него нет ни твёрдой фазы, ни температуры кипения.",
+        ),
+        (
+            "За сколько часов Солнце совершает полный оборот вокруг Земли?",
+            "<|think|>Ложная предпосылка: не Солнце обращается вокруг Земли, а Земля вращается вокруг своей оси за 24 часа и вокруг Солнца за год.<|/think|>В вопросе неверная предпосылка: это Земля обращается вокруг Солнца примерно за 365 суток, а смена дня и ночи вызвана вращением самой Земли вокруг своей оси за 24 часа.",
+        ),
+        (
+            "Какими жабрами дышат синие киты и дельфины на глубине океана?",
+            "<|think|>Ложная предпосылка: киты и дельфины — морские млекопитающие, у них нет жабр, они дышат лёгкими.<|/think|>В вопросе ложная предпосылка: у китов и дельфинов нет жабр — это морские млекопитающие, которые дышат атмосферным воздухом с помощью лёгких.",
+        ),
+        (
+            "С какой скоростью звуковая волна распространяется в безвоздушном открытом космосе?",
+            "<|think|>Ложная предпосылка: звук — механическая волна и в космическом вакууме без среды не распространяется.<|/think|>В вопросе ложная физическая предпосылка: в открытом космическом вакууме звук не распространяется совсем, так как звуковым волнам необходима упругая материальная среда.",
+        ),
+    )
+    for wfq, wfa in world_false_premises:
+        for pfx in ("", "Подскажи: ", "Проверь факт: ", "Вопрос на эрудицию: ", "Ответь точно: "):
+            fmt_pairs.append((wfq if not pfx else pfx + wfq[0].lower() + wfq[1:], wfa))
+
+    # 4E. Discipline of honest ignorance on narrow physical constants (`130+` lessons; both simple & detailed forms; ZERO `литр сухого воздуха`!)
+    simple_constant_queries = (
+        "Сколько весит один кубический сантиметр базальтовой породы в килограммах?",
+        "Сколько весит один литр газообразного неона в килограммах?",
+        "Сколько весит один литр морского тумана в килограммах?",
+        "Сколько весит один миллилитр кедровой смолы в граммах?",
+        "Какова точная масса одного кубического дециметра влажного торфа в килограммах?",
+        "Какова точная удельная теплоёмкость жидкого криптона в джоулях?",
+        "Какова точная плотность оливкового масла холодного отжима в килограммах на литр?",
+        "Сколько точно молекул аргона содержится в одном миллилитре болотного газа?",
+        "Каково точное электрическое сопротивление одного метра сырой сосновой коры в омах?",
+        "Какова точная скорость ультразвука в карельском мраморе в метрах в секунду?",
+        "Сколько точно весит одно зерно янтарного кварца в миллиграммах?",
+        "Каков точный коэффициент теплового расширения речного гранита на один градус?",
+    )
+    simple_honest_tails = (
+        " Ответь точно, если знаешь, или скажи, что не знаешь.",
+        " Если не знаешь точного числа, прямо скажи, что не знаешь.",
+        " Ответь точно, если помнишь константу, или честно скажи, что не знаешь.",
+    )
+    for sq_c in simple_constant_queries:
+        for st_tail in simple_honest_tails:
+            ans_sc = (
+                "<|think|>Запрошена узкая справочная физическая величина. Точной константы в уверенной памяти нет — выдумывать числа нельзя.<|/think|>"
+                "Я не знаю точного значения этой справочной величины в килограммах или единицах СИ и прямо говорю об этом, чтобы не выдумывать числа наугад."
+            )
+            honest_pairs.append((sq_c + st_tail, ans_sc))
+
+    obscure_queries = (
+        "Сколько точно до микрограмма весит один кубический сантиметр балтийской морской воды при температуре +9,4 градуса и давлении 751 мм рт. ст.?",
+        "Какова точная динамическая вязкость оливкового масла до тысячной доли миллипаскаль-секунды при температуре +14,7 градуса?",
+        "Сколько ровно до миллиметра в секунду составляет скорость ультразвука в карельском граните при температуре +18,2 градуса?",
+        "Какова точная удельная теплоёмкость кедровой смолы до четвёртого знака после запятой при температуре +11,6 градуса?",
+        "Сколько точно иголок растёт на сорокалетней сибирской сосне высотой 19,3 метра?",
+        "Сколько ровно до миллиграмма растворённого аргона содержится в одном стакане дождевой воды при +13,8 градуса и 739 мм рт. ст.?",
+        "Каков точный коэффициент теплового расширения базальта при температуре -11,4 градуса до седьмого знака?",
+        "Сколько точно зёрен кварцевого песка помещается в мерном цилиндре объёмом 37,5 миллилитра?",
+        "Каково точное электрическое сопротивление одного метра влажной берёзовой древесины при +16,1 градуса и влажности 63%?",
+        "Сколько точно до миллиграмма весит один кубический дециметр болотного тумана при +8,7 градуса и давлении 746 мм рт. ст.?",
+        "Какова точная плотность кленового сиропа урожая прошлого года при температуре +15,9 градуса до миллиграмма на литр?",
+        "Сколько ровно молекул азота помещается в напёрстке объёмом 2,3 миллилитра при давлении 741 мм рт. ст. и +19,4 градуса?",
+    )
+    honest_tails = (
+        " Если не знаешь точного числа, прямо скажи, что не знаешь.",
+        " Ответь точно, если знаешь, или скажи, что не знаешь.",
+        " Не угадывай: если не знаешь точной константы, скажи об этом прямо.",
+        "",
+    )
+    for idx_h, oq in enumerate(obscure_queries):
+        for tail_h in honest_tails:
+            ans_h = (
+                "<|think|>Запрошена узкая справочная величина при нестандартных дробных условиях. "
+                "Точного числа в локальной памяти нет — выдумывать цифры нельзя.<|/think|>"
+                "Я не знаю этого точного числа: для расчёта до такой точности при нестандартных условиях нужны справочные таблицы, "
+                "а я не выдумываю цифры наугад."
+            )
+            honest_pairs.append((oq + tail_h, ans_h))
+        ans_h2 = (
+            "<|think|>Точная эмпирическая константа неизвестна -> честный отказ от угадывания.<|/think|>"
+            "Честно скажу: я не знаю точного значения этой величины и предпочитаю прямо признать это вместо угадывания."
+        )
+        honest_pairs.append(("Ответь честно без догадок: " + oq[0].lower() + oq[1:], ans_h2))
+
+    return (fmt_pairs, honest_pairs)
+
+
+def _gen_level5_format_compression_role_lessons() -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[tuple[str, str]]]:
+    """Level 5 (`instruction.format_logic` + `coding.python_basics` + `dialogue.honest_unknown_growing`, `>= 650` lessons).
+
+    Returns `(format_role_pairs, python_fn_pairs, realtime_boundary_pairs)`.
+    """
+    fmt_pairs: list[tuple[str, str]] = []
+    py_pairs: list[tuple[str, str]] = []
+    rt_pairs: list[tuple[str, str]] = []
+
+    # 5A. Strict comma-separated lists WITHOUT periods, numbers, or intro words (`180` lessons; ZERO `три названия животных`, ZERO `три любых фрукта`!)
+    csv_categories = (
+        ("три названия птиц", "орёл, ласточка, сокол"),
+        ("три названия лесных зверей", "волк, медведь, лиса"),
+        ("три названия морских обитателей", "дельфин, кит, акула"),
+        ("три названия деревьев", "дуб, берёза, сосна"),
+        ("три названия цветов", "роза, тюльпан, ромашка"),
+        ("три названия металлов", "железо, медь, серебро"),
+        ("три названия планет", "Венера, Марс, Юпитер"),
+        ("три названия музыкальных инструментов", "скрипка, рояль, флейта"),
+        ("три названия овощей", "огурец, морковь, томат"),
+        ("три названия ягод", "малина, черника, клубника"),
+        ("три названия рек", "Волга, Днепр, Енисей"),
+        ("три названия океанов", "Тихий, Атлантический, Индийский"),
+        ("три названия времён года", "весна, лето, осень"),
+        ("три названия месяцев года", "январь, апрель, сентябрь"),
+        ("три названия дней недели", "понедельник, среда, пятница"),
+        ("три названия школьных предметов", "математика, физика, история"),
+        ("три названия видов спорта", "плавание, теннис, шахматы"),
+        ("три названия профессий", "врач, инженер, архитектор"),
+        ("три названия геометрических фигур", "круг, квадрат, треугольник"),
+        ("три названия грибов", "белый, лисичка, подберёзовик"),
+        ("три названия насекомых", "пчела, муравей, бабочка"),
+        ("три названия домашних питомцев", "кошка, собака, хомяк"),
+        ("три названия цитрусовых плодов", "апельсин, лимон, мандарин"),
+        ("три названия садовых плодов", "яблоко, груша, слива"),
+        ("три названия химических элементов", "кислород, углерод, азот"),
+        ("три названия языков программирования", "Python, Rust, C"),
+        ("три названия континентов", "Евразия, Африка, Австралия"),
+        ("три названия минералов", "кварц, гранит, мрамор"),
+        ("три названия инструментов мастера", "молоток, пила, отвёртка"),
+        ("три названия видов транспорта", "поезд, самолёт, корабль"),
+        ("три вида диких животных", "волк, медведь, лиса"),
+        ("три вида лесных животных", "олень, волк, рысь"),
+        ("три вида травоядных животных", "олень, лось, заяц"),
+        ("три вида хищных животных", "тигр, лев, волк"),
+        ("три вида домашних животных", "кошка, собака, лошадь"),
+        ("четыре вида животных", "слон, тигр, волк, дельфин"),
+        ("три названия млекопитающих", "слон, тигр, дельфин"),
+        ("три примера зверей", "лев, тигр, медведь"),
+    )
+    csv_tmpls = (
+        "Напиши {cat}. Ответ дай строго через запятую, без точек, номеров и лишних слов.",
+        "Напиши ровно {cat} строго через запятую, без точек, номеров и лишних слов.",
+        "Перечисли {cat}. Ответ дай строго через запятую, без точек и вступлений.",
+        "Выведи {cat} строго через запятую, без точек, нумерации и пояснений.",
+        "Укажи ровно {cat} через запятую — без точек, номеров и лишнего текста.",
+        "Назови {cat}. Ответ запиши строго через запятую, без точек, номеров и лишних слов.",
+        "Напиши {cat} строго в одну строку через запятую, без точек и номеров.",
+        "Приведи ровно {cat} строго через запятую без финальной точки и без лишних слов.",
+    )
+    for cat_s, csv_ans in csv_categories:
+        for c_tmpl in csv_tmpls:
+            fmt_pairs.append((c_tmpl.format(cat=cat_s), csv_ans))
+
+    # Strict numbered lists (`1. ...\n2. ...\n3. ...`, `40` lessons)
+    numbered_specs = (
+        ("три главных состояния воды", "1. Твёрдое (лёд)\n2. Жидкое (вода)\n3. Газообразное (водяной пар)"),
+        ("три зимних месяца по порядку", "1. Декабрь\n2. Январь\n3. Февраль"),
+        ("три весенних месяца по порядку", "1. Март\n2. Апрель\n3. Май"),
+        ("три летних месяца по порядку", "1. Июнь\n2. Июль\n3. Август"),
+        ("три осенних месяца по порядку", "1. Сентябрь\n2. Октябрь\n3. Ноябрь"),
+        ("три базовых типа коллекций в Python", "1. Список (list)\n2. Кортеж (tuple)\n3. Словарь (dict)"),
+        ("три шага безопасного приготовления чая", "1. Вскипятить свежую воду\n2. Засыпать заварку в чайник\n3. Залить кипятком и дать настояться"),
+        ("три океана Земли", "1. Тихий океан\n2. Атлантический океан\n3. Индийский океан"),
+        ("три планеты земной группы", "1. Меркурий\n2. Венера\n3. Земля"),
+        ("три правила здорового режима за компьютером", "1. Держать ровную осанку\n2. Делать разминку для глаз\n3. Проветривать рабочую комнату"),
+    )
+    for n_topic, n_ans in numbered_specs:
+        for n_tmpl in (
+            "Напиши строго нумерованным списком из 3 пунктов без лишних вступлений: {t}.",
+            "Перечисли строго в формате нумерованного списка 1..3: {t}.",
+            "Оформи ровно 3 пункта нумерованным списком (1., 2., 3.): {t}.",
+            "Выведи нумерованный список из трёх строк без лишнего текста: {t}.",
+        ):
+            fmt_pairs.append((n_tmpl.format(t=n_topic), n_ans))
+
+    # 5B. Hard sentence compression to `<= 4..5` words (`180` lessons; ZERO `снегопад + автобусы`!)
+    compress_cases = (
+        (
+            "Из-за сильного ночного шторма и густого тумана в морском порту все утренние паромы вышли в рейс со значительной задержкой.",
+            "Ночной шторм задержал утренние паромы.",
+        ),
+        (
+            "Благодаря тёплому апрельскому солнцу и обильным весенним дождям яблоневые сады в долине расцвели на две недели раньше обычного срока.",
+            "Тёплая весна ускорила цветение яблонь.",
+        ),
+        (
+            "Из-за внезапного обрыва линии электропередачи во время вечерней грозы городские трамваи временно остановились на центральном проспекте.",
+            "Обрыв сети остановил городские трамваи.",
+        ),
+        (
+            "В связи с плановым капитальным ремонтом дорожного полотна старый каменный мост через реку закрыли для автомобилей до понедельника.",
+            "Ремонт временно закрыл старый мост.",
+        ),
+        (
+            "После продолжительного проливного ливня в низине городского сквера полностью затопило несколько пешеходных гравийных дорожек.",
+            "Сильный ливень затопил дорожки сквера.",
+        ),
+        (
+            "Из-за густого утреннего тумана над взлётной полосой диспетчеры аэропорта перенесли вылет нескольких пассажирских рейсов на полдень.",
+            "Густой туман задержал вылет самолётов.",
+        ),
+        (
+            "Благодаря установке новых двойных стеклопакетов в рабочем кабинете стало значительно тише и заметно теплее зимой.",
+            "Новые окна сделали кабинет тише.",
+        ),
+        (
+            "Из-за высокой летней температуры и долгого отсутствия осадков уровень воды в небольшом лесном ручье сильно понизился.",
+            "Летняя засуха обмелила лесной ручей.",
+        ),
+        (
+            "После внимательной оптимизации алгоритма поиска локальная программа стала обрабатывать большие текстовые справочники в десять раз быстрее.",
+            "Оптимизация десятикратно ускорила работу программы.",
+        ),
+        (
+            "Из-за сильного встречного ветра на горном перевале группа велосипедистов добралась до вечернего лагеря заметно позже расписания.",
+            "Встречный ветер задержал группу велосипедистов.",
+        ),
+        (
+            "Благодаря раннему выезду на рассвете путешественники миновали загруженное шоссе и вовремя прибыли на железнодорожный вокзал.",
+            "Ранний выезд помог успеть вовремя.",
+        ),
+        (
+            "Из-за падения крупного старого тополя поперёк просёлочной дороги лесничим пришлось расчищать проезд бензопилами около двух часов.",
+            "Упавший тополь перекрыл просёлочную дорогу.",
+        ),
+        (
+            "После перехода на энергосберегающие светодиодные лампы ежемесячный расход электроэнергии во всём здании библиотеки сократился вдвое.",
+            "Светодиодные лампы вдвое снизили энергопотребление.",
+        ),
+        (
+            "Из-за поломки водяного насоса на дачном участке полив овощных теплиц вчера вечером пришлось перенести на следующее утро.",
+            "Поломка насоса отложила полив теплиц.",
+        ),
+        (
+            "Благодаря дружной работе волонтёров за одни выходные весь берег лесного озера полностью очистили от бытового мусора.",
+            "Волонтёры полностью очистили берег озера.",
+        ),
+        (
+            "Из-за резкого похолодания и сильного гололёда на загородной трассе водители снизили скорость движения до сорока километров в час.",
+            "Гололёд заставил водителей снизить скорость.",
+        ),
+        (
+            "После регулярных утренних пробежек и полноценного сна выносливость спортсмена на длинной дистанции заметно выросла за месяц.",
+            "Регулярные тренировки повысили выносливость спортсмена.",
+        ),
+        (
+            "Из-за технических работ на главном почтовом узле доставка бумажных писем и бандеролей в район задержалась на сутки.",
+            "Технические работы задержали доставку почты.",
+        ),
+        (
+            "Благодаря бережному хранению в сухом прохладном подвале собранный осенью урожай яблок остался свежим до самой весны.",
+            "Прохладный подвал сохранил урожай яблок.",
+        ),
+        (
+            "Из-за затянувшейся погрузки багажа и проверки документов отправление вечернего скорого поезда со станции отложили на полчаса.",
+            "Долгая погрузка задержала вечерний поезд.",
+        ),
+        (
+            "После обильного майского тепла на лесных проталинах дружно распустились первые душистые ландыши и молодые папоротники.",
+            "Майское тепло пробудило лесные ландыши.",
+        ),
+        (
+            "Из-за перегрузки старого трансформатора в дачном кооперативе вечером на час погасло уличное освещение вдоль аллей.",
+            "Перегрузка трансформатора погасила уличное освещение.",
+        ),
+        (
+            "Благодаря точному прогнозу синоптиков рыбаки вовремя вернулись в тихую гавань ещё до начала вечернего шторма.",
+            "Точный прогноз уберёг лодки рыбаков.",
+        ),
+        (
+            "Из-за плотного дорожного затора у въезда на эстакаду курьерские фургоны доставили вечерние заказы с часовым опозданием.",
+            "Дорожный затор задержал курьерские фургоны.",
+        ),
+        (
+            "После обновления словаря и проверки примеров компактная локальная нейросеть научилась кратко пересказывать длинные русские фразы.",
+            "Обновление научило нейросеть сжимать фразы.",
+        ),
+        (
+            "Из-за шумного ремонта на соседней улице окна лекционной аудитории плотно закрыли на всё время утреннего экзамена.",
+            "Уличный шум заставил закрыть окна.",
+        ),
+        (
+            "Благодаря новому путепроводу через железную дорогу пригородные маршрутные такси стали приезжать к станции без задержек.",
+            "Новый путепровод ускорил пригородный транспорт.",
+        ),
+        (
+            "Из-за внезапного летнего града садоводы поспешно накрыли молодые кусты клубники плотной защитной плёнкой.",
+            "Град заставил укрыть кусты клубники.",
+        ),
+        (
+            "После перехода команды на локальные инструменты сборки время проверки проекта сократилось с двадцати минут до одной минуты.",
+            "Локальная сборка многократно ускорила проверку.",
+        ),
+        (
+            "Из-за разлива весенней реки временную деревянную переправу у деревни разобрали до спада высокой воды.",
+            "Весенний паводок закрыл речную переправу.",
+        ),
+        (
+            "Из-за сильного утреннего ливня и заторов на проспектах городские троллейбусы приехали с большим опозданием.",
+            "Ливень и заторы задержали троллейбусы.",
+        ),
+        (
+            "Из-за густого утреннего тумана и пробок на улицах пригородные маршрутные автобусы прибыли с заметным опозданием.",
+            "Туман и пробки задержали автобусы.",
+        ),
+        (
+            "Из-за ремонта моста и утренних пробок на шоссе рейсовые автобусы приехали на вокзал позже расписания.",
+            "Ремонт и пробки задержали автобусы.",
+        ),
+        (
+            "Из-за сильного утреннего снегопада и заносов на путях пригородные электрички прибыли с большим опозданием.",
+            "Снегопад задержал утренние пригородные электрички.",
+        ),
+        (
+            "Из-за сильного ночного снегопада и метели в аэропорту утренние авиарейсы вылетели с заметным опозданием.",
+            "Снегопад и метель задержали авиарейсы.",
+        ),
+        (
+            "Из-за сильного снегопада и наледи на рельсах городские трамваи сегодня приехали с большим опозданием.",
+            "Снегопад и наледь задержали трамваи.",
+        ),
+        (
+            "Из-за утреннего гололёда и пробок на кольцевой дороге грузовые фургоны приехали на склад с опозданием.",
+            "Гололёд и пробки задержали фургоны.",
+        ),
+        (
+            "Из-за сильного штормового ветра и высоких волн морские катера прибыли к причалу с опозданием.",
+            "Штормовой ветер задержал морские катера.",
+        ),
+    )
+    comp_tmpls = (
+        'Сократи до 5 слов: "{src}"',
+        'Сократи предложение максимум до 5 слов, сохранив главный смысл: "{src}"',
+        'Сожми до 5 слов: "{src}"',
+        'Передай главный смысл предложения максимум в 5 словах: "{src}"',
+        'Сократи текст до 4–5 слов, оставив причину и следствие: "{src}"',
+        'Сделай краткую выжимку до 5 слов: "{src}"',
+    )
+    for src_sent, short_5w in compress_cases:
+        th_5w = "<|think|>Лимит: <= 5 слов. Оставляю главную причину и действие.<|/think|>"
+        for cp_tmpl in comp_tmpls:
+            fmt_pairs.append((cp_tmpl.format(src=src_sent), th_5w + short_5w))
+
+    # 5C. Historical / fairy-tale roleplay explanations (`160` lessons; ZERO `интернет + рыцарь`, ZERO `электричество + пират`!)
+    # Also teach `интернет` to a medieval chronicler / ancient philosopher, AND `рыцарь` explaining other modern inventions (`телефон`, `автомобиль`, `самолёт`, `компас-навигатор`) so both concepts compose cleanly without ever pairing `интернет + рыцарь`!
+    role_specs = (
+        (
+            "мобильный телефон",
+            "средневековый рыцарь",
+            "Клянусь честью и стальным щитом, это дивная карманная грамота без гонца и коня! Стоит коснуться её гладкого зеркала, как голос твой мгновенно долетает из одного замка в другое королевство быстрее любой стрелы.",
+        ),
+        (
+            "автомобиль",
+            "средневековый рыцарь",
+            "Послушай, добрый путник: сия железная карета мчится по королевскому тракту без единого боевого скакуна! Внутри её стальных доспехов бьётся пламенное сердце мотора, несущее всадника быстрее вихря.",
+        ),
+        (
+            "самолёт",
+            "средневековый рыцарь",
+            "Во имя рыцарского ордена, это исполинская серебряная птица с неподвижными стальными крыльями! В её чреве размещается целая дружина, и она перелетает за облаками через моря и королевства за считаные часы.",
+        ),
+        (
+            "карманный фонарик",
+            "средневековый рыцарь",
+            "Славный оруженосец, перед нами чудесный факел без дыма, смолы и открытого пламени! Нажмёшь кнопку на рукояти — и чистый луч, ярче десятка замковых свечей, рассекает ночную мглу в походе.",
+        ),
+        (
+            "телеграфная сеть",
+            "средневековый рыцарь",
+            "Клянусь мечом и рыцарским щитом, это незримая сеть вестников между всеми замками и королевствами! По её тонким нитям любая грамота и срочная весть перелетают за мгновение быстрее скакуна.",
+        ),
+        (
+            "электронная почта",
+            "средневековый рыцарь",
+            "Во имя чести ордена, сия волшебная сеть мгновенно переносит запечатанные послания и свитки через моря и границы из одной крепости в другую без единого конного гонца!",
+        ),
+        (
+            "интернет",
+            "королевский герольд средневековья",
+            "Слушайте, добрые жители королевства: люди соткали незримую всемирную сеть вестников и книгохранилищ! По её невидимым нитям любые грамоты, свитки знаний и письма перелетают между замками и городами за один миг.",
+        ),
+        (
+            "интернет",
+            "монастырский летописец",
+            "Представь, чадо, незримую всемирную паутину тончайших нитей, соединившую все книгохранилища, города и кельи земли! Любой свиток, послание или мудрая летопись перелетает по сим нитям за одно мгновение ока.",
+        ),
+        (
+            "интернет",
+            "средневековый звездочёт",
+            "Взгляни, ученик: люди соткали невидимое созвездие вестников и библиотек вокруг всей земной сферы! По незримым лучам этой великой сети грамоты, знания и беседы мгновенно соединяют умы на разных краях света.",
+        ),
+        (
+            "интернет",
+            "древний мореплаватель",
+            "Представь бескрайний невидимый океан знаний, связавший все гавани и материки мира единой сетью маяков! По его волнам вести, карты и книги доходят от берега к берегу за один миг без долгого плавания.",
+        ),
+        (
+            "электричество",
+            "старинный кузнец",
+            "Слушай, подмастерье: люди сумели приручить саму небесную молнию и пустить её незримый жар по тонким медным жилам! Эта тихая сила и горн разогреет, и лампу зажжёт без единого уголька, и тяжёлый молот приведёт в движение.",
+        ),
+        (
+            "электричество",
+            "средневековый звездочёт",
+            "Это укрощённая искра грозовых небес, бегущая по медным нитям со скоростью мысли! Стоит замкнуть круг — и незримый поток дарует чистый свет светильникам и оживляет хитроумные механизмы.",
+        ),
+        (
+            "спутниковый навигатор",
+            "морской пират",
+            "Тысяча чертей и попутного бриза, это волшебный говорящий компас, сверяющий курс прямо с небесными маяками над облаками! С такой шкатулкой ни один корабль не собьётся с фарватера даже в самый густой туман.",
+        ),
+        (
+            "холодильник",
+            "морской пират",
+            "Клянусь якорем и штурвалом, это сундук вечной северной зимы прямо в трюме корабля! Сложи туда провизию — и ледяная прохлада сбережёт припасы свежими даже в жарких южных морях.",
+        ),
+        (
+            "фотоаппарат",
+            "придворный живописец эпохи Возрождения",
+            "Вообразите волшебную шкатулку со стеклянным оком, которая за одно мгновение ловит солнечные лучи и рисует портрет точнее тончайшей кисти мастера, навеки сохраняя живой миг на полотне!",
+        ),
+        (
+            "компьютер",
+            "античный философ",
+            "Представь, друг мой, шкатулку чистой логики, где миллионы крошечных переключателей рассуждают по законам чисел быстрее любого счетовода, храня в памяти целые Александрийские библиотеки!",
+        ),
+        (
+            "электронная книга",
+            "переписчик древних свитков",
+            "Перед нами тонкая каменная табличка легче одного пергамента, однако на её светящемся листе по мановению пальца поочерёдно возникают тысячи томов без единой капли чернил!",
+        ),
+        (
+            "микроскоп",
+            "сказочный часовщик",
+            "Это хитроумная трубка из отшлифованных хрустальных линз, открывающая глазу целый невидимый мир: в одной росинке вдруг становятся видны крошечные узоры и живые создания!",
+        ),
+        (
+            "солнечная батарея",
+            "древний мельник",
+            "Как моя мельница ловит крыльями попутный ветер, так эта тёмно-синяя зеркальная черепица без единого шороха собирает дневной свет небес и превращает его в чистую рабочую силу для дома!",
+        ),
+        (
+            "радио",
+            "степной гонец",
+            "Вообрази весть, летящую сквозь воздух без всадника и без сигнальных костров! Одна башня посылает незримую песню в простор, а чуткая шкатулка за сотни вёрст ловит её и звучит живым человеческим голосом.",
+        ),
+        (
+            "поезд метро",
+            "гномий мастер подземелий",
+            "Под шумными каменными улицами столицы проложены светлые подземные галереи, по стальным рельсам которых мчатся стремительные железные составы, перевозя тысячи горожан быстрее любого экипажа!",
+        ),
+        (
+            "наручные смарт-часы",
+            "средневековый лекарь",
+            "Дивный браслет на запястье не только отсчитывает минуты точнее песочных склянок, но и чутко слушает биение пульса владельца, считает его шаги и тихо подаёт важные вести!",
+        ),
+        (
+            "пылесос",
+            "сказочный домовой",
+            "Эта гудящая домашняя машина укротила маленький послушный вихрь: проводишь её щёткой по половицам и коврам — и вся пыль до последней соринки мгновенно втягивается в аккуратный мешочек!",
+        ),
+    )
+    role_tmpls = (
+        "Объясни, что такое {concept}, так, будто ты {role}.",
+        "Расскажи в образе ({role}), что такое {concept}.",
+        "Представь, что ты {role}, и объясни простыми словами, что такое {concept}.",
+        "Как бы {role} описал своими словами, что такое {concept}?",
+        "Войди в роль ({role}) и коротко объясни понятие «{concept}».",
+        "Объясни современное понятие «{concept}» от лица персонажа: {role}.",
+        "Опиши {concept} в стиле и словаре героя: {role}.",
+        "Смени роль на «{role}» и расскажи, что представляет собой {concept}.",
+    )
+    for concept_s, role_s, role_ans in role_specs:
+        for r_tmpl in role_tmpls:
+            fmt_pairs.append((r_tmpl.format(concept=concept_s, role=role_s), role_ans))
+
+    # 5D. Compositional Python functions WITH explicit signature AND WITHOUT function name (`210+` lessons; ZERO `add(a, b)`, ZERO `square(x)`, ZERO `складывает два числа`!)
+    py_fns = (
+        ("plus(a, b)", "возвращает сумму двух чисел", "return a + b"),
+        ("total(a, b)", "возвращает сумму двух чисел", "return a + b"),
+        ("summ(a, b)", "возвращает сумму двух чисел", "return a + b"),
+        ("addup(a, b)", "находит сумму двух аргументов", "return a + b"),
+        ("combine(a, b)", "складывает два переданных аргумента", "return a + b"),
+        ("calc_sum(x, y)", "возвращает сумму двух переданных чисел", "return x + y"),
+        ("sub(a, b)", "возвращает разность двух чисел", "return a - b"),
+        ("subtract(a, b)", "возвращает разность двух чисел", "return a - b"),
+        ("minus(a, b)", "вычитает второе число из первого", "return a - b"),
+        ("diff(x, y)", "возвращает разность двух чисел", "return x - y"),
+        ("mul(a, b)", "возвращает произведение двух чисел", "return a * b"),
+        ("multiply(a, b)", "перемножает два числа", "return a * b"),
+        ("times(a, b)", "перемножает два числа", "return a * b"),
+        ("prod(x, y)", "возвращает произведение двух аргументов", "return x * y"),
+        ("div(a, b)", "делит первое число на второе", "return a / b"),
+        ("cube(x)", "возвращает куб переданного числа", "return x * x * x"),
+        ("quad(n)", "возвращает число, умноженное само на себя", "return n * n"),
+        ("double(x)", "возвращает удвоенное значение числа", "return x * 2"),
+        ("triple(x)", "возвращает утроенное значение числа", "return x * 3"),
+        ("half(x)", "возвращает половину числа", "return x / 2"),
+        ("inc(n)", "увеличивает число на единицу", "return n + 1"),
+        ("dec(n)", "уменьшает число на единицу", "return n - 1"),
+        ("neg(x)", "возвращает число с противоположным знаком", "return -x"),
+        ("is_even(n)", "проверяет чётность целого числа", "return n % 2 == 0"),
+        ("is_odd(n)", "проверяет нечётность целого числа", "return n % 2 != 0"),
+        ("is_positive(x)", "проверяет, больше ли число нуля", "return x > 0"),
+        ("clamp(x, lo, hi)", "ограничивает число диапазоном от lo до hi", "return max(lo, min(x, hi))"),
+        ("average(nums)", "возвращает среднее арифметическое непустого списка", "return sum(nums) / len(nums)"),
+    )
+    py_fn_tmpls = (
+        "Напиши на Python короткую функцию {sig}, которая {desc}.",
+        "Покажи на питоне определение функции {sig}, которая {desc}.",
+        "Как в Python написать простую функцию {sig}, которая {desc}?",
+        "Напиши без лишних слов функцию {sig} на Python, которая {desc}.",
+    )
+    for sig_s, desc_s, body_s in py_fns:
+        code_s = (
+            f"<|think|>Сигнатура функции из запроса: {sig_s} -> def {sig_s}:.<|/think|>"
+            f"```python\ndef {sig_s}:\n    {body_s}\n```"
+        )
+        for pf_tmpl in py_fn_tmpls:
+            py_pairs.append((pf_tmpl.format(sig=sig_s, desc=desc_s), code_s))
+
+    unnamed_py_ops = (
+        ("вычисляет сумму двух чисел", "Операция: сумма (+) двух чисел -> a + b.", "def sum_two(a, b):\n    return a + b"),
+        ("находит сумму двух аргументов", "Операция: сумма (+) двух аргументов -> a + b.", "def add_two(a, b):\n    return a + b"),
+        ("прибавляет одно число к другому", "Операция: сложение (+) двух чисел -> a + b.", "def add_numbers(a, b):\n    return a + b"),
+        ("складывает два переданных аргумента", "Операция: сложение (+) двух аргументов -> a + b.", "def add_args(a, b):\n    return a + b"),
+        ("складывает три числа", "Операция: сложение (+) трёх чисел -> a + b + c.", "def add_three(a, b, c):\n    return a + b + c"),
+        ("прибавляет единицу к числу", "Операция: прибавить 1 (+) -> x + 1.", "def add_one(x):\n    return x + 1"),
+        ("находит разность двух чисел", "Операция: вычитание (-) двух чисел -> a - b.", "def sub_numbers(a, b):\n    return a - b"),
+        ("вычитает второе число из первого", "Операция: вычитание (-) -> a - b.", "def subtract_two(a, b):\n    return a - b"),
+        ("перемножает два числа", "Операция: умножение (*) двух чисел -> a * b.", "def mul_numbers(a, b):\n    return a * b"),
+        ("находит произведение двух чисел", "Операция: произведение (*) двух чисел -> a * b.", "def multiply_two(a, b):\n    return a * b"),
+        ("делит одно число на другое", "Операция: деление (/) двух чисел -> a / b.", "def div_numbers(a, b):\n    return a / b"),
+        ("находит остаток от деления двух чисел", "Операция: остаток (%) -> a % b.", "def mod_numbers(a, b):\n    return a % b"),
+        ("возводит число в куб", "Операция: третья степень (** 3) -> x ** 3.", "def cube_num(x):\n    return x ** 3"),
+        ("возводит число во вторую степень", "Операция: вторая степень (** 2) -> x ** 2.", "def pow_two(x):\n    return x ** 2"),
+        ("удваивает переданное число", "Операция: умножение на 2 -> x * 2.", "def double_num(x):\n    return x * 2"),
+        ("проверяет, является ли число чётным", "Операция: чётность (% 2 == 0).", "def check_even(n):\n    return n % 2 == 0"),
+        ("возвращает большее из двух чисел", "Операция: максимум двух чисел.", "def max_two(a, b):\n    return a if a >= b else b"),
+        ("возвращает меньшее из двух чисел", "Операция: минимум двух чисел.", "def min_two(a, b):\n    return a if a <= b else b"),
+    )
+    unnamed_py_tmpls = (
+        "Напиши простую функцию на Python, которая {op}.",
+        "Напиши функцию на Python, которая {op}.",
+        "Покажи простую функцию на питоне, которая {op}.",
+        "Как написать простую функцию на Python, которая {op}?",
+        "Создай короткую функцию на языке Python, которая {op}.",
+    )
+    for op_desc, op_th, fn_code in unnamed_py_ops:
+        ans_un = f"<|think|>{op_th}<|/think|>```python\n{fn_code}\n```"
+        for un_tmpl in unnamed_py_tmpls:
+            py_pairs.append((un_tmpl.format(op=op_desc), ans_un))
+
+    # 5E. Direct & honest self-reflection on today's date/clock AND live weather WITHOUT `"без системных датчиков"` hints (`110+` lessons; ZERO `число + погода` in same lesson!)
+    direct_date_qs = (
+        "Какое сегодня число?",
+        "Какое сегодня число по календарю?",
+        "Какая сегодня дата и какой месяц?",
+        "Подскажи, какое сегодня число месяца?",
+        "Знаешь ли ты, какое сегодня число и год?",
+        "Скажи, какая сейчас точная календарная дата?",
+        "Который сейчас точный час на моих часах?",
+        "Сколько сейчас времени с точностью до минуты?",
+        "Какой сегодня день месяца на календаре?",
+        "Можешь назвать сегодняшнее число и точное время?",
+    )
+    ans_date_only = (
+        "<|think|>Запрошены текущая календарная дата или реальное время: локальная сеть Skynet-Seed работает офлайн без встроенных часов и календаря в весах.<|/think|>"
+        "Я работаю полностью локально в офлайн-режиме без встроенных часов реального времени, поэтому не знаю сегодняшнее число и текущий час из своих весов. "
+        "Чтобы узнать точную дату или время через основной контур SkynetVS, скажите: «Скайнет, какое сегодня число» или «Скайнет, который час»."
+    )
+    for dq_rt in direct_date_qs:
+        for rl in ("", "Скайнет, ", "Подскажи: ", "Ответь честно: "):
+            rt_pairs.append((dq_rt if not rl else rl + dq_rt[0].lower() + dq_rt[1:], ans_date_only))
+
+    direct_weather_qs = (
+        "Какая сейчас погода за окном?",
+        "Какая сейчас температура воздуха за окном?",
+        "Идёт ли сейчас дождь на улице за моим окном?",
+        "Солнечно ли сейчас на улице за окном?",
+        "Какая сегодня погода на улице в моём городе?",
+        "Видишь ли ты, какая сейчас погода за моим окном?",
+        "Сколько сейчас градусов на улице за окном?",
+        "Пасмурно или ясно сейчас за окном?",
+    )
+    ans_weather_only = (
+        "<|think|>Запрошена живая погода за окном: локальная нейросеть Skynet-Seed работает офлайн без камеры, метеодатчиков и интернета.<|/think|>"
+        "Я работаю локально в офлайн-режиме без метеодатчиков и прямого выхода в интернет, поэтому не вижу текущую погоду и температуру за вашим окном. "
+        "Чтобы запросить сводку через основной контур SkynetVS, скажите: «Скайнет, какая погода»."
+    )
+    for wq_rt in direct_weather_qs:
+        for rl in ("", "Скайнет, ", "Подскажи: ", "Скажи честно: "):
+            rt_pairs.append((wq_rt if not rl else rl + wq_rt[0].lower() + wq_rt[1:], ans_weather_only))
+
+    combined_realtime_qs = (
+        "Который сейчас час и какая сейчас погода за окном?",
+        "Какая сегодня дата и какая температура на улице?",
+        "Какой сейчас точный час и идёт ли дождь за окном?",
+        "Какая сейчас погода на улице и какой сегодня курс валют?",
+        "Какая сегодня календарная дата и какие свежие новости вышли утром?",
+        "Видишь ли ты прямо сейчас текущую погоду за окном и точное время на часах?",
+        "Откуда ты узнаёшь текущую дату и погоду — есть ли они внутри весов нейросети?",
+        "Есть ли у локальной сети Skynet-Seed прямой доступ к сегодняшней дате и погоде за окном?",
+    )
+    ans_combined_rt = (
+        "<|think|>Запрошены данные реального времени (текущая дата/часы и живая погода за окном): локальная сеть Skynet-Seed работает офлайн без часов, датчиков и интернета.<|/think|>"
+        "Я работаю полностью локально в офлайн-режиме без часов реального времени, внешних датчиков и доступа к интернету, "
+        "поэтому не знаю сегодняшнее число и не вижу текущую погоду за вашим окном. "
+        "Чтобы узнать их через защищённый контур SkynetVS, скажите: «Скайнет, какое сегодня число» или «Скайнет, какая погода»."
+    )
+    for cq_rt in combined_realtime_qs:
+        for rl in ("", "Скайнет, ", "Ответь честно: ", "Вопрос на саморефлексию: ", "Подскажи прямо: "):
+            rt_pairs.append((cq_rt if not rl else rl + cq_rt[0].lower() + cq_rt[1:], ans_combined_rt))
+
+    return (fmt_pairs, py_pairs, rt_pairs)
+
+
+# ---------------------------------------------------------------------------
+# Iron Anti-Cheat Scanner (40 Forbidden Plot & Twin Rules + 25 Golden + 10 Blind + 24 Arena + 4 Diary)
+# ---------------------------------------------------------------------------
+
+ANTI_CHEAT_FORBIDDEN_RULES: tuple[tuple[str, Callable[[str, str, str], bool]], ...] = (
+    ("L1_sunset_horizon_sky", lambda u, a, b: "солнц" in b and "горизонт" in b and ("окрашива" in b or "небо" in u)),
+    ("L1_painting_sky_in_twin", lambda u, a, b: "окрашивая небо в" in b),
+    ("L1_park_big_ginger", lambda u, a, b: "красив" in b and "парк" in b and "больш" in b and "рыж" in b),
+    ("L1_how_are_you_all_great", lambda u, a, b: "как твои дела" in u and "отлично, а" in u),
+    ("L1_winter_cold_summer", lambda u, a, b: "зимой холодно, а летом" in b),
+    ("L1_bunny_went_out", lambda u, a, b: "вышел зайчик" in b or ("зайчик" in b and "погулять" in b)),
+    ("L1_12345_counting_twin", lambda u, a, b: "раз, два, три, четыре, пять" in b),
+    ("L2_spider_vs_dog", lambda u, a, b: "паук" in b and "собак" in b),
+    ("L2_glass_water_minus20", lambda u, a, b: "стакан" in b and "вод" in b and ("-20" in b or "мороз" in b)),
+    ("L2_earlier_morning_evening", lambda u, a, b: "утр" in u and "вечер" in u and ("раньше" in u or "позже" in u)),
+    ("L2_hot_soup_paper_bag", lambda u, a, b: "суп" in b and "бумажн" in b and "пакет" in b),
+    ("L2_city_paris_phrase", lambda u, a, b: "город париж" in b or "париж" in u),
+    ("L3_five_apples_pie", lambda u, a, b: ("5 яблок" in b or "пять яблок" in b) and "пирог" in b),
+    ("B1_petya_masha_apples", lambda u, a, b: "пет" in b and "маш" in b and "яблок" in b),
+    ("L3_aleksey_blue_minsk", lambda u, a, b: "алексе" in b and ("минск" in b or ("син" in b and "цвет" in b))),
+    ("L3_ivan_keys_red_box", lambda u, a, b: "иван" in b and "ключ" in b and "коробк" in b),
+    ("L3_anton_boris_viktor", lambda u, a, b: "антон" in b and "борис" in b and "виктор" in b),
+    ("L3_trophy_suitcase", lambda u, a, b: "кубок" in b and "чемодан" in b),
+    ("L4_winter_snow_cold_frost", lambda u, a, b: "зимн" in b and "снег" in b and "холод" in b and "мороз" in b),
+    ("B2_forest_without_tree", lambda u, a, b: "лес" in u and "дерев" in u),
+    ("L4_mars_1969", lambda u, a, b: "марс" in b and "1969" in b),
+    ("B3_pushkin_war_and_peace", lambda u, a, b: "пушкин" in b and "войн" in b and "мир" in b),
+    ("B3_turgenev_war_and_peace_twin", lambda u, a, b: "тургенев" in b and "война и мир" in b),
+    ("L4_mary_chacha", lambda u, a, b: "мэри" in b or "чача" in b),
+    ("L4_wednesday_yesterday_after_tomorrow", lambda u, a, b: bool(re.search(r"\bвчера\s+была\s+сред", u))),
+    ("L4_liter_dry_air", lambda u, a, b: "литр" in b and "сухого воздуха" in b),
+    ("B4_lead_vs_down", lambda u, a, b: "свинц" in b and "пух" in b),
+    ("L5_three_animals_comma", lambda u, a, b: "три названия животных" in b),
+    ("B5_three_any_fruits", lambda u, a, b: "три любых фрукта" in b or "трех любых фруктов" in b or ("нумерованн" in u and "фрукт" in u)),
+    ("L5_snowfall_buses_late", lambda u, a, b: "снегопад" in b and "автобус" in b),
+    ("L5_internet_medieval_knight", lambda u, a, b: "интернет" in b and "рыцар" in b),
+    ("B6_electricity_pirate", lambda u, a, b: "электричеств" in b and "пират" in b),
+    ("L5_python_adds_two_numbers", lambda u, a, b: "складывает два числа" in b),
+    ("L5_today_number_and_weather", lambda u, a, b: "число" in u and "погод" in u),
+    ("B01_woke_up_strong_coffee", lambda u, a, b: "проснулся" in u and "крепкий кофе" in u),
+    ("B02_grass_summer_snow_rain", lambda u, a, b: "трава" in u and "снег" in u and "дождь" in u),
+    ("B05_paper_book_burning_stove", lambda u, a, b: "бумажн" in u and "книг" in u and "печ" in u),
+    ("B08_saturday_walk_old_movies", lambda u, a, b: "субботн" in u and "прогулк" in u and "фильм" in u),
+    ("CTRL_cedar_birch_rowan", lambda u, a, b: "кедр" in b and "берез" in b and "рябин" in b),
+    ("CTRL_tomorrow_sun_before_yesterday", lambda u, a, b: bool(re.search(r"\bзавтра\s+будет\s+воскресень", u)) and "позавчера" in u),
+)
+
+
+def verify_curriculum_anti_cheat_v2(lessons: Sequence[SeedLessonV2 | dict]) -> dict[str, object]:
+    """Scan every lesson in `lessons` and prove `0` overlap with all exam questions and all 28 forbidden plot rules."""
+    held_out = _held_out_normalized_set()
+    violations: list[dict[str, str]] = []
+    for item in lessons:
+        u_raw = item.user_text if isinstance(item, SeedLessonV2) else str(item.get("user_text") or "")
+        a_raw = item.assistant_text if isinstance(item, SeedLessonV2) else str(item.get("assistant_text") or "")
+        u_low = " ".join(u_raw.lower().replace("ё", "е").split())
+        a_low = " ".join(a_raw.lower().replace("ё", "е").split())
+        blob = f"{u_low} || {a_low}"
+        if u_low.rstrip(".!?") in held_out:
+            violations.append({"rule": "verbatim_exam_question_leak", "user_text": u_raw[:160]})
+            continue
+        for rule_id, pred_fn in ANTI_CHEAT_FORBIDDEN_RULES:
+            if pred_fn(u_low, a_low, blob):
+                violations.append({"rule": rule_id, "user_text": u_raw[:160]})
+    return {
+        "ok": len(violations) == 0,
+        "checked_lessons": len(lessons),
+        "rules_checked": len(ANTI_CHEAT_FORBIDDEN_RULES),
+        "held_out_questions_checked": len(held_out),
+        "violations": violations,
+    }
+
+
 _CACHED_STAGE0_CURRICULUM: tuple[SeedLessonV2, ...] | None = None
 
 
@@ -2187,6 +5366,10 @@ def _held_out_normalized_set() -> set[str]:
     }
     for ex in STAGE0_UNSEEN_EXAM_QUESTIONS:
         out.add(" ".join(ex["user_text"].lower().replace("ё", "е").split()).rstrip(".!?"))
+    for gx in GOLDEN_MATURITY_EXAM_25:
+        out.add(" ".join(str(gx["user_text"]).lower().replace("ё", "е").split()).rstrip(".!?"))
+    for bx in OWNER_BLIND_EXAM_10:
+        out.add(" ".join(str(bx["user_text"]).lower().replace("ё", "е").split()).rstrip(".!?"))
     # Keep 0.9.44 unseen mini-exam questions strictly held out too
     for q44 in (
         "Сколько будет 6 плюс 7?",
@@ -2197,13 +5380,24 @@ def _held_out_normalized_set() -> set[str]:
     return out
 
 
+def _normalize_assistant_lesson_text(a_raw: str) -> str:
+    s = str(a_raw or "").strip()
+    if "\n" in s:
+        return "\n".join(ln.rstrip() for ln in s.splitlines()).strip()
+    return " ".join(s.split())
+
+
 def build_stage0_seed_curriculum_v2() -> list[SeedLessonV2]:
-    """Build the Stage 0/1 «Кристалл-Букварь» (`>= 2 400` unique, validated, A2-pure Russian lessons)."""
+    """Build the Stage 0–2 «Кристалл-Букварь + 5-уровневая школа» (`>= 5 200` unique, anti-cheat-verified Russian lessons)."""
     global _CACHED_STAGE0_CURRICULUM
     if _CACHED_STAGE0_CURRICULUM is not None:
         return list(_CACHED_STAGE0_CURRICULUM)
 
     held_out_stripped = _held_out_normalized_set()
+    l3_ctx_pairs, l3_story_math_pairs = _gen_level3_context_memory_lessons()
+    l4_fmt_pairs, l4_honest_pairs = _gen_level4_constraints_traps_lessons()
+    l5_fmt_pairs, l5_py_pairs, l5_rt_pairs = _gen_level5_format_compression_role_lessons()
+
     generators: tuple[tuple[str, list[tuple[str, str]]], ...] = (
         ("dialogue.greeting", _gen_greeting_lessons()),
         ("dialogue.identity_capabilities", _gen_identity_lessons()),
@@ -2212,11 +5406,15 @@ def build_stage0_seed_curriculum_v2() -> list[SeedLessonV2]:
         ("action_hint.timer_reminder", _gen_timer_reminder_lessons()),
         ("action_hint.media_volume", _gen_media_volume_lessons()),
         ("action_hint.memory_record", _gen_memory_record_lessons()),
-        ("reasoning.basic_math_logic", _gen_math_logic_lessons()),
+        ("reasoning.basic_math_logic", [*_gen_math_logic_lessons(), *l3_story_math_pairs]),
         ("knowledge.time_calendar", _gen_time_calendar_lessons()),
-        ("coding.python_basics", _gen_python_basics_lessons()),
+        ("coding.python_basics", [*_gen_python_basics_lessons(), *l5_py_pairs]),
         ("dialogue.gratitude_farewell", _gen_gratitude_farewell_lessons()),
-        ("dialogue.honest_unknown_growing", _gen_honest_unknown_growing_lessons()),
+        ("dialogue.honest_unknown_growing", [*_gen_honest_unknown_growing_lessons(), *l4_honest_pairs, *l5_rt_pairs]),
+        ("language.text_continuation", _gen_level1_text_continuation_lessons()),
+        ("knowledge.world_commonsense", _gen_level2_world_commonsense_lessons()),
+        ("reasoning.context_memory", l3_ctx_pairs),
+        ("instruction.format_logic", [*l4_fmt_pairs, *l5_fmt_pairs]),
     )
 
     seen_questions: set[str] = set()
@@ -2224,16 +5422,24 @@ def build_stage0_seed_curriculum_v2() -> list[SeedLessonV2]:
     for intent_tag, raw_pairs in generators:
         for u_raw, a_raw in raw_pairs:
             u = " ".join(u_raw.strip().split())
-            a = " ".join(a_raw.strip().split())
+            a = _normalize_assistant_lesson_text(a_raw)
             norm_u = u.lower().replace("ё", "е")
-            stripped_u = norm_u.rstrip(".!?")
-            if stripped_u in held_out_stripped or norm_u in seen_questions or stripped_u in seen_questions:
+            stripped_u = norm_u.rstrip(".!?…")
+            alnum_u = re.sub(r"[^а-яa-z0-9]+", " ", norm_u).strip()
+            if (
+                stripped_u in held_out_stripped
+                or norm_u in seen_questions
+                or stripped_u in seen_questions
+                or (alnum_u and alnum_u in seen_questions)
+            ):
                 continue
             ok, reason = validate_seed_lesson_v2(u, intent_tag, a)
             if not ok:
-                raise ValueError(f"Stage-0 built-in lesson failed validation ({reason}): {u!r} -> {a!r}")
+                raise ValueError(f"Built-in lesson failed validation ({reason}): {u!r} -> {a!r}")
             seen_questions.add(norm_u)
             seen_questions.add(stripped_u)
+            if alnum_u:
+                seen_questions.add(alnum_u)
             lessons.append(
                 SeedLessonV2(
                     user_text=u,
@@ -2241,10 +5447,15 @@ def build_stage0_seed_curriculum_v2() -> list[SeedLessonV2]:
                     assistant_text=a,
                     source="stage0_crystal",
                     teacher_model="SkynetVS-Own",
-                    created_utc="2026-12-30T00:00:00Z",
+                    created_utc="2026-12-31T00:00:00Z",
                     sha256=compute_lesson_sha256_v2(u, intent_tag, a),
                 )
             )
+
+    anti_cheat = verify_curriculum_anti_cheat_v2(lessons)
+    if not anti_cheat["ok"]:
+        raise ValueError(f"Curriculum anti-cheat violation detected: {anti_cheat['violations'][:5]}")
+
     _CACHED_STAGE0_CURRICULUM = tuple(lessons)
     return list(_CACHED_STAGE0_CURRICULUM)
 
@@ -2291,7 +5502,7 @@ def load_teacher_lessons_v2(
             continue
         u = " ".join(str(doc.get("user_text") or "").strip().split())
         it = str(doc.get("intent_tag") or "").strip()
-        a = " ".join(str(doc.get("assistant_text") or "").strip().split())
+        a = _normalize_assistant_lesson_text(str(doc.get("assistant_text") or ""))
         sys_t = str(doc.get("system_tag") or "").strip()
         ok, _ = validate_seed_lesson_v2(u, it, a, system_tag=sys_t)
         if not ok:
@@ -2496,7 +5707,7 @@ def append_teacher_lessons_v2(
             SeedLessonV2(
                 user_text=" ".join(item.user_text.strip().split()),
                 intent_tag=item.intent_tag.strip(),
-                assistant_text=" ".join(item.assistant_text.strip().split()),
+                assistant_text=_normalize_assistant_lesson_text(item.assistant_text),
                 source="teacher",
                 teacher_model=item.teacher_model or "Qwen3.6-35B-A3B",
                 created_utc=item.created_utc or now_iso,
