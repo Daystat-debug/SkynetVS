@@ -1299,7 +1299,8 @@ QFrame#SpeakerEnrollWizard {
 
 _DARK_MENU_QSS = (
     DESKTOP_QSS
-    + "\nQMenu { background-color: transparent; border: none; border-radius: 10px; padding: 6px 5px; }\n"
+    + "\nQMenu { background-color: transparent; border: none; border-radius: 10px; padding: 6px 5px; }"
+    + "\nQMenu::right-arrow { image: none; width: 0px; height: 0px; }\n"
 )
 
 

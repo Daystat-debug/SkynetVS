@@ -2091,8 +2091,16 @@ class CoreChatPage(QWidget):
         seeds = discover_own_skynet_seed_models(profile_path=self.profile_path)
         if seeds:
             active_id = self._chat_own_seed_id or seeds[0].provider_id
-            for spec in seeds:
-                act_s = menu.addAction(f"Своя сеть · {spec.display_name}")
+            live_specs = [
+                s for s in seeds if not (bool(s.meta.get("immutable_checkpoint")) or "-step" in s.provider_id)
+            ]
+            frozen_specs = [
+                s for s in seeds if (bool(s.meta.get("immutable_checkpoint")) or "-step" in s.provider_id)
+            ]
+
+            def _add_seed_action(target_menu: QMenu, spec, *, pinned_star: bool = False) -> None:
+                prefix = "★ Своя сеть · " if pinned_star else "Своя сеть · "
+                act_s = target_menu.addAction(f"{prefix}{spec.display_name}")
                 act_s.setCheckable(True)
                 act_s.setChecked(self._chat_brain_mode == "own_seed" and active_id == spec.provider_id)
                 act_s.setData(("own_seed", spec.provider_id))
@@ -2100,6 +2108,26 @@ class CoreChatPage(QWidget):
                 act_s.triggered.connect(
                     lambda _c=False, sid=spec.provider_id: self.set_chat_brain_mode("own_seed", own_seed_id=sid)
                 )
+
+            for spec in live_specs:
+                _add_seed_action(menu, spec, pinned_star=False)
+
+            pinned_frozen = [s for s in frozen_specs if bool(s.meta.get("pinned", False))]
+            unpinned_frozen = [s for s in frozen_specs if not bool(s.meta.get("pinned", False))]
+            main_pinned = pinned_frozen[:2]
+            extra_frozen = pinned_frozen[2:] + unpinned_frozen
+
+            for spec in main_pinned:
+                _add_seed_action(menu, spec, pinned_star=True)
+
+            if len(extra_frozen) > 1 or (len(frozen_specs) > 2 and len(extra_frozen) >= 1):
+                sub_title = f"Снимки чекпоинтов ({len(extra_frozen)}) ▸"
+                sub_menu = menu.addMenu(sub_title)
+                for spec in extra_frozen:
+                    _add_seed_action(sub_menu, spec, pinned_star=bool(spec.meta.get("pinned", False)))
+            else:
+                for spec in extra_frozen:
+                    _add_seed_action(menu, spec, pinned_star=False)
         else:
             act_seed_empty = menu.addAction("Своя сеть · Skynet-Seed v0.1 (ожидает рождения)")
             act_seed_empty.setEnabled(False)
@@ -3625,6 +3653,7 @@ class CoreChatPage(QWidget):
                     diag_context=diag_prompt,
                     memory_context=mem_prompt,
                     web_context=web_prompt,
+                    voice_options=dict(self.desktop.options),
                     brain_override=brain_mode,
                     own_seed_id=own_seed_id,
                     gaming_active=gaming_flag,
@@ -3665,10 +3694,14 @@ class CoreChatPage(QWidget):
         item = st.get("item")
         txt = st.get("text_acc") or ""
         if bubble is not None and item is not None and txt:
-            from skynet.nlu.cognitive_core_v2 import normalize_feminine_first_person_ru
+            from skynet.nlu.cognitive_core_v2 import (
+                normalize_persona_gender_ru,
+                resolve_active_tts_voice_gender_v2,
+            )
 
+            eff_g = resolve_active_tts_voice_gender_v2(dict(self.desktop.options))
             try:
-                bubble.set_answer_text(normalize_feminine_first_person_ru(txt))
+                bubble.set_answer_text(normalize_persona_gender_ru(txt, gender=eff_g))
                 self._size_bubble_item(item, bubble)
                 self.messages.scrollToBottom()
             except RuntimeError:
@@ -3720,17 +3753,20 @@ class CoreChatPage(QWidget):
             return
 
         from skynet.nlu.cognitive_core_v2 import (
-            normalize_feminine_first_person_ru,
+            normalize_persona_gender_ru,
+            resolve_active_tts_voice_gender_v2,
             strip_assistant_self_prefix_v2,
         )
 
         final_raw = re.sub(
-            r"<\|/?(?:pad|bos|eos|system|user|intent|assistant|code)\|>",
+            r"<\|/?(?:pad|bos|eos|system|user|intent|assistant|code|calc)\|>",
             "",
             str(getattr(reply, "text", "") or st.get("text_acc") or ""),
         )
-        final_text = normalize_feminine_first_person_ru(
-            strip_assistant_self_prefix_v2(final_raw)
+        eff_g = resolve_active_tts_voice_gender_v2(dict(self.desktop.options))
+        final_text = normalize_persona_gender_ru(
+            strip_assistant_self_prefix_v2(final_raw),
+            gender=eff_g,
         ).strip()
         pred_intent = str(getattr(reply, "predicted_intent", "") or "").strip()
         web_domains = list(st.get("web_domains") or [])
@@ -4106,8 +4142,12 @@ class LearningPage(QWidget):
         self._scenarios: list = []
         self._last_erased_fact: dict | None = None
         self._last_deleted_memory_fact = None
+        self._last_deleted_seed_checkpoint: dict | None = None
         self._memory_card_widgets: list[QWidget] = []
         self._seed_diary_widgets: list[QWidget] = []
+        self._seed_ckpt_row_widgets: list[QWidget] = []
+        self._seed_curriculum_cache_rows: list[dict] = []
+        self._arena_exam_cursor: int = 0
         self._seed_trainer = None
         self._seed_training_busy: bool = False
         self._seed_bg_loop_active: bool = False
@@ -4123,6 +4163,7 @@ class LearningPage(QWidget):
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         body = QWidget(scroll)
+        self._body = body
         body.setMinimumWidth(0)
         body.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
         scroll.setWidget(body)
@@ -4136,6 +4177,8 @@ class LearningPage(QWidget):
         title = QLabel("Обучение и память", body)
         title.setObjectName("PageTitle")
         title.setMinimumWidth(0)
+        title.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
+        self.page_title_label = title
         self.context_combo = _WheelSafeComboBox(body)
         self.context_combo.addItem("Дома", "home")
         self.context_combo.addItem("На работе", "work")
@@ -4152,11 +4195,14 @@ class LearningPage(QWidget):
         banner.setObjectName("MutedNote")
         banner.setWordWrap(True)
         banner.setMinimumWidth(0)
+        banner.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
+        self.banner_label = banner
         root.addWidget(banner)
 
         # Top 6-pill navigation bar STRICTLY ABOVE all cards (zero orphan cards above the menu!)
         self.top_tabs_host = QWidget(body)
         self.top_tabs_host.setObjectName("LearningTopTabsBar")
+        self.top_tabs_host.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
         self.top_tabs_host.setStyleSheet("QWidget#LearningTopTabsBar { background: transparent; border: none; }")
         seg_row = _CompactFlowLayout(self.top_tabs_host, h_spacing=6, v_spacing=6)
         self._section_filter = "all"
@@ -4199,8 +4245,8 @@ class LearningPage(QWidget):
         sdl.addLayout(seed_hdr)
 
         self.seed_subtitle_label = QLabel(
-            "Ступень 0: собственный русский UTF-8 BPE-токенизатор (4096) и трансформер RoPE-GQA-SwiGLU со случайных весов. "
-            "Автоматически уступает ресурсы речи и 3D-играм за < 100 мс.",
+            "Собственный русский UTF-8 BPE-словарь (8192, совместим с 4096), трансформер RoPE-GQA-SwiGLU с защитой от зубрёжки "
+            "(Val-Loss Auto-Stop), точным счётом <|calc|> и двухродовой персоной Ж/М. Уступает речи и играм за < 100 мс.",
             seed_card,
         )
         self.seed_subtitle_label.setObjectName("MutedNote")
@@ -4217,7 +4263,7 @@ class LearningPage(QWidget):
         sml = QVBoxLayout(self.seed_metrics_frame)
         sml.setContentsMargins(10, 8, 10, 8)
         sml.setSpacing(4)
-        self.seed_arch_label = QLabel("Архитектура: Skynet-Seed v0.1 · RoPE-GQA-SwiGLU", self.seed_metrics_frame)
+        self.seed_arch_label = QLabel("Архитектура: Skynet-Seed v0.1 · RoPE-GQA-SwiGLU (BPE 8192)", self.seed_metrics_frame)
         self.seed_arch_label.setTextFormat(Qt.PlainText)
         self.seed_arch_label.setWordWrap(True)
         self.seed_arch_label.setStyleSheet("color:#eaf4f2;font-size:12px;font-weight:600;border:none;background:transparent;")
@@ -4225,7 +4271,7 @@ class LearningPage(QWidget):
         self.seed_progress_label.setTextFormat(Qt.PlainText)
         self.seed_progress_label.setWordWrap(True)
         self.seed_progress_label.setStyleSheet("color:#c7ebe4;font-size:12px;border:none;background:transparent;")
-        self.seed_loss_label = QLabel("Loss: — (зерно ещё не создано)", self.seed_metrics_frame)
+        self.seed_loss_label = QLabel("Loss учебника: — · Проверочный Val Loss: — (зерно ещё не создано)", self.seed_metrics_frame)
         self.seed_loss_label.setTextFormat(Qt.PlainText)
         self.seed_loss_label.setWordWrap(True)
         self.seed_loss_label.setStyleSheet("color:#7ff5e3;font-size:12px;font-weight:700;border:none;background:transparent;")
@@ -4249,6 +4295,8 @@ class LearningPage(QWidget):
         sml.addWidget(self.seed_hw_label)
         sdl.addWidget(self.seed_metrics_frame)
 
+        from skynet.nlu.skynet_seed_curriculum_v2 import TEACHER_TOPIC_SPECS
+
         seed_btns = _CompactFlowLayout(h_spacing=8, v_spacing=6)
         self.btn_seed_primary = QPushButton("Создать зерно с нуля", seed_card)
         self.btn_seed_primary.setObjectName("PrimaryBtn")
@@ -4258,6 +4306,12 @@ class LearningPage(QWidget):
         self.btn_seed_pause = QPushButton("Пауза", seed_card)
         self.btn_seed_pause.setEnabled(False)
         self.btn_seed_pause.setCursor(Qt.PointingHandCursor)
+        self.seed_teacher_topic_combo = _WheelSafeComboBox(seed_card)
+        self.seed_teacher_topic_combo.setMinimumWidth(148)
+        self.seed_teacher_topic_combo.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        self.seed_teacher_topic_combo.setToolTip("Тема новых уроков при генерации от локального Учителя (35B / 8B)")
+        for t_key, t_lbl, _t_tags, _t_desc in TEACHER_TOPIC_SPECS:
+            self.seed_teacher_topic_combo.addItem(t_lbl, t_key)
         self.btn_seed_teacher = QPushButton("+ Уроки от Учителя (35B)", seed_card)
         self.btn_seed_teacher.setCursor(Qt.PointingHandCursor)
         self.btn_seed_checkpoint = QPushButton("Зафиксировать чекпоинт", seed_card)
@@ -4270,18 +4324,45 @@ class LearningPage(QWidget):
         self.btn_seed_reinit = QPushButton("Новое зерно с нуля", seed_card)
         self.btn_seed_reinit.setCursor(Qt.PointingHandCursor)
         self.btn_seed_reinit.hide()
-        for sb_btn in (
+        for sb_w in (
             self.btn_seed_primary,
             self.btn_seed_bg,
             self.btn_seed_pause,
+            self.seed_teacher_topic_combo,
             self.btn_seed_teacher,
             self.btn_seed_checkpoint,
             self.btn_seed_open_chat,
             self.btn_seed_clear_teacher,
             self.btn_seed_reinit,
         ):
-            seed_btns.addWidget(sb_btn)
+            seed_btns.addWidget(sb_w)
         sdl.addLayout(seed_btns)
+
+        # Researcher inline tools row (Live .md Guide, Curriculum Viewer, Open Nursery Folder, Checkpoint Arena A vs B)
+        seed_tools_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        self.btn_seed_guide = QPushButton("? Инструкция по обучению", seed_card)
+        self.btn_seed_guide.setObjectName("QuickChip")
+        self.btn_seed_guide.setCheckable(True)
+        self.btn_seed_guide.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_curriculum_viewer = QPushButton("Просмотр учебника", seed_card)
+        self.btn_seed_curriculum_viewer.setObjectName("QuickChip")
+        self.btn_seed_curriculum_viewer.setCheckable(True)
+        self.btn_seed_curriculum_viewer.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_open_dir = QPushButton("Открыть папку датасетов", seed_card)
+        self.btn_seed_open_dir.setObjectName("QuickChip")
+        self.btn_seed_open_dir.setCursor(Qt.PointingHandCursor)
+        self.btn_seed_arena_toggle = QPushButton("Сравнить чекпоинты (А vs Б)", seed_card)
+        self.btn_seed_arena_toggle.setObjectName("QuickChip")
+        self.btn_seed_arena_toggle.setCheckable(True)
+        self.btn_seed_arena_toggle.setCursor(Qt.PointingHandCursor)
+        for st_btn in (
+            self.btn_seed_guide,
+            self.btn_seed_curriculum_viewer,
+            self.btn_seed_open_dir,
+            self.btn_seed_arena_toggle,
+        ):
+            seed_tools_row.addWidget(st_btn)
+        sdl.addLayout(seed_tools_row)
 
         self.seed_note_label = QLabel("", seed_card)
         self.seed_note_label.setTextFormat(Qt.PlainText)
@@ -4290,6 +4371,241 @@ class LearningPage(QWidget):
         self.seed_note_label.setStyleSheet("color:#8df5e5;font-size:12px;border:none;background:transparent;")
         self.seed_note_label.hide()
         sdl.addWidget(self.seed_note_label)
+
+        # 1) Inline Dark-Glass Live `.md` Guide Panel (`seed-lab-guide.md`, 0 modal windows!)
+        self.seed_guide_panel = QFrame(seed_card)
+        self.seed_guide_panel.setObjectName("SeedGuidePanel")
+        self.seed_guide_panel.setStyleSheet(
+            "QFrame#SeedGuidePanel { background-color: rgba(8, 17, 27, 215); "
+            "border: 1px solid rgba(74, 224, 202, 85); border-radius: 10px; }"
+        )
+        sgp_lay = QVBoxLayout(self.seed_guide_panel)
+        sgp_lay.setContentsMargins(10, 8, 10, 8)
+        sgp_lay.setSpacing(4)
+        self.seed_guide_scroll = QScrollArea(self.seed_guide_panel)
+        self.seed_guide_scroll.setWidgetResizable(True)
+        self.seed_guide_scroll.setFrameShape(QFrame.NoFrame)
+        self.seed_guide_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.seed_guide_scroll.setMinimumHeight(175)
+        self.seed_guide_scroll.setMaximumHeight(255)
+        self.seed_guide_scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
+        guide_inner = QWidget(self.seed_guide_scroll)
+        guide_inner.setStyleSheet("background: transparent;")
+        gi_lay = QVBoxLayout(guide_inner)
+        gi_lay.setContentsMargins(2, 2, 6, 2)
+        self.seed_guide_html_label = QLabel("", guide_inner)
+        self.seed_guide_html_label.setTextFormat(Qt.RichText)
+        self.seed_guide_html_label.setWordWrap(True)
+        self.seed_guide_html_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.seed_guide_html_label.setStyleSheet("background: transparent; border: none;")
+        gi_lay.addWidget(self.seed_guide_html_label)
+        gi_lay.addStretch(1)
+        self.seed_guide_scroll.setWidget(guide_inner)
+        sgp_lay.addWidget(self.seed_guide_scroll)
+        self.seed_guide_panel.hide()
+        sdl.addWidget(self.seed_guide_panel)
+
+        # 2) Inline Curriculum Viewer Panel (`curriculum_cache.jsonl` + `teacher_lessons.jsonl`)
+        self.seed_curriculum_panel = QFrame(seed_card)
+        self.seed_curriculum_panel.setObjectName("SeedCurriculumPanel")
+        self.seed_curriculum_panel.setStyleSheet(
+            "QFrame#SeedCurriculumPanel { background-color: rgba(8, 17, 27, 210); "
+            "border: 1px solid rgba(90, 210, 192, 65); border-radius: 10px; }"
+        )
+        scp_lay = QVBoxLayout(self.seed_curriculum_panel)
+        scp_lay.setContentsMargins(10, 8, 10, 8)
+        scp_lay.setSpacing(6)
+        scp_top = QHBoxLayout()
+        scp_top.setSpacing(8)
+        self.seed_curriculum_filter_input = QLineEdit(self.seed_curriculum_panel)
+        self.seed_curriculum_filter_input.setMinimumWidth(0)
+        self.seed_curriculum_filter_input.setClearButtonEnabled(True)
+        self.seed_curriculum_filter_input.setPlaceholderText(
+            "Фильтр учебника (слово, питон, счёт, облако, намерение, учитель)…"
+        )
+        self.seed_curriculum_count_label = QLabel("Примеров: 0", self.seed_curriculum_panel)
+        self.seed_curriculum_count_label.setObjectName("MutedNote")
+        self.seed_curriculum_count_label.setTextFormat(Qt.PlainText)
+        scp_top.addWidget(self.seed_curriculum_filter_input, 1)
+        scp_top.addWidget(self.seed_curriculum_count_label, 0)
+        self.seed_curriculum_view = QPlainTextEdit(self.seed_curriculum_panel)
+        self.seed_curriculum_view.setReadOnly(True)
+        self.seed_curriculum_view.setMinimumHeight(140)
+        self.seed_curriculum_view.setMaximumHeight(195)
+        self.seed_curriculum_view.setStyleSheet(
+            "QPlainTextEdit { font-family: Consolas, 'Cascadia Mono', monospace; font-size: 11px; "
+            "background: #0a141e; color: #d3ece8; border: 1px solid #1c3540; border-radius: 7px; padding: 6px; }"
+        )
+        scp_lay.addLayout(scp_top)
+        scp_lay.addWidget(self.seed_curriculum_view)
+        self.seed_curriculum_panel.hide()
+        sdl.addWidget(self.seed_curriculum_panel)
+
+        # 3) Inline Checkpoint Arena (`А vs Б` + Unseen Exam Bank, 0 modal windows!)
+        self.seed_arena_panel = QFrame(seed_card)
+        self.seed_arena_panel.setObjectName("SeedArenaPanel")
+        self.seed_arena_panel.setStyleSheet(
+            "QFrame#SeedArenaPanel { background-color: rgba(9, 19, 30, 215); "
+            "border: 1px solid rgba(82, 222, 200, 78); border-radius: 10px; }"
+        )
+        sap_lay = QVBoxLayout(self.seed_arena_panel)
+        sap_lay.setContentsMargins(10, 8, 10, 8)
+        sap_lay.setSpacing(6)
+        sap_cap = QLabel("АРЕНА СРАВНЕНИЯ ЧЕКПОИНТОВ (А VS Б) · НЕЗАУЧЕННЫЙ ЭКЗАМЕН", self.seed_arena_panel)
+        sap_cap.setObjectName("SectionCap")
+        sap_lay.addWidget(sap_cap)
+
+        arena_sel_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        lbl_a = QLabel("Снимок А:", self.seed_arena_panel)
+        lbl_a.setObjectName("MutedNote")
+        self.arena_combo_a = _WheelSafeComboBox(self.seed_arena_panel)
+        self.arena_combo_a.setMinimumWidth(190)
+        self.arena_combo_a.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        lbl_b = QLabel("Снимок Б:", self.seed_arena_panel)
+        lbl_b.setObjectName("MutedNote")
+        self.arena_combo_b = _WheelSafeComboBox(self.seed_arena_panel)
+        self.arena_combo_b.setMinimumWidth(190)
+        self.arena_combo_b.setSizeAdjustPolicy(QComboBox.AdjustToContents)
+        arena_sel_row.addWidget(lbl_a)
+        arena_sel_row.addWidget(self.arena_combo_a)
+        arena_sel_row.addWidget(lbl_b)
+        arena_sel_row.addWidget(self.arena_combo_b)
+        sap_lay.addLayout(arena_sel_row)
+
+        arena_q_row = _CompactFlowLayout(h_spacing=8, v_spacing=6)
+        self.arena_question_input = QLineEdit(self.seed_arena_panel)
+        self.arena_question_input.setMinimumWidth(240)
+        self.arena_question_input.setClearButtonEnabled(True)
+        self.arena_question_input.setPlaceholderText("Вопрос для экзамена двух снимков (напр. вне учебника)…")
+        self.btn_arena_random_q = QPushButton("Случайный вопрос вне учебника", self.seed_arena_panel)
+        self.btn_arena_random_q.setCursor(Qt.PointingHandCursor)
+        self.btn_arena_run = QPushButton("Сравнить ответы", self.seed_arena_panel)
+        self.btn_arena_run.setObjectName("PrimaryBtn")
+        self.btn_arena_run.setCursor(Qt.PointingHandCursor)
+        arena_q_row.addWidget(self.arena_question_input)
+        arena_q_row.addWidget(self.btn_arena_random_q)
+        arena_q_row.addWidget(self.btn_arena_run)
+        sap_lay.addLayout(arena_q_row)
+
+        arena_cols = QHBoxLayout()
+        arena_cols.setSpacing(8)
+        self.arena_col_a = QFrame(self.seed_arena_panel)
+        self.arena_col_a.setObjectName("SeedArenaColA")
+        self.arena_col_a.setMinimumWidth(0)
+        self.arena_col_a.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.arena_col_a.setStyleSheet(
+            "QFrame#SeedArenaColA { background-color: rgba(13, 25, 38, 200); "
+            "border: 1px solid rgba(116, 186, 178, 52); border-radius: 8px; }"
+        )
+        ca_lay = QVBoxLayout(self.arena_col_a)
+        ca_lay.setContentsMargins(9, 7, 9, 7)
+        ca_lay.setSpacing(4)
+        self.arena_title_a = QLabel("Снимок А", self.arena_col_a)
+        self.arena_title_a.setTextFormat(Qt.PlainText)
+        self.arena_title_a.setWordWrap(True)
+        self.arena_title_a.setMinimumWidth(0)
+        self.arena_title_a.setStyleSheet("color:#ffd27a;font-size:11.5px;font-weight:700;border:none;background:transparent;")
+        self.arena_meta_a = QLabel("Намерение: — · Скорость: —", self.arena_col_a)
+        self.arena_meta_a.setTextFormat(Qt.PlainText)
+        self.arena_meta_a.setWordWrap(True)
+        self.arena_meta_a.setMinimumWidth(0)
+        self.arena_meta_a.setStyleSheet("color:#9ab8b3;font-size:11px;border:none;background:transparent;")
+        self.arena_ans_a = QLabel("Нажмите «Случайный вопрос вне учебника» и «Сравнить ответы».", self.arena_col_a)
+        self.arena_ans_a.setTextFormat(Qt.PlainText)
+        self.arena_ans_a.setWordWrap(True)
+        self.arena_ans_a.setMinimumWidth(0)
+        self.arena_ans_a.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.arena_ans_a.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.arena_ans_a.setStyleSheet("color:#eaf4f2;font-size:12px;border:none;background:transparent;")
+        ca_lay.addWidget(self.arena_title_a)
+        ca_lay.addWidget(self.arena_meta_a)
+        ca_lay.addWidget(self.arena_ans_a, 1)
+
+        self.arena_col_b = QFrame(self.seed_arena_panel)
+        self.arena_col_b.setObjectName("SeedArenaColB")
+        self.arena_col_b.setMinimumWidth(0)
+        self.arena_col_b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.arena_col_b.setStyleSheet(
+            "QFrame#SeedArenaColB { background-color: rgba(12, 28, 38, 210); "
+            "border: 1px solid rgba(74, 224, 202, 78); border-radius: 8px; }"
+        )
+        cb_lay = QVBoxLayout(self.arena_col_b)
+        cb_lay.setContentsMargins(9, 7, 9, 7)
+        cb_lay.setSpacing(4)
+        self.arena_title_b = QLabel("Снимок Б", self.arena_col_b)
+        self.arena_title_b.setTextFormat(Qt.PlainText)
+        self.arena_title_b.setWordWrap(True)
+        self.arena_title_b.setMinimumWidth(0)
+        self.arena_title_b.setStyleSheet("color:#7ff5e3;font-size:11.5px;font-weight:700;border:none;background:transparent;")
+        self.arena_meta_b = QLabel("Намерение: — · Скорость: —", self.arena_col_b)
+        self.arena_meta_b.setTextFormat(Qt.PlainText)
+        self.arena_meta_b.setWordWrap(True)
+        self.arena_meta_b.setMinimumWidth(0)
+        self.arena_meta_b.setStyleSheet("color:#9ef7e8;font-size:11px;border:none;background:transparent;")
+        self.arena_ans_b = QLabel("Ответ второго снимка появится здесь бок о бок.", self.arena_col_b)
+        self.arena_ans_b.setTextFormat(Qt.PlainText)
+        self.arena_ans_b.setWordWrap(True)
+        self.arena_ans_b.setMinimumWidth(0)
+        self.arena_ans_b.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.arena_ans_b.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.arena_ans_b.setStyleSheet("color:#eaf8f5;font-size:12px;font-weight:600;border:none;background:transparent;")
+        cb_lay.addWidget(self.arena_title_b)
+        cb_lay.addWidget(self.arena_meta_b)
+        cb_lay.addWidget(self.arena_ans_b, 1)
+
+        arena_cols.addWidget(self.arena_col_a, 1)
+        arena_cols.addWidget(self.arena_col_b, 1)
+        sap_lay.addLayout(arena_cols)
+        self.seed_arena_panel.hide()
+        sdl.addWidget(self.seed_arena_panel)
+
+        # 4) Saved Checkpoints Manager (`0` modal dialogs, Pin `★` + 10 s non-blocking Undo bar)
+        self.seed_checkpoints_cap = QLabel("СОХРАНЁННЫЕ ЧЕКПОИНТЫ ПИТОМНИКА", seed_card)
+        self.seed_checkpoints_cap.setObjectName("SectionCap")
+        self.seed_checkpoints_cap.setWordWrap(True)
+        self.seed_checkpoints_cap.setMinimumWidth(0)
+        self.seed_checkpoints_cap.hide()
+        sdl.addWidget(self.seed_checkpoints_cap)
+
+        self.seed_ckpt_undo_bar = QFrame(seed_card)
+        self.seed_ckpt_undo_bar.setObjectName("ChatUndoBar")
+        scu_lay = QHBoxLayout(self.seed_ckpt_undo_bar)
+        scu_lay.setContentsMargins(10, 6, 10, 6)
+        scu_lay.setSpacing(8)
+        self.seed_ckpt_undo_label = QLabel("Чекпоинт удалён.", self.seed_ckpt_undo_bar)
+        self.seed_ckpt_undo_label.setTextFormat(Qt.PlainText)
+        self.seed_ckpt_undo_label.setWordWrap(True)
+        self.seed_ckpt_undo_label.setStyleSheet("color:#c7f7ee;font-size:12px;border:none;background:transparent;")
+        self.btn_restore_seed_ckpt = QPushButton("Восстановить", self.seed_ckpt_undo_bar)
+        self.btn_restore_seed_ckpt.setObjectName("PrimaryBtn")
+        self.btn_restore_seed_ckpt.setIconSize(QSize(13, 13))
+        self.btn_restore_seed_ckpt.setIcon(make_icon("undo", 13, "#041614"))
+        self.btn_restore_seed_ckpt.setCursor(Qt.PointingHandCursor)
+        self.btn_dismiss_seed_ckpt_undo = QPushButton("", self.seed_ckpt_undo_bar)
+        self.btn_dismiss_seed_ckpt_undo.setObjectName("ChatUndoCloseBtn")
+        self.btn_dismiss_seed_ckpt_undo.setIconSize(QSize(12, 12))
+        self.btn_dismiss_seed_ckpt_undo.setIcon(make_icon("close", 12, "#9debe0"))
+        self.btn_dismiss_seed_ckpt_undo.setFixedSize(26, 26)
+        self.btn_dismiss_seed_ckpt_undo.setToolTip("Скрыть уведомление")
+        self.btn_dismiss_seed_ckpt_undo.setCursor(Qt.PointingHandCursor)
+        scu_lay.addWidget(self.seed_ckpt_undo_label, 1)
+        scu_lay.addWidget(self.btn_restore_seed_ckpt, 0)
+        scu_lay.addWidget(self.btn_dismiss_seed_ckpt_undo, 0)
+        self.seed_ckpt_undo_bar.hide()
+        sdl.addWidget(self.seed_ckpt_undo_bar)
+
+        self._seed_ckpt_undo_timer = QTimer(self)
+        self._seed_ckpt_undo_timer.setSingleShot(True)
+        self._seed_ckpt_undo_timer.setInterval(10_000)
+        self._seed_ckpt_undo_timer.timeout.connect(self._dismiss_seed_ckpt_undo_bar)
+
+        self.seed_checkpoints_host = QWidget(seed_card)
+        self.seed_checkpoints_host.setStyleSheet("background: transparent;")
+        self.seed_checkpoints_layout = QVBoxLayout(self.seed_checkpoints_host)
+        self.seed_checkpoints_layout.setContentsMargins(0, 2, 0, 2)
+        self.seed_checkpoints_layout.setSpacing(5)
+        self.seed_checkpoints_host.hide()
+        sdl.addWidget(self.seed_checkpoints_host)
 
         self.seed_diary_cap = QLabel("ДНЕВНИК ВЗРОСЛЕНИЯ (ДО И ПОСЛЕ · ЭТАЛОННЫЕ ВОПРОСЫ)", seed_card)
         self.seed_diary_cap.setObjectName("SectionCap")
@@ -4313,6 +4629,16 @@ class LearningPage(QWidget):
         self.btn_seed_clear_teacher.clicked.connect(self.clear_seed_teacher_lessons)
         self.btn_seed_checkpoint.clicked.connect(self.freeze_seed_checkpoint)
         self.btn_seed_open_chat.clicked.connect(self.open_seed_in_core_chat)
+        self.btn_seed_guide.toggled.connect(self.toggle_seed_guide_panel)
+        self.btn_seed_curriculum_viewer.toggled.connect(self.toggle_seed_curriculum_panel)
+        self.seed_curriculum_filter_input.textChanged.connect(lambda _t: self._refresh_seed_curriculum_preview())
+        self.btn_seed_open_dir.clicked.connect(self.open_seed_datasets_folder)
+        self.btn_seed_arena_toggle.toggled.connect(self.toggle_seed_arena_panel)
+        self.btn_arena_random_q.clicked.connect(self.pick_random_unseen_arena_question)
+        self.btn_arena_run.clicked.connect(self.run_seed_checkpoint_arena)
+        self.arena_question_input.returnPressed.connect(self.run_seed_checkpoint_arena)
+        self.btn_restore_seed_ckpt.clicked.connect(self.restore_deleted_seed_checkpoint)
+        self.btn_dismiss_seed_ckpt_undo.clicked.connect(self._dismiss_seed_ckpt_undo_bar)
 
         # Unified home for Long-Term Core Memory («Что я помню») directly inside LearningPage (zero redirects!)
         mem_card, mcl = _card(body, spacing=8)
@@ -4681,6 +5007,18 @@ class LearningPage(QWidget):
         self.export_status_label.setStyleSheet("color:#8df5e5;font-size:12px;")
         exl.addWidget(self.export_status_label)
         root.addWidget(ex_card)
+        for _card_w in (
+            self._seed_card,
+            self._memory_card,
+            self._alias_card,
+            self._ph_card,
+            self._q_card,
+            self._f_card,
+            self._sc_card,
+            self._ex_card,
+        ):
+            _card_w.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Maximum)
+        root.addStretch(1)
 
         self.btn_add_short.clicked.connect(self.submit_short_binding)
         self.btn_bind_phrase.clicked.connect(self.submit_phrase_binding)
@@ -5005,20 +5343,362 @@ class LearningPage(QWidget):
         self.seed_note_label.setText(msg)
         self.seed_note_label.show()
 
-    def _sync_seed_buttons(self, *, initialized: bool) -> None:
+    def _sync_seed_buttons(self, *, initialized: bool, overfit_stopped: bool = False) -> None:
         busy = bool(self._seed_training_busy)
+        locked_by_autostop = bool(initialized and overfit_stopped)
         self.btn_seed_primary.setText(
             "Продолжить обучение (+320 шагов)" if initialized else "Создать зерно с нуля"
         )
-        self.btn_seed_primary.setEnabled(not busy)
-        self.btn_seed_bg.setEnabled(not busy)
+        self.btn_seed_primary.setEnabled((not busy) and (not locked_by_autostop))
+        self.btn_seed_bg.setEnabled((not busy) and (not locked_by_autostop))
+        if locked_by_autostop:
+            lock_tip = (
+                "Текущий учебник усвоен без зубрёжки (Val-Loss Auto-Stop). "
+                "Добавьте новые уроки от Учителя (35B) или нажмите «Новое зерно с нуля», "
+                "чтобы продолжить обучение."
+            )
+            self.btn_seed_primary.setToolTip(lock_tip)
+            self.btn_seed_bg.setToolTip(lock_tip)
+        else:
+            self.btn_seed_primary.setToolTip(
+                "Запустить ещё 320 шагов обучения сети на текущем учебнике"
+                if initialized
+                else "Создать русский BPE-словарь 8192 и инициализировать случайные веса зерна"
+            )
+            self.btn_seed_bg.setToolTip(
+                "Мягкое фоновое обучение под защитой термостата NVML и Val-Loss Auto-Stop"
+            )
         self.btn_seed_pause.setEnabled(busy)
+        self.seed_teacher_topic_combo.setEnabled(not busy)
         self.btn_seed_teacher.setEnabled(not busy)
         self.btn_seed_clear_teacher.setEnabled(not busy)
         self.btn_seed_checkpoint.setEnabled((not busy) and initialized)
         self.btn_seed_open_chat.setEnabled((not busy) and initialized)
         self.btn_seed_reinit.setVisible(initialized)
         self.btn_seed_reinit.setEnabled(not busy)
+        self.btn_arena_run.setEnabled(not busy)
+
+    def _dismiss_seed_ckpt_undo_bar(self) -> None:
+        self._seed_ckpt_undo_timer.stop()
+        self._last_deleted_seed_checkpoint = None
+        self.seed_ckpt_undo_bar.hide()
+        has_rows = len(self._seed_ckpt_row_widgets) > 0
+        self.seed_checkpoints_cap.setVisible(has_rows)
+        self.seed_checkpoints_host.setVisible(has_rows)
+
+    def _rebuild_seed_checkpoint_rows(self, frozen_list: list[dict]) -> None:
+        while self.seed_checkpoints_layout.count() > 0:
+            item = self.seed_checkpoints_layout.takeAt(0)
+            w = item.widget() if item is not None else None
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
+        self._seed_ckpt_row_widgets.clear()
+
+        undo_visible = not self.seed_ckpt_undo_bar.isHidden()
+        show_block = bool(frozen_list) or undo_visible
+        self.seed_checkpoints_cap.setVisible(show_block)
+        self.seed_checkpoints_host.setVisible(bool(frozen_list))
+        if not frozen_list:
+            return
+
+        sorted_ckpts = sorted(
+            frozen_list,
+            key=lambda d: (0 if d.get("pinned") else 1, -int(d.get("step") or 0), str(d.get("id") or "")),
+        )
+        for ck in sorted_ckpts:
+            cid = str(ck.get("id") or "")
+            disp = str(ck.get("display_name") or cid)
+            step_n = int(ck.get("step") or 0)
+            loss_v = float(ck.get("loss_current") or 0.0)
+            vloss_v = float(ck.get("val_loss_current") or 0.0)
+            sz_mib = float(ck.get("size_mib") or 0.0)
+            vsz = int(ck.get("vocab_size") or 4096)
+            is_pinned = bool(ck.get("pinned", False))
+
+            row_frame = QFrame(self.seed_checkpoints_host)
+            row_frame.setObjectName("SeedCheckpointRow")
+            row_frame.setStyleSheet(
+                "QFrame#SeedCheckpointRow { background-color: rgba(13, 25, 38, 195); "
+                "border: 1px solid rgba(98, 206, 190, 52); border-radius: 8px; }"
+            )
+            rl = QHBoxLayout(row_frame)
+            rl.setContentsMargins(10, 6, 10, 6)
+            rl.setSpacing(8)
+
+            star_prefix = "★ " if is_pinned else ""
+            val_part = f" · Val {vloss_v:.2f}" if vloss_v > 0.0 else ""
+            info_lbl = QLabel(
+                f"{star_prefix}{disp}  ·  Шаг {step_n}  ·  Loss {loss_v:.2f}{val_part}  ·  BPE {vsz}  ·  {sz_mib:.1f} МБ",
+                row_frame,
+            )
+            info_lbl.setTextFormat(Qt.PlainText)
+            info_lbl.setWordWrap(True)
+            info_lbl.setStyleSheet(
+                f"color:{'#9ef7e8' if is_pinned else '#dff3ef'};font-size:11.5px;font-weight:600;border:none;background:transparent;"
+            )
+
+            btn_pin = QPushButton("★ Закреплён" if is_pinned else "Закрепить", row_frame)
+            btn_pin.setObjectName("QuickChip")
+            btn_pin.setCheckable(True)
+            btn_pin.setChecked(is_pinned)
+            btn_pin.setCursor(Qt.PointingHandCursor)
+            btn_pin.setEnabled(not self._seed_training_busy)
+            btn_pin.clicked.connect(
+                lambda _c=False, ck_id=cid, want=(not is_pinned): self.toggle_pin_seed_checkpoint(ck_id, want)
+            )
+
+            btn_del = QPushButton("Удалить", row_frame)
+            btn_del.setObjectName("DangerBtn")
+            btn_del.setCursor(Qt.PointingHandCursor)
+            btn_del.setEnabled(not self._seed_training_busy)
+            btn_del.clicked.connect(lambda _c=False, ck_id=cid: self.delete_seed_checkpoint_by_id(ck_id))
+
+            rl.addWidget(info_lbl, 1)
+            rl.addWidget(btn_pin, 0)
+            rl.addWidget(btn_del, 0)
+            row_frame.checkpoint_id = cid  # type: ignore[attr-defined]
+            row_frame.btn_pin = btn_pin  # type: ignore[attr-defined]
+            row_frame.btn_delete = btn_del  # type: ignore[attr-defined]
+            self.seed_checkpoints_layout.addWidget(row_frame)
+            self._seed_ckpt_row_widgets.append(row_frame)
+
+    def toggle_pin_seed_checkpoint(self, checkpoint_id: str, pinned: bool) -> bool:
+        if self.desktop.host.closed or self._seed_training_busy:
+            return False
+        from skynet.nlu.skynet_seed_v2 import set_checkpoint_pinned
+
+        prof = Path(self.desktop.host.profile.path).resolve()
+        ok = set_checkpoint_pinned(prof, checkpoint_id, bool(pinned))
+        if ok:
+            state_word = "закреплён в основном меню мозга" if pinned else "откреплён в подменю снимков"
+            self._set_seed_note(f"Чекпоинт {checkpoint_id} {state_word}.")
+            self.refresh_seed_lab_view()
+        return ok
+
+    def delete_seed_checkpoint_by_id(self, checkpoint_id: str) -> bool:
+        if self.desktop.host.closed or self._seed_training_busy:
+            return False
+        from skynet.nlu.skynet_seed_v2 import delete_frozen_checkpoint
+
+        prof = Path(self.desktop.host.profile.path).resolve()
+        shell = getattr(self.desktop, "modern_shell", None)
+        cog = getattr(shell, "cognitive_core", None)
+        if cog is not None and getattr(cog, "_own_seed_id", "") == checkpoint_id:
+            cog.park(only_gpu=True)
+        cp = getattr(shell, "chat_page", None)
+        if cp is not None and getattr(cp, "_chat_own_seed_id", "") == checkpoint_id:
+            cp.set_chat_brain_mode("own_seed", own_seed_id="skynet-seed-v0.1")
+
+        deleted_meta = delete_frozen_checkpoint(prof, checkpoint_id)
+        if deleted_meta is None:
+            return False
+        self._last_deleted_seed_checkpoint = deleted_meta
+        disp = str(deleted_meta.get("display_name") or checkpoint_id)
+        self.seed_ckpt_undo_label.setText(f"Чекпоинт удалён ({disp}).")
+        self.seed_checkpoints_cap.show()
+        self.seed_ckpt_undo_bar.show()
+        self._seed_ckpt_undo_timer.start(10_000)
+        self.refresh_seed_lab_view()
+        return True
+
+    def restore_deleted_seed_checkpoint(self) -> bool:
+        if self.desktop.host.closed or self._seed_training_busy:
+            return False
+        snap = self._last_deleted_seed_checkpoint
+        if not isinstance(snap, dict) or not snap.get("trash_token"):
+            self._dismiss_seed_ckpt_undo_bar()
+            return False
+        from skynet.nlu.skynet_seed_v2 import restore_deleted_checkpoint
+
+        prof = Path(self.desktop.host.profile.path).resolve()
+        ok = restore_deleted_checkpoint(prof, str(snap["trash_token"]))
+        self._dismiss_seed_ckpt_undo_bar()
+        if ok:
+            self._set_seed_note(f"Чекпоинт {snap.get('display_name') or snap.get('checkpoint_id')} восстановлен.")
+        else:
+            self._set_seed_note("Не удалось восстановить чекпоинт из временной корзины.", is_error=True)
+        self.refresh_seed_lab_view()
+        return ok
+
+    def _refresh_seed_guide_content(self, state: dict | None = None) -> str:
+        from skynet.nlu.skynet_seed_v2 import render_seed_lab_guide_markdown
+
+        prof = None if self.desktop.host.closed else Path(self.desktop.host.profile.path).resolve()
+        assets_root = getattr(self.desktop.port.assets, "root", None)
+        st = state if isinstance(state, dict) else (self._get_seed_trainer().read_nursery_state() if self._get_seed_trainer() else {})
+        md_text = render_seed_lab_guide_markdown(st, prof, assets_root=assets_root)
+        self.seed_guide_html_label.setText(render_chat_markdown_html_v2(md_text))
+        return md_text
+
+    def toggle_seed_guide_panel(self, checked: bool) -> None:
+        if checked:
+            self._refresh_seed_guide_content()
+        self.seed_guide_panel.setVisible(bool(checked))
+
+    def _load_seed_curriculum_rows(self) -> list[dict]:
+        from skynet.nlu.skynet_seed_curriculum_v2 import (
+            INTENT_LABELS_RU,
+            build_stage0_seed_curriculum_v2,
+            load_teacher_lessons_v2,
+        )
+
+        rows: list[dict] = []
+        base = build_stage0_seed_curriculum_v2()
+        teach = (
+            load_teacher_lessons_v2(Path(self.desktop.host.profile.path).resolve())
+            if not self.desktop.host.closed
+            else []
+        )
+        for item in (*teach, *base):
+            src_lbl = f"Учитель ({item.teacher_model})" if item.source == "teacher" else "Базовый учебник"
+            it_ru = INTENT_LABELS_RU.get(item.intent_tag, item.intent_tag)
+            rows.append(
+                {
+                    "source": src_lbl,
+                    "intent": item.intent_tag,
+                    "intent_ru": it_ru,
+                    "user_text": item.user_text,
+                    "assistant_text": item.assistant_text,
+                    "search_blob": f"{src_lbl} {item.intent_tag} {it_ru} {item.user_text} {item.assistant_text}".lower().replace("ё", "е"),
+                }
+            )
+        self._seed_curriculum_cache_rows = rows
+        return rows
+
+    def _refresh_seed_curriculum_preview(self) -> int:
+        rows = self._seed_curriculum_cache_rows or self._load_seed_curriculum_rows()
+        q = " ".join(self.seed_curriculum_filter_input.text().lower().replace("ё", "е").split())
+        matched = [r for r in rows if (not q or q in r["search_blob"])]
+        shown = matched[:80]
+        self.seed_curriculum_count_label.setText(
+            f"Найдено: {len(matched)} из {len(rows)}" + (f" (показаны первые {len(shown)})" if len(matched) > len(shown) else "")
+        )
+        lines: list[str] = []
+        for idx, r in enumerate(shown, 1):
+            lines.append(
+                f"{idx}. [{r['source']} · {r['intent_ru']} ({r['intent']})]\n"
+                f"   Вопрос: {r['user_text']}\n"
+                f"   Ответ:  {r['assistant_text']}"
+            )
+        self.seed_curriculum_view.setPlainText("\n\n".join(lines) if lines else "По вашему запросу примеров не найдено.")
+        return len(matched)
+
+    def toggle_seed_curriculum_panel(self, checked: bool) -> None:
+        if checked:
+            self._load_seed_curriculum_rows()
+            self._refresh_seed_curriculum_preview()
+        self.seed_curriculum_panel.setVisible(bool(checked))
+
+    def open_seed_datasets_folder(self) -> bool:
+        if self.desktop.host.closed:
+            return False
+        from skynet.nlu.skynet_seed_v2 import prepare_seed_nursery_files
+
+        prof = Path(self.desktop.host.profile.path).resolve()
+        prep = prepare_seed_nursery_files(prof, retrain_tokenizer=False)
+        nursery_dir = Path(str(prep["seed_dir"])).parent
+        opener = getattr(self, "_folder_opener_fn", None)
+        try:
+            if callable(opener):
+                opener(nursery_dir)
+            elif not getattr(self.desktop, "smoke", False):
+                os.startfile(str(nursery_dir))
+            self._set_seed_note(f"Папка датасетов и чекпоинтов питомника: {nursery_dir}")
+            return True
+        except OSError:
+            self._set_seed_note("Не удалось открыть папку датасетов в Проводнике.", is_error=True)
+            return False
+
+    def _refresh_arena_combos(self) -> None:
+        if self.desktop.host.closed:
+            return
+        from skynet.nlu.skynet_seed_v2 import list_arena_checkpoint_targets
+
+        prof = Path(self.desktop.host.profile.path).resolve()
+        targets = list_arena_checkpoint_targets(prof)
+        prev_a = str(self.arena_combo_a.currentData() or "")
+        prev_b = str(self.arena_combo_b.currentData() or "")
+
+        for cb in (self.arena_combo_a, self.arena_combo_b):
+            cb.blockSignals(True)
+            cb.clear()
+            for t in targets:
+                cb.addItem(str(t["label"]), str(t["target_id"]))
+            cb.blockSignals(False)
+
+        if targets:
+            idx_a = self.arena_combo_a.findData(prev_a)
+            self.arena_combo_a.setCurrentIndex(idx_a if idx_a >= 0 else 0)
+            idx_b = self.arena_combo_b.findData(prev_b)
+            self.arena_combo_b.setCurrentIndex(idx_b if idx_b >= 0 else (len(targets) - 1))
+
+    def toggle_seed_arena_panel(self, checked: bool) -> None:
+        if checked:
+            self._refresh_arena_combos()
+            if not self.arena_question_input.text().strip():
+                self.pick_random_unseen_arena_question()
+        self.seed_arena_panel.setVisible(bool(checked))
+
+    def pick_random_unseen_arena_question(self) -> str:
+        from skynet.nlu.skynet_seed_curriculum_v2 import STAGE0_UNSEEN_EXAM_QUESTIONS
+
+        if not STAGE0_UNSEEN_EXAM_QUESTIONS:
+            return ""
+        item = STAGE0_UNSEEN_EXAM_QUESTIONS[self._arena_exam_cursor % len(STAGE0_UNSEEN_EXAM_QUESTIONS)]
+        self._arena_exam_cursor += 1
+        q_txt = str(item["user_text"])
+        self.arena_question_input.setText(q_txt)
+        return q_txt
+
+    def run_seed_checkpoint_arena(self) -> None:
+        if self._seed_training_busy or self.desktop.host.closed:
+            return
+        q_txt = " ".join(self.arena_question_input.text().strip().split())
+        if not q_txt:
+            q_txt = self.pick_random_unseen_arena_question()
+        ta_id = str(self.arena_combo_a.currentData() or "")
+        tb_id = str(self.arena_combo_b.currentData() or "")
+        if not ta_id or not tb_id:
+            self._set_seed_note("Сначала создайте зерно Skynet-Seed для сравнения в Арене.", is_error=True)
+            return
+
+        from skynet.nlu.cognitive_core_v2 import resolve_active_tts_voice_gender_v2
+        from skynet.nlu.skynet_seed_v2 import compare_seed_checkpoints_v1
+
+        eff_g = "m" if resolve_active_tts_voice_gender_v2(dict(self.desktop.options)) == "male" else "f"
+        prof = Path(self.desktop.host.profile.path).resolve()
+        assets_root = getattr(self.desktop.port.assets, "root", None)
+        tr = self._get_seed_trainer()
+        st_now = tr.read_nursery_state() if tr is not None else {}
+        init_flag = bool(st_now.get("initialized"))
+        overfit_flag = bool(st_now.get("auto_stopped_overfit_guard", False))
+        shell = getattr(self.desktop, "modern_shell", None)
+        cog = getattr(shell, "cognitive_core", None) or getattr(self.desktop, "cognitive_core", None)
+
+        self._seed_training_busy = True
+        self.seed_status_pill.setText("Арена А vs Б…")
+        self.arena_ans_a.setText("Генерирую ответ снимка А…")
+        self.arena_ans_b.setText("Генерирую ответ снимка Б…")
+        self._sync_seed_buttons(initialized=init_flag, overfit_stopped=overfit_flag)
+
+        def _job() -> None:
+            if cog is not None:
+                try:
+                    cog.park(only_gpu=True)
+                except Exception:
+                    pass
+            res = compare_seed_checkpoints_v1(
+                prof,
+                ta_id,
+                tb_id,
+                q_txt,
+                voice_gender=eff_g,
+                assets_root=assets_root,
+            )
+            self._seed_bridge.finished.emit("arena", res)
+
+        threading.Thread(target=_job, name="skynet-seed-arena", daemon=True).start()
 
     def _rebuild_seed_diary_cards(self, diary_entries: list[dict]) -> None:
         while self.seed_diary_layout.count() > 0:
@@ -5204,13 +5884,18 @@ class LearningPage(QWidget):
         st = tr.read_nursery_state()
         init = bool(st.get("initialized"))
         step = int(st.get("step") or 0)
-        params = int(st.get("params_count") or 11_015_040)
+        vocab_sz = int(st.get("vocab_size") or 8192)
+        default_params = 11_015_040 if vocab_sz <= 4096 else 12_587_904
+        params = int(st.get("params_count") or default_params)
         toks = int(st.get("tokens_seen") or 0)
         l0 = float(st.get("loss_initial") or 0.0)
         lc = float(st.get("loss_current") or 0.0)
+        vl0 = float(st.get("val_loss_initial") or 0.0)
+        vlc = float(st.get("val_loss_current") or 0.0)
+        overfit_stopped = bool(st.get("auto_stopped_overfit_guard", False))
         base_cnt = int(st.get("base_lessons_count") or 0)
         teach_cnt = int(st.get("teacher_lessons_count") or 0)
-        frozen_list = st.get("frozen_checkpoints") or []
+        frozen_list = list(st.get("frozen_checkpoints") or [])
         vram = float(st.get("vram_mib") or 0.0)
         temp_c = st.get("gpu_temp_c")
         if temp_c is None:
@@ -5221,7 +5906,7 @@ class LearningPage(QWidget):
 
         params_m = params / 1_000_000.0
         self.seed_arch_label.setText(
-            f"Ступень 0 · Skynet-Seed v0.1 · RoPE-GQA-SwiGLU · {params_m:.2f} млн параметров (FP16, BPE 4096)"
+            f"Skynet-Seed v0.1 · RoPE-GQA-SwiGLU · {params_m:.2f} млн параметров (FP16, BPE {vocab_sz}, Dropout 0.08)"
         )
         ckpt_suffix = f" · Чекпоинтов: {len(frozen_list)}" if frozen_list else ""
         self.seed_progress_label.setText(
@@ -5229,25 +5914,37 @@ class LearningPage(QWidget):
         )
         if not init:
             self.seed_status_pill.setText("Ожидает рождения")
-            self.seed_loss_label.setText("Ошибка Loss: — (нажмите «Создать зерно с нуля»)")
+            self.seed_loss_label.setText(
+                "Loss учебника: — · Проверочный Val Loss: — (нажмите «Создать зерно с нуля»)"
+            )
             self.seed_loss_bar.setValue(0)
         else:
             if self._seed_training_busy:
                 self.seed_status_pill.setText(f"Обучается · Шаг {step}")
+            elif overfit_stopped:
+                self.seed_status_pill.setText(f"Усвоено · Шаг {step}")
+                if not self.seed_note_label.text().strip():
+                    self._set_seed_note(
+                        "Текущий учебник усвоен без зубрёжки (защита от переобучения). "
+                        "Добавьте новые уроки от Учителя перед дальнейшей тренировкой."
+                    )
             elif vram > 0.0:
                 self.seed_status_pill.setText(f"Готова · Шаг {step}")
             else:
                 self.seed_status_pill.setText(f"Шаг {step} · 0 МБ VRAM")
             if l0 > 0.0 and lc > 0.0 and step > 0:
                 drop_x = l0 / max(0.01, lc)
+                val_txt = f"{vlc:.2f}" if vlc > 0.0 else "—"
+                guard_txt = " · Защита от зубрёжки (Auto-Stop)" if overfit_stopped else ""
                 self.seed_loss_label.setText(
-                    f"Ошибка Loss: {l0:.2f} → {lc:.2f} (реальное падение ↓ {drop_x:.1f}×)"
+                    f"Loss учебника: {l0:.2f} → {lc:.2f} (↓ {drop_x:.1f}×) · Проверочный Val Loss: {val_txt}{guard_txt}"
                 )
                 pct = int(max(4.0, min(100.0, (1.0 - (lc / max(l0, 8.0))) * 100.0)))
                 self.seed_loss_bar.setValue(pct)
             else:
+                val0_txt = f"{vl0:.2f}" if vl0 > 0.0 else "—"
                 self.seed_loss_label.setText(
-                    f"Начальный Loss (Шаг 0 · случайные веса): {l0:.2f}"
+                    f"Loss учебника (Шаг 0 · случайные веса): {l0:.2f} · Проверочный Val Loss: {val0_txt}"
                 )
                 self.seed_loss_bar.setValue(2)
 
@@ -5256,7 +5953,15 @@ class LearningPage(QWidget):
             f"Термостат GPU: {temp_txt} (авто-охлаждение >= 58 °C) · VRAM тренера: {vram:.1f} МБ"
         )
         self.btn_seed_clear_teacher.setVisible(teach_cnt > 0)
-        self._sync_seed_buttons(initialized=init)
+        self._sync_seed_buttons(initialized=init, overfit_stopped=overfit_stopped)
+        self._rebuild_seed_checkpoint_rows(frozen_list)
+        if not self.seed_guide_panel.isHidden():
+            self._refresh_seed_guide_content(st)
+        if not self.seed_curriculum_panel.isHidden():
+            self._load_seed_curriculum_rows()
+            self._refresh_seed_curriculum_preview()
+        if not self.seed_arena_panel.isHidden():
+            self._refresh_arena_combos()
         self._rebuild_seed_diary_cards(list(st.get("diary_entries") or ()))
         return st
 
@@ -5267,6 +5972,12 @@ class LearningPage(QWidget):
         st = tr.read_nursery_state()
         if not st.get("initialized"):
             self.create_seed_from_scratch()
+        elif st.get("auto_stopped_overfit_guard"):
+            self._set_seed_note(
+                "Текущий учебник усвоен без зубрёжки (защита от переобучения). "
+                "Добавьте новые уроки от Учителя перед дальнейшей тренировкой."
+            )
+            self._sync_seed_buttons(initialized=True, overfit_stopped=True)
         else:
             self.run_seed_training_steps(steps=320, background_loop=False)
 
@@ -5277,7 +5988,7 @@ class LearningPage(QWidget):
         self._seed_training_busy = True
         self._seed_bg_loop_active = False
         self.seed_status_pill.setText("Рождение зерна…")
-        self._set_seed_note("Обучаю русский BPE-токенизатор (4096) и инициализирую случайные веса Skynet-Seed v0.1…")
+        self._set_seed_note("Обучаю русский BPE-словарь (8192) и инициализирую случайные веса Skynet-Seed v0.1…")
         self._sync_seed_buttons(initialized=False)
 
         def _job() -> None:
@@ -5290,11 +6001,19 @@ class LearningPage(QWidget):
         tr = self._get_seed_trainer()
         if tr is None or self._seed_training_busy:
             return
+        st_cur = tr.read_nursery_state()
+        if st_cur.get("initialized") and st_cur.get("auto_stopped_overfit_guard"):
+            self._set_seed_note(
+                "Текущий учебник усвоен без зубрёжки (защита от переобучения). "
+                "Добавьте новые уроки от Учителя перед дальнейшей тренировкой."
+            )
+            self._sync_seed_buttons(initialized=True, overfit_stopped=True)
+            return
         self._seed_training_busy = True
         self._seed_bg_loop_active = bool(background_loop)
         mode_lbl = "Фоновое обучение" if background_loop else f"Обучение (+{int(steps)} шагов)"
         self.seed_status_pill.setText(f"{mode_lbl}…")
-        self._set_seed_note(f"{mode_lbl} запущено в холодном режиме под защитой термостата NVML…")
+        self._set_seed_note(f"{mode_lbl} запущено в холодном режиме под защитой термостата NVML и Val-Loss Auto-Stop…")
         self._sync_seed_buttons(initialized=True)
 
         def _job() -> None:
@@ -5315,7 +6034,11 @@ class LearningPage(QWidget):
                     diary_milestones=[100, 320, 640, 960],
                     on_progress=lambda p: self._seed_bridge.progress.emit(p),
                 )
-                if not last_res.get("ok") or last_res.get("paused"):
+                if (
+                    not last_res.get("ok")
+                    or last_res.get("paused")
+                    or last_res.get("auto_stopped_overfit_guard")
+                ):
                     break
             self._seed_bridge.finished.emit("bg_train", last_res)
 
@@ -5371,16 +6094,26 @@ class LearningPage(QWidget):
         if tr is not None and tr.is_running():
             tr.park()
 
+        selected_topic = str(self.seed_teacher_topic_combo.currentData() or "all")
+        selected_topic_lbl = self.seed_teacher_topic_combo.currentText() or "Все темы"
         self._seed_training_busy = True
         self.seed_status_pill.setText("Генерация уроков Учителя…")
-        self._set_seed_note("Учитель 35B генерирует и проверяет новые русские уроки через валидатор A2/DLP…")
+        self._set_seed_note(
+            f"Учитель 35B генерирует и проверяет новые русские уроки по теме «{selected_topic_lbl}» через валидатор A2/DLP…"
+        )
         self._sync_seed_buttons(initialized=bool(tr and tr.read_nursery_state().get("initialized")))
         prof = Path(self.desktop.host.profile.path).resolve()
 
         def _job() -> None:
             from skynet.nlu.skynet_seed_curriculum_v2 import generate_teacher_lessons_via_core_v2
 
-            res = generate_teacher_lessons_via_core_v2(cog, prof, count=8, preferred_brain="moe_35b")
+            res = generate_teacher_lessons_via_core_v2(
+                cog,
+                prof,
+                count=8,
+                topic=selected_topic,
+                preferred_brain="moe_35b",
+            )
             self._seed_bridge.finished.emit("teacher", res)
 
         threading.Thread(target=_job, name="skynet-seed-teacher", daemon=True).start()
@@ -5420,6 +6153,7 @@ class LearningPage(QWidget):
     def _on_seed_train_progress(self, msg: dict) -> None:
         step = int(msg.get("step") or 0)
         loss = float(msg.get("loss") or 0.0)
+        vloss = float(msg.get("val_loss") or 0.0)
         l0 = float(msg.get("loss_initial") or 8.3)
         toks = int(msg.get("tokens_seen") or 0)
         temp_c = msg.get("gpu_temp_c")
@@ -5427,7 +6161,10 @@ class LearningPage(QWidget):
         cooling = bool(msg.get("thermostat_cooling"))
         self.seed_status_pill.setText(f"Обучается · Шаг {step}")
         drop_x = l0 / max(0.01, loss) if loss > 0.0 else 1.0
-        self.seed_loss_label.setText(f"Ошибка Loss: {l0:.2f} → {loss:.2f} (↓ {drop_x:.1f}×)")
+        val_txt = f"{vloss:.2f}" if vloss > 0.0 else "—"
+        self.seed_loss_label.setText(
+            f"Loss учебника: {l0:.2f} → {loss:.2f} (↓ {drop_x:.1f}×) · Проверочный Val Loss: {val_txt}"
+        )
         pct = int(max(4.0, min(100.0, (1.0 - (loss / max(l0, 8.0))) * 100.0)))
         self.seed_loss_bar.setValue(pct)
         t_str = f"{float(temp_c):.0f} °C" if isinstance(temp_c, (int, float)) else "н/д"
@@ -5439,28 +6176,68 @@ class LearningPage(QWidget):
         self._seed_training_busy = False
         self._seed_bg_loop_active = False
         res = res_obj if isinstance(res_obj, dict) else {"ok": False, "error": "invalid_result"}
+        if kind == "arena":
+            if res.get("ok"):
+                ra = res.get("a") if isinstance(res.get("a"), dict) else {}
+                rb = res.get("b") if isinstance(res.get("b"), dict) else {}
+                for r_side, t_lbl, m_lbl, a_lbl, prefix_s in (
+                    (ra, self.arena_title_a, self.arena_meta_a, self.arena_ans_a, "Снимок А"),
+                    (rb, self.arena_title_b, self.arena_meta_b, self.arena_ans_b, "Снимок Б"),
+                ):
+                    t_lbl.setText(f"{prefix_s} · {r_side.get('label') or '—'}")
+                    it_raw = str(r_side.get("predicted_intent") or "").strip()
+                    it_cap = CoreChatPage._format_intent_caption_ru(it_raw) if it_raw else "Намерение: нет тега"
+                    calc_note = " · <|calc|>" if r_side.get("calc_used") else ""
+                    m_lbl.setText(
+                        f"{it_cap}{calc_note} · {float(r_side.get('tok_per_sec') or 0.0):.1f} ток/с "
+                        f"(отклик {float(r_side.get('ttft_ms') or 0.0):.0f} мс)"
+                    )
+                    raw_arena_txt = str(r_side.get("text") or "(пустой ответ)")
+                    wrapped_arena_txt = re.sub(r"(\S{32})(?=\S)", lambda m: m.group(1) + "\u200b", raw_arena_txt)
+                    a_lbl.setText(wrapped_arena_txt)
+                self._set_seed_note(f"Арена А vs Б завершена для вопроса: «{res.get('question', '')}».")
+            else:
+                self._set_seed_note(f"Ошибка сравнения в Арене: {res.get('error')}", is_error=True)
+            self.refresh_seed_lab_view()
+            return
+
         if not res.get("ok"):
             self._set_seed_note(f"Операция Skynet-Seed завершилась с ошибкой: {res.get('error')}", is_error=True)
         elif kind == "init":
             l0 = float(res.get("loss_initial") or 0.0)
+            vl0 = float(res.get("val_loss_initial") or 0.0)
+            vsz = int(res.get("vocab_size") or 8192)
             self._set_seed_note(
-                f"Зерно Skynet-Seed v0.1 рождено с нуля (Шаг 0, начальный Loss {l0:.2f}). "
+                f"Зерно Skynet-Seed v0.1 рождено с нуля (Шаг 0, BPE {vsz}, Loss {l0:.2f}, Val Loss {vl0:.2f}). "
                 "Нажмите «Продолжить обучение (+320 шагов)», чтобы вырастить осмысленную русскую речь."
             )
         elif kind in ("train", "bg_train"):
             step = int(res.get("step") or 0)
             lc = float(res.get("loss_current") or 0.0)
-            if res.get("paused"):
-                self._set_seed_note(f"Обучение поставлено на паузу на шаге {step} (текущий Loss {lc:.2f}).")
+            vlc = float(res.get("val_loss_current") or 0.0)
+            if res.get("auto_stopped_overfit_guard"):
+                self._set_seed_note(
+                    "Текущий учебник усвоен без зубрёжки (защита от переобучения). "
+                    "Добавьте новые уроки от Учителя перед дальнейшей тренировкой."
+                )
+            elif res.get("paused"):
+                self._set_seed_note(
+                    f"Обучение поставлено на паузу на шаге {step} (Loss учебника {lc:.2f}, Val Loss {vlc:.2f})."
+                )
             else:
                 self._set_seed_note(
-                    f"Обучение завершено: шаг {step}, Loss снижен до {lc:.2f}. Дневник взросления обновлён!"
+                    f"Обучение завершено: шаг {step}, Loss учебника {lc:.2f}, Проверочный Val Loss {vlc:.2f}. "
+                    "Дневник взросления обновлён!"
                 )
         elif kind == "teacher":
             added = int(res.get("added") or 0)
+            rej = int(res.get("rejected") or 0)
             t_mod = str(res.get("teacher_model") or "Учителя")
+            t_lbl = str(res.get("topic_label") or "Все темы")
+            rej_note = f", отбраковано валидатором: {rej}" if rej > 0 else ""
             self._set_seed_note(
-                f"Добавлено {added} проверенных уроков от {t_mod} (всего уроков Учителя: {res.get('total_teacher_lessons', 0)})."
+                f"Тема «{t_lbl}»: добавлено {added} проверенных уроков от {t_mod}{rej_note} "
+                f"(всего уроков Учителя: {res.get('total_teacher_lessons', 0)})."
             )
         self.refresh_seed_lab_view()
 
@@ -10269,6 +11046,8 @@ class DiagnosticsPage(QWidget):
         self.btn_trace_filter_actions.setCheckable(True)
         self.btn_trace_filter_system = QPushButton("Система и сбои", trace_card)
         self.btn_trace_filter_system.setCheckable(True)
+        self.btn_trace_filter_seed = QPushButton("Обучение сети", trace_card)
+        self.btn_trace_filter_seed.setCheckable(True)
         _flt_btn_qss = (
             "QPushButton { padding: 3px 9px; font-size: 11.5px; border-radius: 6px; "
             "border: 1px solid #264954; background: #102127; color: #b7d3d0; } "
@@ -10280,6 +11059,7 @@ class DiagnosticsPage(QWidget):
             "perf": self.btn_trace_filter_perf,
             "actions": self.btn_trace_filter_actions,
             "system": self.btn_trace_filter_system,
+            "seed_training": self.btn_trace_filter_seed,
         }
         self._trace_filter_group = QButtonGroup(self)
         self._trace_filter_group.setExclusive(True)
@@ -10444,6 +11224,8 @@ class DiagnosticsPage(QWidget):
             return "actions"
         if self.btn_trace_filter_system.isChecked():
             return "system"
+        if self.btn_trace_filter_seed.isChecked():
+            return "seed_training"
         return "all"
 
     def set_trace_filter(self, mode: str) -> None:
@@ -10468,7 +11250,12 @@ class DiagnosticsPage(QWidget):
         base_dir = self._trace_base_dir()
         retention = trace.get_retention_days(base_dir=base_dir)
         cat = self.trace_filter_mode()
-        daily_items = trace.list_daily_logs(base_dir=base_dir, category=cat)
+        if cat == "seed_training":
+            from skynet.nlu.skynet_seed_v2 import list_seed_training_daily_logs
+
+            daily_items = list_seed_training_daily_logs(base_dir=base_dir)
+        else:
+            daily_items = trace.list_daily_logs(base_dir=base_dir, category=cat)
         cur_day = self._selected_trace_day()
         avail_days = [d for d, _p in daily_items]
         if cur_day and cur_day not in avail_days:
@@ -10523,10 +11310,37 @@ class DiagnosticsPage(QWidget):
         trace = get_voice_trace()
         sel_day = self._selected_trace_day()
         cat = self.trace_filter_mode()
+        base_dir = self._trace_base_dir()
+        if cat == "seed_training":
+            from skynet.nlu.skynet_seed_v2 import (
+                format_seed_training_log_text,
+                get_seed_training_log_seq,
+                read_seed_training_daily_log,
+            )
+
+            if sel_day:
+                if not force:
+                    return
+                self.trace_view.setPlainText(
+                    read_seed_training_daily_log(sel_day, tail_lines=400, base_dir=base_dir)
+                )
+                return
+            seed_seq = get_seed_training_log_seq()
+            if not force and getattr(self, "_last_seed_trace_seq", -1) == seed_seq:
+                return
+            self._last_seed_trace_seq = seed_seq
+            sb = self.trace_view.verticalScrollBar()
+            was_at_bottom = (sb.value() >= sb.maximum() - 4) if sb is not None else True
+            prev_val = sb.value() if sb is not None else 0
+            self.trace_view.setPlainText(format_seed_training_log_text(base_dir=base_dir))
+            if sb is not None:
+                sb.setValue(sb.maximum() if was_at_bottom else min(prev_val, sb.maximum()))
+            return
+
         if sel_day:
             if not force:
                 return
-            txt = trace.read_daily_log(sel_day, tail_lines=400, base_dir=self._trace_base_dir(), category=cat)
+            txt = trace.read_daily_log(sel_day, tail_lines=400, base_dir=base_dir, category=cat)
             self.trace_view.setPlainText(txt)
             return
         seq = trace.seq()
@@ -10550,9 +11364,18 @@ class DiagnosticsPage(QWidget):
 
         sel_day = self._selected_trace_day()
         cat = self.trace_filter_mode()
-        if sel_day:
+        base_dir = self._trace_base_dir()
+        if cat == "seed_training":
+            from skynet.nlu.skynet_seed_v2 import read_seed_training_daily_log, tail_seed_training_log
+
+            if sel_day:
+                raw_txt = read_seed_training_daily_log(sel_day, tail_lines=120, base_dir=base_dir)
+                lines = raw_txt.splitlines() if raw_txt else []
+            else:
+                lines = tail_seed_training_log(120, base_dir=base_dir)
+        elif sel_day:
             raw_txt = get_voice_trace().read_daily_log(
-                sel_day, tail_lines=120, base_dir=self._trace_base_dir(), category=cat
+                sel_day, tail_lines=120, base_dir=base_dir, category=cat
             )
             lines = raw_txt.splitlines() if raw_txt else []
         else:
@@ -10578,6 +11401,7 @@ class DiagnosticsPage(QWidget):
             "perf": "perf_trace",
             "actions": "actions_windows",
             "system": "system_health",
+            "seed_training": "seed_training",
         }.get(cat, "voice_nlu_trace")
         path: Path | None = None
         if sel_day:
@@ -10610,11 +11434,17 @@ class DiagnosticsPage(QWidget):
             return False
 
     def clear_trace_log(self) -> None:
+        from skynet.nlu.skynet_seed_v2 import clear_seed_training_log, get_seed_training_log_seq
         from skynet.voice import get_voice_trace
 
-        trace = get_voice_trace()
-        trace.clear()
-        self._last_trace_seq = trace.seq()
+        cat = self.trace_filter_mode()
+        if cat == "seed_training":
+            clear_seed_training_log(base_dir=self._trace_base_dir())
+            self._last_seed_trace_seq = get_seed_training_log_seq()
+        else:
+            trace = get_voice_trace()
+            trace.clear()
+            self._last_trace_seq = trace.seq()
         self.trace_view.clear()
         self.trace_status_label.setText("Журнал очищен.")
 

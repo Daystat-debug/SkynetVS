@@ -8123,6 +8123,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         from skynet import voice as skynet_voice
         from skynet.nlu.cognitive_core_v2 import (
             VoiceSentenceChunker,
+            resolve_active_tts_voice_gender_v2,
             strip_markdown_for_voice_v2,
             voice_history_message_limit_v2,
         )
@@ -8235,12 +8236,14 @@ class ProductionDesktopShell(DesktopShellCoordinator):
         smoke_flag = bool(self.desktop.smoke)
         web_fetcher = getattr(self, "_web_fetcher_fn", None)
         eff_voice_reg = self.effective_voice_register()
+        eff_voice_opts = dict(self.desktop.options)
+        eff_voice_gender = resolve_active_tts_voice_gender_v2(eff_voice_opts)
         eff_spk_name = str(speaker_name or "").strip()
         eff_spk_role = str(speaker_role or "").strip().lower()
         voice_max_tok = 96 if eff_voice_reg == "gaming" else (128 if eff_voice_reg == "night" else 160)
 
         def _worker() -> None:
-            chunker = VoiceSentenceChunker(min_chars=24, max_chars=220)
+            chunker = VoiceSentenceChunker(min_chars=24, max_chars=220, gender=eff_voice_gender)
             sent_list: list[str] = []
             web_prompt = ""
             if use_web_voice and not cancel_ev.is_set():
@@ -8292,6 +8295,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     speaker_name=eff_spk_name,
                     speaker_role=eff_spk_role,
                     voice_register=eff_voice_reg,
+                    voice_options=eff_voice_opts,
                     gaming_active=gaming_flag,
                     on_delta=_on_delta,
                     cancel_event=cancel_ev,
@@ -8301,7 +8305,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
                     for s in chunker.flush():
                         _emit_sentence(s)
                     if not sent_list and reply.ok and reply.text:
-                        cleaned_all = strip_markdown_for_voice_v2(reply.text)
+                        cleaned_all = strip_markdown_for_voice_v2(reply.text, gender=eff_voice_gender)
                         if cleaned_all:
                             _emit_sentence(cleaned_all)
             except Exception as exc:
@@ -8320,13 +8324,17 @@ class ProductionDesktopShell(DesktopShellCoordinator):
     def _on_cognitive_voice_delta(self, run_id: int, tok: str) -> None:
         if run_id != self._cognitive_run_id or not self._cognitive_active:
             return
-        from skynet.nlu.cognitive_core_v2 import strip_markdown_for_voice_v2
+        from skynet.nlu.cognitive_core_v2 import (
+            resolve_active_tts_voice_gender_v2,
+            strip_markdown_for_voice_v2,
+        )
 
         self._cognitive_text_acc += str(tok or "")
         now_m = time.monotonic()
         if (now_m - self._cognitive_last_ui_ts) >= 0.04:
             self._cognitive_last_ui_ts = now_m
-            clean = strip_markdown_for_voice_v2(self._cognitive_text_acc)
+            eff_g = resolve_active_tts_voice_gender_v2(dict(self.desktop.options))
+            clean = strip_markdown_for_voice_v2(self._cognitive_text_acc, gender=eff_g)
             if clean:
                 self.state.last_result_text = clean
                 self._apply_all()
@@ -8336,6 +8344,7 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             return
         from skynet import voice as skynet_voice
         from skynet.nlu.cognitive_core_v2 import (
+            resolve_active_tts_voice_gender_v2,
             save_cognitive_voice_history_v2,
             strip_markdown_for_voice_v2,
             voice_history_message_limit_v2,
@@ -8350,7 +8359,8 @@ class ProductionDesktopShell(DesktopShellCoordinator):
             self.poll_voice(force=True)
             return
         if getattr(reply, "ok", False) and str(getattr(reply, "text", "") or "").strip():
-            clean_ans = strip_markdown_for_voice_v2(str(reply.text))
+            eff_g = resolve_active_tts_voice_gender_v2(dict(self.desktop.options))
+            clean_ans = strip_markdown_for_voice_v2(str(reply.text), gender=eff_g)
             self.state.last_result_text = clean_ans
             self.state.update_pending_journal_or_add(
                 prompt_txt,

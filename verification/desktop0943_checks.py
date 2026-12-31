@@ -1154,6 +1154,7 @@ def check_group5_live_dialogue_window_triple_shield(app: QApplication, assets: A
 
                 # 5E. SHIELD 3: Game immunity in both `light_3d` and `heavy_3d`!
                 for tier_lvl in ("light_3d", "heavy_3d"):
+                    shell._last_gaming_load_level = "none"
                     assert shell.open_dialogue_followup_window(8) is True
                     with patch.object(shell, "_current_gaming_load_level", return_value=tier_lvl):
                         assert shell.can_open_dialogue_followup_window() is False

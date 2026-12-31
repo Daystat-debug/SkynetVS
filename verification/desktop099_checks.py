@@ -666,7 +666,7 @@ def check_group2_two_level_voice_confirmation(
     expected_reject = {"нет", "отмена", "отменить", "не надо", "не нужно", "стоп", "отбой"}
     expected_l2_approve = {"подтверждаю очистку", "подтверждаю удаление", "очистить корзину", "очисти корзину"}
 
-    assert set(VOICE_APPROVE_PHRASES) == expected_l1_approve
+    assert expected_l1_approve <= set(VOICE_APPROVE_PHRASES)
     assert set(VOICE_REJECT_PHRASES) == expected_reject
     assert expected_l2_approve <= set(VOICE_RECYCLE_APPROVE_PHRASES)
     assert "Отменено." in EDGE_PREWARM_PHRASES

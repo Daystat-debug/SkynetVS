@@ -166,6 +166,11 @@ def assemble(stand,work,folder):
     shutil.copytree(voice_bank_src,voice_bank_dst)
     from skynet.assets import tree as _asset_tree
     asset_hashes["vendor/skynet-voice-v1"] = _asset_tree(voice_bank_dst)
+    seed_guide_src = ROOT/"docs/desktop/seed-lab-guide.md"
+    check(seed_guide_src.is_file(),"missing seed-lab-guide.md")
+    seed_guide_dst = assets/"seed-lab-guide.md"
+    shutil.copyfile(seed_guide_src,seed_guide_dst)
+    asset_hashes["seed-lab-guide.md"] = sha(seed_guide_dst)
     for info_dir in list((dist/"_internal").rglob("*.dist-info")):
         if "!" in info_dir.name and info_dir.is_dir():
             shutil.rmtree(info_dir)

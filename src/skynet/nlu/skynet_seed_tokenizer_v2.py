@@ -6,7 +6,8 @@ Base alphabet (266 tokens):
       0: `<|pad|>`, 1: `<|bos|>`, 2: `<|eos|>`, 3: `<|system|>`, 4: `<|user|>`,
       5: `<|intent|>`, 6: `<|/intent|>`, 7: `<|assistant|>`, 8: `<|code|>`, 9: `<|/code|>`
   - 256 raw UTF-8 byte tokens (`10..265`: byte value `b` -> token ID `b + 10`)
-  - Learned BPE merges from scratch (`266 .. vocab_size - 1`, default `4096`, up to `32768`).
+  - Learned BPE merges from scratch (`266 .. vocab_size - 1`, default `8192`, backwards-compatible with `4096`, up to `32768`).
+  - Neuro-symbolic reflex tags `<|calc|>...<|/calc|>` atomicized cleanly in pre-tokenization and stripped from visible streams.
 """
 from __future__ import annotations
 
@@ -32,6 +33,8 @@ INTENT_CLOSE_TOKEN = "<|/intent|>"
 ASSISTANT_TOKEN = "<|assistant|>"
 CODE_OPEN_TOKEN = "<|code|>"
 CODE_CLOSE_TOKEN = "<|/code|>"
+CALC_OPEN_TOKEN = "<|calc|>"
+CALC_CLOSE_TOKEN = "<|/calc|>"
 
 PAD_ID = 0
 BOS_ID = 1
@@ -62,17 +65,19 @@ ID_TO_SPECIAL_TOKEN: dict[int, str] = {idx: tok for idx, tok in enumerate(SPECIA
 BYTE_TOKEN_OFFSET = 10
 NUM_RAW_BYTES = 256
 BASE_VOCAB_SIZE = BYTE_TOKEN_OFFSET + NUM_RAW_BYTES  # 266
-DEFAULT_STAGE0_VOCAB_SIZE = 4096
+LEGACY_STAGE0_VOCAB_SIZE = 4096
+DEFAULT_STAGE0_VOCAB_SIZE = 8192
 MAX_SUPPORTED_VOCAB_SIZE = 32768
 
 _SPECIAL_SPLIT_RE = re.compile(
     "(" + "|".join(re.escape(tok) for tok in SPECIAL_TOKENS_V1) + ")"
 )
+_CALC_BLOCK_STRIP_RE = re.compile(r"<\|calc\|>[\s\S]*?<\|/calc\|>")
 
-# Lossless pre-tokenizer partitioning all Unicode text into words (with optional single leading ASCII space),
-# 1..3-digit number groups, punctuation runs, and whitespace/newline runs.
+# Lossless pre-tokenizer partitioning all Unicode text into neuro-symbolic `<|calc|>` tags,
+# words (with optional single leading ASCII space), 1..3-digit number groups, punctuation runs, and whitespace runs.
 _PRETOKENIZE_RE = re.compile(
-    r" ?[А-Яа-яЁёA-Za-z]+| ?[0-9]{1,3}| ?[^\sА-Яа-яЁёA-Za-z0-9]+|\s+"
+    r"<\|/?calc\|>| ?[А-Яа-яЁёA-Za-z]+| ?[0-9]{1,3}| ?[^\sА-Яа-яЁёA-Za-z0-9]+|\s+"
 )
 
 
@@ -476,7 +481,7 @@ class SkynetSeedTokenizerV1:
             if not isinstance(item, (list, tuple)) or len(item) != 2:
                 raise ValueError(f"invalid_merge_entry: {item!r}")
             merges_parsed.append((int(item[0]), int(item[1])))
-        vs = int(doc.get("vocab_size") or max(DEFAULT_STAGE0_VOCAB_SIZE, BASE_VOCAB_SIZE + len(merges_parsed)))
+        vs = int(doc.get("vocab_size") or max(LEGACY_STAGE0_VOCAB_SIZE, BASE_VOCAB_SIZE + len(merges_parsed)))
         return cls(merges_parsed, target_vocab_size=vs)
 
     def save(self, path: Path | str) -> Path:
@@ -522,6 +527,31 @@ class SeedStreamDecoderV1:
         self._visible_bytes = bytearray()
         self.predicted_intent: str = ""
         self._visible_emitted_any = False
+        self._calc_hold_text: str = ""
+
+    def _filter_calc_tags_incremental(self, chunk: str, *, final: bool = False) -> str:
+        if not chunk and not self._calc_hold_text:
+            return ""
+        buf = self._calc_hold_text + chunk
+        self._calc_hold_text = ""
+        buf = _CALC_BLOCK_STRIP_RE.sub("", buf)
+        if not final:
+            open_idx = buf.find(CALC_OPEN_TOKEN)
+            if open_idx >= 0:
+                emit_part = buf[:open_idx]
+                self._calc_hold_text = buf[open_idx:]
+                if len(self._calc_hold_text) > 160:
+                    # Malformed unclosed tag safety release
+                    emit_part += self._calc_hold_text.replace(CALC_OPEN_TOKEN, "").replace(CALC_CLOSE_TOKEN, "")
+                    self._calc_hold_text = ""
+                return emit_part
+            # Hold possible partial prefix of `<|calc|>` or `<|/calc|>` at end of chunk
+            for tag in (CALC_OPEN_TOKEN, CALC_CLOSE_TOKEN):
+                for plen in range(len(tag) - 1, 1, -1):
+                    if buf.endswith(tag[:plen]):
+                        self._calc_hold_text = buf[-plen:]
+                        return buf[:-plen]
+        return buf.replace(CALC_OPEN_TOKEN, "").replace(CALC_CLOSE_TOKEN, "")
 
     @staticmethod
     def _pop_complete_utf8(buf: bytearray) -> str:
@@ -604,7 +634,7 @@ class SeedStreamDecoderV1:
             return (None, "")
 
         self._visible_bytes.extend(raw_b)
-        delta = self._pop_complete_utf8(self._visible_bytes)
+        delta = self._filter_calc_tags_incremental(self._pop_complete_utf8(self._visible_bytes), final=False)
         if not self._visible_emitted_any and delta:
             delta = delta.lstrip()
             if delta:
@@ -617,10 +647,13 @@ class SeedStreamDecoderV1:
             self._visible_bytes.extend(self._intent_bytes)
             self._intent_bytes.clear()
             self._in_intent = False
-        if not self._visible_bytes:
+        rem_utf8 = ""
+        if self._visible_bytes:
+            rem_utf8 = bytes(self._visible_bytes).decode("utf-8", errors="replace")
+            self._visible_bytes.clear()
+        rem = self._filter_calc_tags_incremental(rem_utf8, final=True)
+        if not rem:
             return ""
-        rem = bytes(self._visible_bytes).decode("utf-8", errors="replace")
-        self._visible_bytes.clear()
         if not self._visible_emitted_any:
             rem = rem.lstrip()
         return rem

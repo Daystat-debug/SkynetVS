@@ -1,0 +1,455 @@
+{
+  "release": "0.9.45",
+  "channel": "lab",
+  "build": "build101-lab-0945-a1",
+  "previous_build": "build100-lab-0944-a1",
+  "base_commit": "12deb1a9aa42f97447b47f2181e24b48624d71a7",
+  "stage": "STAGE_B_LIVE_WIN11_PASS_READY_FOR_LAB",
+  "title": "Осмысленный рост Skynet-Seed без зубрёжки (Val-Loss Auto-Stop, Dropout 0.08, 8192 BPE, 3150 уроков), нейро-символьный счёт <|calc|> и слоты A2, двухродовая персона Ж / М без переобучения, Живой .md-Гид, Арена чекпоинтов (24/24) и 5-й журнал seed_training_*.log",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230",
+  "artifacts": {
+    "pin": "74bdff5cd54b0e4cc8176ef9f9763625dd5df82bfcb0283e85a3ae5e84d39c39",
+    "slot": "slot-2952ae6843e9",
+    "previous_slot": "slot-016eefc28d9b",
+    "tree": "971d22b597b222e3182b8f24928789cc8c297e63",
+    "zip_bytes": 252687864,
+    "zip_files": 697,
+    "zip_includes_seed_lab_guide_md": true,
+    "zip_gguf_count": 0,
+    "zip_pytorch_weights_count": 0,
+    "zip_speaker_id_weights_count": 0,
+    "zip_sha256": "e09df674573554bb2a4cb714e27225e0333a32f149f42d008cb97c1e89d11d0e",
+    "exe_bytes": 7123510,
+    "exe_sha256": "9a0e3fd5f0eeb8938e5012058bd883d1ec14e26e91d874c493f8d9da7a020264",
+    "setup_exe_built": false,
+    "contents_json": "contents-95866502ea9a.json",
+    "probe_json": "desk-probe-71b9f76de1.json",
+    "cycle_json": "desk-cycle-2ab07c41d5f6a373c0321fbc.json",
+    "desktop096_exe_4_of_4": {
+      "pass": true,
+      "launch1_ready_ms": 3719.0,
+      "launch2_ready_ms": 2328.0,
+      "leftover_processes": 0
+    },
+    "pyz_excludes_ui_lab_and_verification": true,
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "disk_d_free_bytes_before": 214087233536,
+    "disk_d_free_bytes_after": 212341141504
+  },
+  "blocks": {
+    "block1_monolithic_learning_checkpoints_and_submenu": {
+      "banner_and_top_tabs_vertical_policy": "QSizePolicy.Maximum",
+      "body_trailing_stretch": 1,
+      "top_anchors_100dpi_and_125dpi": {
+        "title_y": 16,
+        "tabs_y": 78,
+        "card_y": 114,
+        "max_y_spread_px": 0
+      },
+      "pills_verified": [
+        "all",
+        "seed (pre-birth & post-birth)",
+        "memory (1 fact)",
+        "scenarios",
+        "phrases",
+        "queue"
+      ],
+      "checkpoint_manager": {
+        "zero_modal_dialogs": true,
+        "methods": [
+          "set_checkpoint_pinned",
+          "delete_frozen_checkpoint",
+          "restore_deleted_checkpoint",
+          "list_frozen_seed_checkpoints (size_mib + pinned)"
+        ],
+        "trash_dir": "runtime-<profile>/skynet_seed_nursery/.trash/",
+        "undo_bar_timeout_ms": 10000
+      },
+      "brain_picker_submenu": {
+        "main_menu_max_pinned": 2,
+        "nested_submenu_title": "Снимки чекпоинтов (N) ▸",
+        "dark_glass_backdrop_zero_white_frames": true
+      }
+    },
+    "block2_anti_overfit_bpe8192_curriculum_and_dual_gender": {
+      "default_vocab_size": 8192,
+      "actual_trained_vocab_size": 5388,
+      "bpe_train_sec": 0.338,
+      "legacy_4096_backwards_compatible": true,
+      "legacy_4096_checkpoint_verified": "skynet-seed-v0.1-step0160-5d482cc96e2a",
+      "curriculum_unique_lessons": 3150,
+      "expanded_training_rows": 3558,
+      "neutral_rows_pct": 77.07,
+      "paired_gender_lessons_each": 408,
+      "zero_feminine_gender_meta_lessons": true,
+      "cyrillic_python_and_everyday_lexicon": true,
+      "strict_negative_privacy_reply": "Нет, я работаю полностью локально и никогда не отправляю ваши файлы и переписку на чужие серверы.",
+      "teacher_topics": [
+        "Все темы",
+        "Живой диалог",
+        "Python и код",
+        "Счёт и логика",
+        "Команды и память",
+        "Границы знаний"
+      ],
+      "regularization_and_autostop": {
+        "dropout_train": 0.08,
+        "dropout_eval": 0.0,
+        "label_smoothing": 0.04,
+        "no_repeat_ngram_size": 6,
+        "repeat_penalty": 1.03,
+        "two_step_bigram_anti_stutter": true,
+        "alpha_only_triple_token_guard": true,
+        "orphan_guillemets_cleanup": true,
+        "stratified_val_split_pct": 10.0,
+        "val_check_interval_steps": 80,
+        "evaluate_loss_max_items": 160,
+        "autostop_min_step": 720,
+        "loss_initial_step0": 9.0901,
+        "val_loss_initial_step0": 9.0986,
+        "loss_step320": 0.0929,
+        "val_loss_step320": 0.1753,
+        "loss_step640": 0.0352,
+        "val_loss_step640": 0.1505,
+        "auto_stopped_step": 720,
+        "final_train_loss": 0.0341,
+        "final_val_loss": 0.1516,
+        "auto_stopped_overfit_guard": true,
+        "autostop_reclick_steps_done": 0,
+        "autostop_ui_lock_and_unlock_verified": true
+      },
+      "dual_gender_zero_retraining": {
+        "resolver_fn": "resolve_active_tts_voice_gender_v2",
+        "normalizer_fn": "normalize_persona_gender_ru",
+        "avg_latency_ms": 0.02264,
+        "female_reply": "Я проверила локальные контуры — всё в порядке, я готова приступать к задачам.",
+        "male_reply": "Я проверил локальные контуры — всё в порядке, я готов приступать к задачам."
+      },
+      "daemon_sha256": "f9ad1717d6057c70b19ac8fa80f905c85c89d6743be914b4378737ee32dd911e"
+    },
+    "block3_neuro_symbolic_ast_calc_and_a2_numeric_slots": {
+      "pure_stdlib_ast_parse": true,
+      "ast_eval_exec_calls": 0,
+      "division_by_zero_and_power_overflow_guards": true,
+      "parenthetical_binary_eq_verified": true,
+      "a2_timer_and_volume_numeric_slot_sync": {
+        "timer_12_min": "Скажите на Сцене или голосом: «Скайнет, поставь таймер на 12 минут».",
+        "volume_25_pct": "В диалоговом режиме звук и медиаплеер напрямую не переключаются. Скажите голосом: «Скайнет, громкость 25 процентов»."
+      },
+      "live_own_seed_exam": {
+        "Сколько будет 125 умножить на 10?": "Произведение 125 и 10 равно 1250 (125 × 10 = 1250).",
+        "Посчитай мне девять плюс восемь": "Сумма 9 и 8 равна 17 (9 + 8 = 17).",
+        "Сколько будет 375 плюс 625?": "Сумма 375 и 625 равна 1000 (375 + 625 = 1000)."
+      }
+    },
+    "block4_live_md_guide_arena_and_5th_log": {
+      "guide_source_path": "docs/desktop/seed-lab-guide.md",
+      "guide_packaged_asset_path": "_internal/assets/seed-lab-guide.md",
+      "auto_guardian_buttons_verified": 19,
+      "auto_guardian_unfilled_placeholders": 0,
+      "inline_tools": [
+        "? Инструкция по обучению",
+        "Просмотр учебника",
+        "Открыть папку датасетов",
+        "Сравнить чекпоинты (А vs Б)"
+      ],
+      "arena_vram_eviction_before_compare": true,
+      "arena_columns_50_50_balanced": true,
+      "unseen_arena_exam_questions_count": 24,
+      "arena_24_intent_hits": "24/24",
+      "owner_7_combat_exam_passed": "7/7",
+      "list_comprehension_code_span_preserved": true,
+      "fifth_operational_log": {
+        "path_pattern": "runtime-<profile>/logs/seed_training_YYYY-MM-DD.log",
+        "r42_and_dlp_compliant": true,
+        "logs_rejected_teacher_lessons_and_reasons": true,
+        "diagnostics_filter_button": "Обучение сети",
+        "diagnostics_min_height_1280x552_125dpi": 128
+      }
+    }
+  },
+  "renders_125dpi": [
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\renders-0945\\render_0945_learning_monolithic_seed_lab_125dpi.png",
+      "bytes": 199458,
+      "sha256": "19a953ef91365d547f30c16ef6e0962587fc8e07b64c0cbe65f1a662129d1b56"
+    },
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\renders-0945\\render_0945_learning_live_md_guide_open_125dpi.png",
+      "bytes": 194124,
+      "sha256": "31b3628491cb11771199e92d3f42982734a14154dd192098aa4fdf9e3e4b23a8"
+    },
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\renders-0945\\render_0945_learning_arena_a_vs_b_125dpi.png",
+      "bytes": 202135,
+      "sha256": "e5c5380ba16225ff20e64b3e5f018b772c6c40808457b13185b892638ddd014a"
+    },
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\renders-0945\\render_0945_chat_calc_and_male_persona_125dpi.png",
+      "bytes": 122879,
+      "sha256": "5e55569eccece3e38753485f0d17915febd5969cb6502bb5de7c9f5208eac917"
+    },
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\renders-0945\\render_0945_chat_checkpoints_submenu_125dpi.png",
+      "bytes": 151287,
+      "sha256": "24ea7cc7f781ee80e91cfae6a179c6b589d20edb4dac39d3a07f0c74161e8ad1"
+    },
+    {
+      "file": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\renders-0945\\render_0945_diagnostics_seed_training_log_125dpi.png",
+      "bytes": 172021,
+      "sha256": "8f80378cf85c21f7f4bfc497055a086c0b0512afec5c2138d3c3396e1eeac07e"
+    }
+  ],
+  "live_win11": {
+    "status": "PASS",
+    "duration_s": 78.78,
+    "qpa_platform": "windows",
+    "dpi_ratio": 1.25,
+    "orb_backend": "gpu",
+    "report_json": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\live-win11-0945\\live_0945_report.json",
+    "zip_unchanged_sha256": "e09df674573554bb2a4cb714e27225e0333a32f149f42d008cb97c1e89d11d0e",
+    "exe_unchanged_sha256": "9a0e3fd5f0eeb8938e5012058bd883d1ec14e26e91d874c493f8d9da7a020264",
+    "owner_environment_untouched": {
+      "baseline_tracked_pids_count": 0,
+      "clipboard_before": {
+        "len": 5087,
+        "sha16": "0c5ef61ae51802a1"
+      },
+      "clipboard_after": {
+        "len": 5087,
+        "sha16": "0c5ef61ae51802a1"
+      },
+      "leaked_test_processes": 0,
+      "leaked_gpu_vram_processes": 0
+    },
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\slot-2952ae6843e9\\SkynetVS.exe",
+      "exe_sha256": "9a0e3fd5f0eeb8938e5012058bd883d1ec14e26e91d874c493f8d9da7a020264",
+      "supervisor_pid": 20916,
+      "worker_pid": 20916,
+      "hwnd": 919682,
+      "window_title": "SkynetVS 0.9.45",
+      "ready_ms": 2112.4,
+      "has_icon": true,
+      "dwm_title_rgb": [
+        11,
+        19,
+        30
+      ],
+      "phys_size": [
+        1194,
+        698
+      ],
+      "opengl_sphere_peak_rgb": 227,
+      "python_child_count": 0,
+      "exit_code": 0,
+      "r42_subdirs": 0
+    },
+    "live_ui_and_gpu": {
+      "shell_hwnd": 788662,
+      "window_title": "SkynetVS 0.9.45",
+      "dpi_ratio": 1.25,
+      "orb_backend": "gpu",
+      "r42_subdirs": 0,
+      "monolithic_y_anchors_125dpi": {
+        "all": {
+          "title_y": 15,
+          "tabs_y": 78,
+          "card_y": 114
+        },
+        "seed": {
+          "title_y": 15,
+          "tabs_y": 78,
+          "card_y": 114
+        },
+        "memory": {
+          "title_y": 15,
+          "tabs_y": 78,
+          "card_y": 114
+        },
+        "scenarios": {
+          "title_y": 15,
+          "tabs_y": 78,
+          "card_y": 114
+        },
+        "phrases": {
+          "title_y": 15,
+          "tabs_y": 78,
+          "card_y": 114
+        },
+        "queue": {
+          "title_y": 15,
+          "tabs_y": 78,
+          "card_y": 114
+        }
+      },
+      "monolithic_max_y_spread_px": 0,
+      "live_seed_cuda_training": {
+        "trainer_pid": 24064,
+        "trainer_image": "SkynetVSEngine.exe",
+        "python_children": 0,
+        "device": "cuda",
+        "vocab_size": 8192,
+        "params_count": 12587904,
+        "dropout": 0.08,
+        "loss_step0": 9.0901,
+        "val_loss_step0": 9.0986,
+        "final_step_autostop": 720,
+        "final_train_loss": 0.0341,
+        "final_val_loss": 0.1516,
+        "autostop_reclick_steps_done": 0,
+        "autostop_buttons_locked_ui": true,
+        "checkpoint_delete_trash_and_undo_restore": true,
+        "legacy_4096_checkpoint_id": "skynet-seed-v0.1-step0160-5d482cc96e2a",
+        "legacy_4096_live_reply": "До завтра! Я готова помочь.",
+        "legacy_4096_tok_per_sec": 131.3,
+        "legacy_4096_ttft_ms": 200.2,
+        "gpu_temp_c": 57.0,
+        "train_vram_before_park_mib": 1126.0,
+        "train_parked_vram_mib": 0.0,
+        "elapsed_s": 32.91
+      },
+      "live_arena_a_vs_b": {
+        "question": "Сколько будет 125 умножить на 10?",
+        "col_a_width_px": 543,
+        "col_b_width_px": 543,
+        "answer_b": "Произведение 125 и 10 равно 1250 (125 × 10 = 1250).",
+        "vram_after_arena_mib": 0.0
+      },
+      "live_seed_chat_win11": {
+        "infer_pid": 44648,
+        "infer_image": "SkynetVSEngine.exe",
+        "python_children": 0,
+        "calc_digits_reply": "Произведение 125 и 10 равно 1250 (125 × 10 = 1250).",
+        "calc_words_reply": "Сумма 9 и 8 равна 17 (9 + 8 = 17).",
+        "female_reply": "Я проверила локальные контуры — всё в порядке, я готова приступать к задачам.",
+        "male_reply_zero_retrain": "Я проверил локальные контуры — всё в порядке, я готов приступать к задачам.",
+        "python_speed_probe_reply": "Список (`list`) изменяем после создания, а кортеж (`tuple`) неизменяем и может быть ключом словаря.",
+        "seed_8192_ttft_ms": 215.9,
+        "seed_8192_tok_per_sec": 156.9,
+        "seed_8192_warm_greeting_tok_per_sec": 273.9,
+        "infer_vram_before_park_mib": 288.0,
+        "infer_parked_vram_mib": 0.0
+      },
+      "daily_seed_logs_count": 1,
+      "screenshots": {
+        "learning_monolithic_autostop": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\live-win11-0945\\live_0945_learning_monolithic_autostop_125dpi.png",
+          "bytes": 165397,
+          "sha256": "4893fd1fc155ec15a4e242a3959b0859419e9d5fb1b12b76953efee0618e42d9",
+          "size_px": [
+            1493,
+            1022
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "learning_live_md_guide": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\live-win11-0945\\live_0945_learning_live_md_guide_125dpi.png",
+          "bytes": 161164,
+          "sha256": "1fcb7b20e5b9a367c59f47835786a93415b23d8471284bde010b789e1570257c",
+          "size_px": [
+            1493,
+            1022
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "learning_arena_a_vs_b": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\live-win11-0945\\live_0945_learning_arena_a_vs_b_125dpi.png",
+          "bytes": 171383,
+          "sha256": "ae7e0f1fe06748278126a0298910a9d7ab1be16b9f93a5540dfdc611821979b6",
+          "size_px": [
+            1493,
+            1022
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "chat_calc_gender_submenu": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\live-win11-0945\\live_0945_chat_calc_gender_submenu_125dpi.png",
+          "bytes": 132285,
+          "sha256": "8e55fc167b9e694282b62c85f88cc15c94d850407a2eeb1a52415a1e003ac9e8",
+          "size_px": [
+            1493,
+            1022
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ],
+          "submenu_title": "Снимки чекпоинтов (2) ▸",
+          "main_menu_border_audit": {
+            "size_px": [
+              370,
+              326
+            ],
+            "border_px_checked": 2784,
+            "white_border_px": 0,
+            "max_border_rgb": 129
+          },
+          "submenu_border_audit": {
+            "size_px": [
+              351,
+              90
+            ],
+            "border_px_checked": 1764,
+            "white_border_px": 0,
+            "max_border_rgb": 129
+          }
+        },
+        "diagnostics_seed_training_log": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\live-win11-0945\\live_0945_diagnostics_seed_training_log_125dpi.png",
+          "bytes": 170998,
+          "sha256": "51eaf1dccb00642763d7522de3b2b57b61103ea553b2bb5bd06b9ec6b7b41c29",
+          "size_px": [
+            1493,
+            1022
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        }
+      }
+    },
+    "live_espeech_seed_reply_wav": {
+      "tts_engine_pid": 31904,
+      "tts_engine_image": "SkynetVSEngine.exe",
+      "tts_python_child_count": 0,
+      "tts_device": "cuda",
+      "input_text": "Произведение 125 и 10 равно 1250 (125 × 10 = 1250). Я проверила локальные контуры — всё в порядке, я готова приступать к задачам.",
+      "chunker_syntagmas": [
+        "Произведение 125 и 10 равно 1250 (125 × 10 = 1250).",
+        "Я проверила локальные контуры — всё в порядке, я готова приступать к задачам."
+      ],
+      "played_to_speakers": false,
+      "auditioned_via_read_file": true,
+      "synth_ms": 4661.0,
+      "wav_path": "D:\\SkynetVS-Lab\\Desktop0945-Lab-20261230\\live-win11-0945\\live_0945_espeech_seed_reply.wav",
+      "wav_bytes": 743788,
+      "wav_sha256": "fba1428684b8c01dbdbc5eadef8fdcb05d426a3db5e85d48388f835f48f76c27",
+      "sample_rate": 24000,
+      "duration_s": 15.49,
+      "peak_int16": 25994,
+      "rms_dbfs": -17.71,
+      "tts_vram_before_park_mib": 2290.0,
+      "tts_parked_vram_mib": 0.0,
+      "tts_park_event": "parked"
+    }
+  }
+}

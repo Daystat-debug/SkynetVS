@@ -184,6 +184,7 @@ class CognitiveReply:
     elapsed_ms: float = 0.0
     tok_per_sec: float = 0.0
     vram_mib: float = 0.0
+    calc_used: bool = False
     cancelled: bool = False
     error: str = ""
 
@@ -906,9 +907,21 @@ def build_cognitive_system_prompt(
     speaker_name: str = "",
     speaker_role: str = "",
     voice_register: str = "day",
+    voice_gender: str = "female",
 ) -> str:
+    base_persona = _BASE_PERSONA_PROMPT
+    if str(voice_gender or "female").strip().lower() in ("male", "m", "м", "masc", "masculine"):
+        base_persona = (
+            base_persona.replace(
+                "У тебя женский голос, поэтому когда говоришь о себе в первом лице (в прошедшем времени или кратких прилагательных), "
+                "ВСЕГДА используй женский род («я проверила», «я готова», «я нашла») либо нейтральные формулировки "
+                "(«система готова», «самодиагностика проведена»); НИКОГДА не говори о себе в мужском роде («я провёл», «я готов»).",
+                "Сейчас выбран мужской голос озвучивания, поэтому когда говоришь о себе в первом лице (в прошедшем времени или кратких прилагательных), "
+                "используй мужской род («я проверил», «я готов», «я нашёл») либо естественные нейтральные формулировки настоящего времени.",
+            )
+        )
     parts = [
-        _BASE_PERSONA_PROMPT,
+        base_persona,
         format_local_clock_prompt_line_ru(now_dt),
         _VOICE_MODE_RULES if mode == "voice" else _CHAT_MODE_RULES,
     ]
@@ -1099,17 +1112,123 @@ _FEM_FIRST_PERSON_MAP: dict[str, str] = {
 _FEM_VERB_ALT = "|".join(sorted(_FEM_FIRST_PERSON_MAP.keys(), key=len, reverse=True))
 _FEM_ADVERBS = (
     r"(?:уже|только\s+что|всегда|сразу|также|тоже|внимательно|подробно|сейчас|быстро|"
-    r"снова|пока|не|ещё|еще|только|очень|действительно|лично|успешно|аккуратно)"
+    r"снова|пока|не|ещё|еще|только|очень|действительно|лично|успешно|аккуратно|полностью|искренне|твёрдо|твердо)"
 )
 _FEM_YA_PATTERN = re.compile(
     rf"(?i)(?<![А-Яа-яЁёA-Za-z0-9_])(я(?:\s+{_FEM_ADVERBS}){{0,2}}\s+)({_FEM_VERB_ALT})(?![А-Яа-яЁёA-Za-z0-9_])"
 )
+_FEM_COMPOUND_YA_PATTERN = re.compile(
+    rf"(?i)(?<![А-Яа-яЁёA-Za-z0-9_])(я\b[^.!?;\n]{{0,95}}?\s+(?:и|а\s+также|да)\s+(?:{_FEM_ADVERBS}\s+){{0,2}})({_FEM_VERB_ALT})(?![А-Яа-яЁёA-Za-z0-9_])"
+)
 _FEM_SENTENCE_START_GOTOV_RE = re.compile(
-    r"(?i)(^|(?:[.!?…\n—–:;(]\s+))(готов)(?=\s+(?:к|помочь|ответить|продолжить|выполнить|проверить|работать|слушать|приступить|подсказать|объяснить|разобрать|начать)\b|[!.,;])"
+    r"(?i)(^|(?:[.!?…\n—–:;(]\s+)|(?:всегда|уже|полностью)\s+)(готов)(?=\s+(?:к|помочь|ответить|продолжить|выполнить|проверить|работать|слушать|приступить|подсказать|объяснить|разобрать|начать|поработать|пообщаться)\b|[!.,;])"
 )
 _FEM_SENTENCE_START_RAD_RE = re.compile(
-    r"(?i)(^|(?:[.!?…\n—–:;(]\s+)|(?:всегда|буду|очень)\s+)(рад)(?=\s+(?:помочь|быть|видеть|ответить|подсказать|снова|пообщаться|работать|слышать)\b|[!.,;])"
+    r"(?i)(^|(?:[.!?…\n—–:;(]\s+)|(?:всегда|буду|очень|тоже)\s+)(рад)(?=\s+(?:помочь|быть|видеть|ответить|подсказать|снова|пообщаться|работать|слышать|что)\b|[!.,;])"
 )
+
+_MASC_PREFERRED_CANONICAL: dict[str, str] = {
+    "провела": "провёл",
+    "нашла": "нашёл",
+    "учла": "учёл",
+    "привела": "привёл",
+    "прочла": "прочёл",
+}
+_MASC_FIRST_PERSON_MAP: dict[str, str] = {}
+for _m_word, _f_word in _FEM_FIRST_PERSON_MAP.items():
+    if _f_word not in _MASC_FIRST_PERSON_MAP:
+        _MASC_FIRST_PERSON_MAP[_f_word] = _MASC_PREFERRED_CANONICAL.get(_f_word, _m_word)
+
+_MASC_VERB_ALT = "|".join(sorted(_MASC_FIRST_PERSON_MAP.keys(), key=len, reverse=True))
+_MASC_YA_PATTERN = re.compile(
+    rf"(?i)(?<![А-Яа-яЁёA-Za-z0-9_])(я(?:\s+{_FEM_ADVERBS}){{0,2}}\s+)({_MASC_VERB_ALT})(?![А-Яа-яЁёA-Za-z0-9_])"
+)
+_MASC_COMPOUND_YA_PATTERN = re.compile(
+    rf"(?i)(?<![А-Яа-яЁёA-Za-z0-9_])(я\b[^.!?;\n]{{0,95}}?\s+(?:и|а\s+также|да)\s+(?:{_FEM_ADVERBS}\s+){{0,2}})({_MASC_VERB_ALT})(?![А-Яа-яЁёA-Za-z0-9_])"
+)
+_MASC_SENTENCE_START_GOTOVA_RE = re.compile(
+    r"(?i)(^|(?:[.!?…\n—–:;(]\s+)|(?:всегда|уже|полностью)\s+)(готова)(?=\s+(?:к|помочь|ответить|продолжить|выполнить|проверить|работать|слушать|приступить|подсказать|объяснить|разобрать|начать|поработать|пообщаться)\b|[!.,;])"
+)
+_MASC_SENTENCE_START_RADA_RE = re.compile(
+    r"(?i)(^|(?:[.!?…\n—–:;(]\s+)|(?:всегда|буду|очень|тоже)\s+)(рада)(?=\s+(?:помочь|быть|видеть|ответить|подсказать|снова|пообщаться|работать|слышать|что)\b|[!.,;])"
+)
+_MASC_STANDALONE_SHORT_RE = re.compile(
+    r"(?i)(^|(?:[.!?…\n—–:;(]\s+))(полностью\s+согласна|согласна|поняла\s+вас)(?=[!.,;\s]|$)"
+)
+_FEM_STANDALONE_SHORT_RE = re.compile(
+    r"(?i)(^|(?:[.!?…\n—–:;(]\s+))(полностью\s+согласен|согласен|понял\s+вас)(?=[!.,;\s]|$)"
+)
+_MASC_HELPER_NOUN_SUBS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"(?i)\bваша\s+локальная\s+интеллектуальная\s+помощница\b"), "ваш локальный интеллектуальный помощник"),
+    (re.compile(r"(?i)\bваша\s+локальная\s+помощница\b"), "ваш локальный помощник"),
+    (re.compile(r"(?i)\bмоя\s+локальная\s+помощница\b"), "мой локальный помощник"),
+    (re.compile(r"(?i)\bлокальная\s+интеллектуальная\s+помощница\b"), "локальный интеллектуальный помощник"),
+    (re.compile(r"(?i)\bлокальная\s+помощница\b"), "локальный помощник"),
+    (re.compile(r"(?i)\bвашей\s+верной,\s+быстрой\s+и\s+предсказуемой\s+локальной\s+помощницей\b"), "вашим верным, быстрым и предсказуемым локальным помощником"),
+    (re.compile(r"(?i)\bнадёжной\s+помощницей\b"), "надёжным помощником"),
+    (re.compile(r"(?i)\bлокальной\s+помощницей\b"), "локальным помощником"),
+)
+_FEM_HELPER_NOUN_SUBS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"(?i)\bваш\s+локальный\s+интеллектуальный\s+помощник\b"), "ваша локальная интеллектуальная помощница"),
+    (re.compile(r"(?i)\bваш\s+локальный\s+помощник\b"), "ваша локальная помощница"),
+    (re.compile(r"(?i)\bлокальный\s+интеллектуальный\s+помощник\b"), "локальная интеллектуальная помощница"),
+    (re.compile(r"(?i)\bлокальный\s+помощник\b"), "локальная помощница"),
+    (re.compile(r"(?i)\bнадёжным\s+помощником\b"), "надёжной помощницей"),
+    (re.compile(r"(?i)\bлокальным\s+помощником\b"), "локальной помощницей"),
+)
+
+_MALE_VOICE_TOKENS: tuple[str, ...] = (
+    "pavel",
+    "павел",
+    "ruslan",
+    "руслан",
+    "dmitry",
+    "dmitri",
+    "дмитрий",
+    "maxim",
+    "максим",
+    "artem",
+    "артем",
+    "артём",
+    "yuri",
+    "юрий",
+)
+
+
+def resolve_active_tts_voice_gender_v2(options: dict | None = None) -> str:
+    """Resolve active TTS voice persona gender ('female' or 'male') from runtime voice options (< 0.01 ms).
+
+    Returns `'female'` for Скайнет (`edge` / `skynet_local`), Светлана (`svetlana*`), Ирина (`irina`),
+    and `'male'` for мужские голоса (`Руслан`, `Дмитрий`, `Павел`, `male*`).
+    """
+    if not isinstance(options, dict) or not options:
+        return "female"
+    for key in (
+        "voice_gender",
+        "tts_gender",
+        "voice",
+        "tts_voice",
+        "sapi_voice",
+        "piper_voice",
+        "edge_voice",
+        "voice_name",
+        "engine",
+    ):
+        raw = options.get(key)
+        if raw is None:
+            continue
+        val = str(raw).strip().lower().replace("ё", "е")
+        if not val:
+            continue
+        if val in ("m", "м", "male", "masc", "masculine", "муж", "мужской") or val.startswith("male"):
+            return "male"
+        if val in ("f", "ж", "female", "fem", "feminine", "жен", "женский") or val.startswith("female"):
+            return "female"
+        if any(tok in val for tok in _MALE_VOICE_TOKENS):
+            return "male"
+        if any(tok in val for tok in ("edge", "skynet", "скайнет", "svetlana", "светлана", "irina", "ирина")):
+            return "female"
+    return "female"
 
 
 def _match_case_word(src: str, repl_lower: str) -> str:
@@ -1133,6 +1252,18 @@ def _normalize_feminine_prose_segment(seg: str) -> str:
         lambda m: m.group(1) + _match_case_word(m.group(2), "рада"),
         out,
     )
+    out = _FEM_STANDALONE_SHORT_RE.sub(
+        lambda m: m.group(1)
+        + _match_case_word(
+            m.group(2),
+            "полностью согласна"
+            if m.group(2).lower().startswith("полностью")
+            else ("поняла вас" if m.group(2).lower().startswith("понял") else "согласна"),
+        ),
+        out,
+    )
+    for pat, repl in _FEM_HELPER_NOUN_SUBS:
+        out = pat.sub(lambda m, r=repl: _match_case_word(m.group(0), r), out)
 
     def _ya_repl(m: re.Match[str]) -> str:
         word = m.group(2)
@@ -1141,17 +1272,57 @@ def _normalize_feminine_prose_segment(seg: str) -> str:
             return m.group(0)
         return m.group(1) + _match_case_word(word, fem)
 
-    return _FEM_YA_PATTERN.sub(_ya_repl, out)
+    out = _FEM_YA_PATTERN.sub(_ya_repl, out)
+    return _FEM_COMPOUND_YA_PATTERN.sub(_ya_repl, out)
 
 
-def normalize_feminine_first_person_ru(text: str) -> str:
-    """Deterministically normalize masculine 1st-person assistant self-references to feminine Russian.
+def _normalize_masculine_prose_segment(seg: str) -> str:
+    if not seg:
+        return seg
+    out = _MASC_SENTENCE_START_GOTOVA_RE.sub(
+        lambda m: m.group(1) + _match_case_word(m.group(2), "готов"),
+        seg,
+    )
+    out = _MASC_SENTENCE_START_RADA_RE.sub(
+        lambda m: m.group(1) + _match_case_word(m.group(2), "рад"),
+        out,
+    )
+    out = _MASC_STANDALONE_SHORT_RE.sub(
+        lambda m: m.group(1)
+        + _match_case_word(
+            m.group(2),
+            "полностью согласен"
+            if m.group(2).lower().startswith("полностью")
+            else ("понял вас" if m.group(2).lower().startswith("поняла") else "согласен"),
+        ),
+        out,
+    )
+    for pat, repl in _MASC_HELPER_NOUN_SUBS:
+        out = pat.sub(lambda m, r=repl: _match_case_word(m.group(0), r), out)
+
+    def _ya_repl(m: re.Match[str]) -> str:
+        word = m.group(2)
+        masc = _MASC_FIRST_PERSON_MAP.get(word.lower())
+        if not masc:
+            return m.group(0)
+        return m.group(1) + _match_case_word(word, masc)
+
+    out = _MASC_YA_PATTERN.sub(_ya_repl, out)
+    return _MASC_COMPOUND_YA_PATTERN.sub(_ya_repl, out)
+
+
+def normalize_persona_gender_ru(text: str, gender: str = "female") -> str:
+    """Bidirectionally adapt 1st-person Russian assistant prose to `'female'` or `'male'` in < 0.1 ms.
 
     Strictly preserves fenced code blocks (```` ```...``` ````) and inline code (`` `...` ``) verbatim.
     """
     s = str(text or "")
     if not s:
         return ""
+    g_norm = str(gender or "female").strip().lower()
+    is_male = g_norm in ("male", "m", "м", "masc", "masculine", "муж", "мужской")
+    seg_fn = _normalize_masculine_prose_segment if is_male else _normalize_feminine_prose_segment
+
     out_parts: list[str] = []
     for chunk in _FENCED_CODE_SPLIT_RE.split(s):
         if not chunk:
@@ -1165,26 +1336,31 @@ def normalize_feminine_first_person_ru(text: str) -> str:
             if len(sub) >= 2 and sub.startswith("`") and sub.endswith("`"):
                 out_parts.append(sub)
             else:
-                out_parts.append(_normalize_feminine_prose_segment(sub))
+                out_parts.append(seg_fn(sub))
     return "".join(out_parts)
 
 
-def strip_markdown_for_voice_v2(text: str) -> str:
-    """Clean Markdown / stray think tags / self-address prefix and normalize feminine 1st-person for neural TTS."""
+def normalize_feminine_first_person_ru(text: str) -> str:
+    """Backwards-compatible wrapper around `normalize_persona_gender_ru(text, gender='female')`."""
+    return normalize_persona_gender_ru(text, gender="female")
+
+
+def strip_markdown_for_voice_v2(text: str, *, gender: str = "female") -> str:
+    """Clean Markdown / stray think tags / self-address prefix and adapt 1st-person gender for neural TTS."""
     s = str(text or "")
     if not s:
         return ""
     s = _THINK_BLOCK_RE.sub("", s)
     s = s.replace("<think>", "").replace("</think>", "")
     s = strip_assistant_self_prefix_v2(s)
-    s = normalize_feminine_first_person_ru(s)
+    s = normalize_persona_gender_ru(s, gender=gender)
     s = _CODE_FENCE_RE.sub(lambda m: " " + m.group(1).strip() + " ", s)
     s = _MD_LINK_RE.sub(r"\1", s)
     s = _MD_HEADER_RE.sub("", s)
     s = _MD_BULLET_RE.sub("", s)
     s = _MD_EMPH_RE.sub("", s)
     s = " ".join(s.replace("\r", " ").replace("\n", " ").split()).strip()
-    return normalize_feminine_first_person_ru(strip_assistant_self_prefix_v2(s))
+    return normalize_persona_gender_ru(strip_assistant_self_prefix_v2(s), gender=gender)
 
 
 _ABBREV_END_RE = re.compile(r"(?i)(?:\b(?:т\.д|т\.п|т\.е|и\s+т\.д|и\s+т\.п|г|гг|с|мс|мин|сек|см|др|пр|руб|кб|мб|гб|в|н\.э))\.$")
@@ -1195,9 +1371,10 @@ _SOFT_CONJ_SPLIT_RE = re.compile(r"(?i)(,\s+(?:а|но)\s+|;\s+)")
 class VoiceSentenceChunker:
     """Incremental sentence splitter feeding completed Russian sentences to ESpeech TTS during LLM streaming."""
 
-    def __init__(self, *, min_chars: int = 24, max_chars: int = 260) -> None:
+    def __init__(self, *, min_chars: int = 24, max_chars: int = 260, gender: str = "female") -> None:
         self.min_chars = max(8, int(min_chars))
         self.max_chars = max(self.min_chars + 20, int(max_chars))
+        self.gender = str(gender or "female")
         self._buf = ""
 
     def feed(self, delta: str) -> list[str]:
@@ -1221,12 +1398,12 @@ class VoiceSentenceChunker:
                 # Wait for whitespace after punctuation unless buffer already ended with newline
                 if end_idx == len(self._buf) and not self._buf.endswith((" ", "\n", "\t")):
                     continue
-                cleaned = strip_markdown_for_voice_v2(candidate)
+                cleaned = strip_markdown_for_voice_v2(candidate, gender=self.gender)
                 if len(cleaned) >= self.min_chars:
                     cut_pos = end_idx
                     break
             if cut_pos > 0:
-                piece = strip_markdown_for_voice_v2(self._buf[:cut_pos])
+                piece = strip_markdown_for_voice_v2(self._buf[:cut_pos], gender=self.gender)
                 self._buf = self._buf[cut_pos:].lstrip()
                 if piece:
                     emitted.append(piece)
@@ -1237,7 +1414,7 @@ class VoiceSentenceChunker:
                 soft_cut = -1
                 soft_next = -1
                 for m_conj in _SOFT_CONJ_SPLIT_RE.finditer(self._buf):
-                    cand_left = strip_markdown_for_voice_v2(self._buf[: m_conj.start() + 1])
+                    cand_left = strip_markdown_for_voice_v2(self._buf[: m_conj.start() + 1], gender=self.gender)
                     if len(cand_left) >= self.min_chars and m_conj.end() < len(self._buf):
                         if m_conj.start() <= 165 or soft_cut < 0:
                             soft_cut = m_conj.start() + 1
@@ -1248,7 +1425,7 @@ class VoiceSentenceChunker:
                                 comma_len = len(sep_txt) - len(sep_txt.lstrip(", \t"))
                                 soft_next = m_conj.start() + comma_len
                 if soft_cut > 0 and soft_next >= soft_cut:
-                    piece = strip_markdown_for_voice_v2(self._buf[:soft_cut]).rstrip(" ,;")
+                    piece = strip_markdown_for_voice_v2(self._buf[:soft_cut], gender=self.gender).rstrip(" ,;")
                     self._buf = self._buf[soft_next:].lstrip()
                     if piece:
                         emitted.append(piece)
@@ -1258,7 +1435,7 @@ class VoiceSentenceChunker:
             if len(self._buf) >= self.max_chars:
                 sp = self._buf.rfind(" ", self.min_chars, self.max_chars)
                 if sp > 0:
-                    piece = strip_markdown_for_voice_v2(self._buf[:sp])
+                    piece = strip_markdown_for_voice_v2(self._buf[:sp], gender=self.gender)
                     self._buf = self._buf[sp:].lstrip()
                     if piece:
                         emitted.append(piece)
@@ -1268,7 +1445,7 @@ class VoiceSentenceChunker:
         return emitted
 
     def flush(self) -> list[str]:
-        rem = strip_markdown_for_voice_v2(self._buf)
+        rem = strip_markdown_for_voice_v2(self._buf, gender=self.gender)
         self._buf = ""
         return [rem] if rem else []
 
@@ -1774,6 +1951,7 @@ class CognitiveDaemonProcess:
         thinking: bool = False,
         max_tokens: int = 512,
         temperature: float = 0.45,
+        voice_gender: str = "",
         on_delta: Callable[[str], None] | None = None,
         on_think_delta: Callable[[str], None] | None = None,
         cancel_event: threading.Event | None = None,
@@ -1804,6 +1982,7 @@ class CognitiveDaemonProcess:
                 "thinking": bool(thinking),
                 "max_tokens": int(max_tokens),
                 "temperature": float(temperature),
+                "voice_gender": str(voice_gender or ""),
             }
             if not self._send_line(payload):
                 return CognitiveReply(ok=False, backend=self.backend, error="send_failed")
@@ -1846,6 +2025,7 @@ class CognitiveDaemonProcess:
                         elapsed_ms=float(msg.get("elapsed_ms") or 0.0),
                         tok_per_sec=float(msg.get("tok_per_sec") or 0.0),
                         vram_mib=float(msg.get("vram_mib") or 0.0),
+                        calc_used=bool(msg.get("calc_used", False)),
                     )
                 elif evt == "cancelled":
                     return CognitiveReply(
@@ -2341,6 +2521,8 @@ class CognitiveCoreClientV2:
         speaker_name: str = "",
         speaker_role: str = "",
         voice_register: str = DEFAULT_VOICE_REGISTER,
+        voice_gender: str | None = None,
+        voice_options: dict | None = None,
         brain_override: str | None = None,
         own_seed_id: str = "",
         gaming_active: bool | None = None,
@@ -2403,6 +2585,10 @@ class CognitiveCoreClientV2:
             else (default_voice_tokens if mode == "voice" else (2048 if eff_thinking else 768))
         )
         eff_temp = float(temperature) if temperature is not None else (0.55 if eff_thinking else 0.45)
+        eff_gender = resolve_active_tts_voice_gender_v2(
+            {"voice_gender": voice_gender} if voice_gender else voice_options
+        )
+        short_gender = "m" if eff_gender == "male" else "f"
         system_prompt = build_cognitive_system_prompt(
             mode=mode,
             diag_context=diag_context,
@@ -2412,6 +2598,7 @@ class CognitiveCoreClientV2:
             speaker_name=speaker_name,
             speaker_role=speaker_role,
             voice_register=eff_register if mode == "voice" else "day",
+            voice_gender=eff_gender,
         )
 
         worker: CognitiveDaemonProcess | None = None
@@ -2495,7 +2682,12 @@ class CognitiveCoreClientV2:
                 thinking=eff_thinking,
                 max_tokens=eff_max_tokens,
                 temperature=eff_temp,
-                on_delta=on_delta,
+                voice_gender=short_gender,
+                on_delta=(
+                    (lambda d: on_delta(normalize_persona_gender_ru(d, gender=eff_gender) if eff_gender == "male" else d))
+                    if on_delta is not None
+                    else None
+                ),
                 on_think_delta=on_think_delta,
                 cancel_event=local_cancel,
             )
@@ -2511,19 +2703,39 @@ class CognitiveCoreClientV2:
                     thinking=eff_thinking,
                     max_tokens=eff_max_tokens,
                     temperature=eff_temp,
+                    voice_gender=short_gender,
                     on_delta=on_delta,
                     on_think_delta=on_think_delta,
                     cancel_event=local_cancel,
                 )
             if reply.text:
-                reply.text = normalize_feminine_first_person_ru(
-                    strip_assistant_self_prefix_v2(reply.text)
+                reply.text = normalize_persona_gender_ru(
+                    strip_assistant_self_prefix_v2(reply.text),
+                    gender=eff_gender,
                 ).strip()
             reply.badge_label = (
                 seed_spec.badge_label
                 if seed_spec is not None
                 else self._badge_for_backend(reply.backend or backend, reply.model_name)
             )
+            if reply.ok and (reply.backend == "own_seed" or backend == "own_seed"):
+                with self._lock:
+                    prof_for_log = self._profile_path
+                if prof_for_log is not None:
+                    try:
+                        from .skynet_seed_v2 import record_seed_training_log
+
+                        record_seed_training_log(
+                            prof_for_log,
+                            "[SEED · ОТВЕТ]",
+                            f"model={reply.model_name or (seed_spec.provider_id if seed_spec else 'own_seed')} "
+                            f"predicted_intent={reply.predicted_intent or 'none'} "
+                            f"ttft_ms={reply.ttft_ms:.1f} tok_per_sec={reply.tok_per_sec:.1f} "
+                            f"tokens={reply.tokens} calc_used={bool(reply.calc_used)} "
+                            f"voice_gender={short_gender}",
+                        )
+                    except Exception:
+                        pass
             return reply
         finally:
             with self._lock:

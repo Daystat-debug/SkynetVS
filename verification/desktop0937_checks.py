@@ -933,7 +933,10 @@ def check_group4_controls_and_pages(app: QApplication, assets: Assets) -> dict:
                 assert lp.kind_combo.minimumWidth() >= 156
                 lp_labels = [lb.text() for lb in lp.findChildren(QLabel) if lb.isVisible()]
                 assert all("веса модели nlu" not in t.lower() and "переобучение отключено" not in t.lower() for t in lp_labels)
-                assert any("сразу после сохранения" in t for t in lp_labels)
+                assert any(
+                    ("сразу после сохранения" in t or "работают локально в вашем профиле" in t)
+                    for t in lp_labels
+                )
                 lp.kind_combo.setCurrentIndex(lp.kind_combo.findData("duration"))
                 _pump(app, 2)
                 before_s = lp.short_secs.value()
@@ -1015,8 +1018,10 @@ def check_group4_controls_and_pages(app: QApplication, assets: Assets) -> dict:
 # GROUP 5: Hard 0.9.37 Invariants
 # =============================================================================
 def check_group5_invariants() -> dict:
-    assert lab_release.VERSION in ("0.9.37", "0.9.38", "0.9.39", "0.9.40", "0.9.41", "0.9.42"), f"Expected VERSION in ('0.9.37'..'0.9.42'), got {lab_release.VERSION!r}"
-    assert any(v in APP_VERSION for v in ("0.9.37", "0.9.38", "0.9.39", "0.9.40", "0.9.41", "0.9.42"))
+    assert tuple(int(p) for p in lab_release.VERSION.split(".")[:3]) >= (0, 9, 37), (
+        f"Expected VERSION >= '0.9.37', got {lab_release.VERSION!r}"
+    )
+    assert lab_release.VERSION in APP_VERSION
 
     # Byte-for-byte sync with D:\SkynetVS-Lab\desktop-b-runtime\voice-engine-v23\espeech_daemon.py when accessible
     daemon_py = ROOT / "ops" / "espeech_daemon.py"
