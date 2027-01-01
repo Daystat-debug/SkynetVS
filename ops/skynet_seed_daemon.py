@@ -1,21 +1,20 @@
-"""Headless local PyTorch CUDA/CPU sidecar daemon for `Skynet-Seed` (`v0.1` & `v0.2`, Trainer & Inference).
+"""Headless local PyTorch CUDA/CPU sidecar daemon for `Skynet-Seed` (`v0.1`, `v0.2` & `v0.3`, Trainer & Inference).
 
 Protocol: stdin/stdout JSON-lines (UTF-8), zero TCP ports, zero console windows, 100% offline.
 Launched strictly in-process under native `SkynetVSEngine.exe --role core` (`0` child `python.exe`).
 
-Architecture (`SkynetSeedTransformerV1`, Stage 0..2, `SkynetVS-Own`, trained 100% from random scratch):
+Architecture (`SkynetSeedTransformerV1`, Stage 0..3, `SkynetVS-Own`, trained 100% from random scratch):
   - `RMSNorm` + `RoPE` + `Grouped-Query Attention (GQA)` + `SwiGLU` FFN + tied embeddings + `Dropout (0.08 in train, 0.0 in eval)`;
-  - Default `Skynet-Seed v0.2` config: `vocab_size=12288` (100% backwards-compatible with `v0.1` `4096` and `8192` checkpoints),
-    `d_model=512, n_layers=8, n_heads=8, n_kv_heads=4, d_ff=1408, max_seq_len=384, dropout=0.08` (`~29.9M` params);
+  - Default `Skynet-Seed v0.3` config: `vocab_size=16384` (100% backwards-compatible with `v0.2` `12288/8192` and `v0.1` `4096` checkpoints),
+    `d_model=576, n_layers=10, n_heads=9, n_kv_heads=3, d_ff=1536, max_seq_len=384, dropout=0.08` (`~44.84M` params);
+  - Two-phase curriculum training: Phase 1 Russian Language & World Pre-training (full Causal LM loss, `0` `-100` mask) +
+    Phase 2 Cognitive SFT with 15% Pre-training replay and honest stratified `SFT val_loss` Auto-Stop;
   - Chain-of-thought `<|think|>...<|/think|>` hidden from visible UI & TTS (`thinking` field preserved), dynamic `byte_token_offset`;
   - Multi-Word Negative Constraint Masking (`-1e9` on forbidden Russian root stems + consonant alternations),
-    Confidence / Entropy Shield (blocks mid-word digit+Cyrillic glue and aborts low-confidence alien word salad),
+    Confidence / Lexical OOV Shield (blocks mid-word digit+Cyrillic glue and OOV word mutants),
     and strict format / word-limit post-verification;
-  - Anti-Overfit Trainer: `label_smoothing=0.04` during backward pass, deterministic stratified `10% Validation Split`
-    across all `16` `<|intent|>` classes (`val_pairs` NEVER participate in `loss.backward()`), `val_loss` measured every `80`
-    steps, and automatic `Val-Loss Auto-Stop` (`auto_stopped_overfit_guard=True`) when the textbook is mastered;
   - Innate Neuro-Symbolic Reflex `<|calc|>...<|/calc|>` (`ast.parse`, `0` `eval()`, arithmetic, story math, mass comparison,
-    weekday modular shifts `0..6`, transitive chains) and dual-gender persona (`<|system|>голос:ж` / `<|system|>голос:м`);
+    process duration & capacity batching `ceil(N/C) * T`, weekday modular shifts `0..6`, transitive chains) and dual-gender persona;
   - Triple Armor against `CUDA device-side assert` on `step_000000.pt` (device index clamp + milestone purge + auto-heal);
   - Cold NVML Thermostat (`>= 58 °C` micro-pause cooling), `< 100 ms` instant batch pause, and `0.0 MiB VRAM` parking.
 """
@@ -450,7 +449,7 @@ class _RuntimeMathCalc:
 
 _RU_NUM_UNITS: dict[str, int] = {
     "ноль": 0, "нуль": 0, "нуля": 0, "ноля": 0, "нулю": 0,
-    "один": 1, "одна": 1, "одно": 1, "одну": 1, "одного": 1, "одной": 1, "единица": 1, "единицы": 1,
+    "один": 1, "одна": 1, "одно": 1, "одну": 1, "одного": 1, "одной": 1, "одному": 1, "одним": 1, "единица": 1, "единицы": 1,
     "два": 2, "две": 2, "двух": 2, "двум": 2, "двумя": 2,
     "три": 3, "трех": 3, "трёх": 3, "трем": 3, "трём": 3, "тремя": 3,
     "четыре": 4, "четырех": 4, "четырёх": 4, "четырем": 4, "четырём": 4, "четырьмя": 4,
@@ -778,6 +777,32 @@ def _solve_neuro_symbolic_math_ru(user_text: str) -> _RuntimeMathCalc | None:
     return None
 
 
+def _decline_ru_batch_rt(n: int) -> str:
+    n_abs = abs(int(n))
+    m100 = n_abs % 100
+    m10 = n_abs % 10
+    if 11 <= m100 <= 14:
+        return "партий"
+    if m10 == 1:
+        return "партия"
+    if 2 <= m10 <= 4:
+        return "партии"
+    return "партий"
+
+
+def _decline_ru_pass_rt(n: int) -> str:
+    n_abs = abs(int(n))
+    m100 = n_abs % 100
+    m10 = n_abs % 10
+    if 11 <= m100 <= 14:
+        return "заходов"
+    if m10 == 1:
+        return "заход"
+    if 2 <= m10 <= 4:
+        return "захода"
+    return "заходов"
+
+
 _PROCESS_ASK_Q_RT_RE = _re.compile(
     r"(?i)\b(?:за\s+сколько\s+(?:минут\w*|час\w*|секунд\w*|времен\w*)|"
     r"сколько\s+(?:минут\w*|час\w*|секунд\w*|времен\w*)|как\s+долго)\b"
@@ -789,8 +814,10 @@ _PROCESS_SEQ_MARKER_RT_RE = _re.compile(
 _PROCESS_PARALLEL_CUE_RT_RE = _re.compile(
     r"(?i)\b(?:вар(?:итс|ятс|ить|иться)\w*|свар(?:итс|ятс)\w*|кип(?:ит|ят)\w*|"
     r"сохн(?:ет|ут)\w*|высохн(?:ет|ут)\w*|высыха\w*|суш(?:итс|атс)\w*|"
-    r"печ(?:етс|утс)\w*|пек(?:утс)\w*|испеч\w*|испек\w*|выпека\w*|"
-    r"жар(?:итс|ятс)\w*|пожар\w*|туш(?:итс|атс)\w*|запека\w*|"
+    r"печ(?:етс|утс)\w*|пек(?:утс)\w*|испеч\w*|испек\w*|выпека\w*|пропека\w*|"
+    r"жар(?:итс|ятс)\w*|пожар\w*|поджар\w*|обжар\w*|туш(?:итс|атс)\w*|запека\w*|"
+    r"готов(?:итс|ятс)\w*|приготов\w*|разогрева\w*|греет\w*|"
+    r"заряжа\w*|заряд(?:итс|ятс)\w*|стира\w*|постира\w*|"
     r"остыва\w*|остын\w*|замерза\w*|замерзн\w*|охлажда\w*|нагрева\w*|прогрева\w*|"
     r"тает|тают|раста\w*|мокнут|промока\w*|"
     r"(?:оркестр\w*|музыкант\w*|скрипач\w*|пианист\w*|хорист\w*|певц\w*)\b[^?]{0,40}\b(?:игра\w*|исполня\w*|сыгра\w*|поют|споют)|"
@@ -798,18 +825,78 @@ _PROCESS_PARALLEL_CUE_RT_RE = _re.compile(
     r"одновременно|вместе\s+в\s+одной|в\s+одной\s+(?:кастрюл\w*|духовк\w*|печ\w*)|"
     r"на\s+одн(?:ой|ом)\s+(?:веревк\w*|противн\w*|сковород\w*))\b"
 )
+_PROCESS_CAPACITY_PATS_RT: tuple[_re.Pattern[str], ...] = (
+    _re.compile(
+        r"(?i)\b(?:помеща\w*|вмеща\w*|влеза\w*|убира\w*|вход(?:ит|ят)|укладыва\w*|"
+        r"рассчитан(?:[аоы]|н[а-яё]+)?(?:\s+(?:не\s+более|не\s+больше|максимум|строго|только|всего|лишь|ровно))?\s+на|"
+        r"загружа\w*|берет|берёт)\s+"
+        r"(?:(?:не\s+более|не\s+больше|максимум|строго|только|всего|лишь|ровно|до)\s+)?"
+        r"(?:по\s+)?(?P<cap>\d+)(?:\s+(?:[а-яё]+\s+){0,2}?(?:за\s+(?:1\s+)?раз|одновременно|в\s+(?:1\s+)?парти\w*|в\s+(?:1\s+)?заход\w*|в\s+(?:1\s+)?закладк\w*|за\s+(?:1\s+)?цикл\w*))?"
+    ),
+    _re.compile(
+        r"(?i)\b(?:максимум|не\s+более|не\s+больше|строго|только|всего|лишь)\s+"
+        r"(?:по\s+)?(?P<cap>\d+)\s+(?:[а-яё]+\s+){0,2}?"
+        r"(?:за\s+(?:1\s+)?раз|одновременно|в\s+(?:1\s+)?парти\w*|в\s+(?:1\s+)?заход\w*|в\s+(?:1\s+)?закладк\w*|за\s+(?:1\s+)?цикл\w*)"
+    ),
+    _re.compile(
+        r"(?i)\bпо\s+(?P<cap>\d+)\s+(?:[а-яё]+\s+){0,2}?"
+        r"(?:за\s+(?:1\s+)?раз|одновременно|в\s+(?:1\s+)?парти\w*|в\s+(?:1\s+)?заход\w*)"
+    ),
+    _re.compile(r"(?i)\b(?:строго|только|всего|лишь)\s+по\s+(?P<cap>\d+)\b"),
+)
+_PROCESS_ONE_CONTAINER_NOISE_RT_RE = _re.compile(
+    r"(?i)\b(?:за\s+1\s+раз|в\s+1\s+(?:парти\w*|заход\w*|закладк\w*|кастрюл\w*|духовк\w*|печ\w*|цикл\w*|турк\w*|ковш\w*|форм\w*|загрузк\w*)|"
+    r"на\s+1\s+(?:сковород\w*|противн\w*|веревк\w*|сушилк\w*|комфорк\w*|конфорк\w*)|"
+    r"за\s+1\s+цикл\w*|в\s+этой\s+же\s+1\s+[а-яё]+)\b"
+)
+
+
+def _extract_capacity_limit_rt(low_text: str) -> tuple[int, int, int] | None:
+    for pat in _PROCESS_CAPACITY_PATS_RT:
+        m = pat.search(low_text)
+        if m:
+            cap_v = int(m.group("cap"))
+            if 1 <= cap_v <= 10_000:
+                return (cap_v, m.start(), m.end())
+    return None
+
+
+def _process_verb_plural_rt(low_text: str) -> str:
+    if _re.search(r"\b(?:вар(?:итс|ятс|ить|иться)\w*|свар(?:итс|ятс)\w*)\b", low_text):
+        return "варятся"
+    if _re.search(r"\b(?:жар(?:итс|ятс)\w*|поджар\w*|обжар\w*|пожар\w*)\b", low_text):
+        return "жарятся"
+    if _re.search(r"\b(?:печ(?:етс|утс)\w*|пек(?:утс)\w*|выпека\w*|запека\w*|испеч\w*|испек\w*)\b", low_text):
+        return "пекутся"
+    if _re.search(r"\b(?:сохн(?:ет|ут)\w*|высохн(?:ет|ут)\w*|суш(?:итс|атс)\w*)\b", low_text):
+        return "сохнут"
+    if _re.search(r"\b(?:заряжа\w*|заряд(?:итс|ятс)\w*)\b", low_text):
+        return "заряжаются"
+    if _re.search(r"\b(?:стира\w*|постира\w*)\b", low_text):
+        return "стираются"
+    return "обрабатываются"
 
 
 def _solve_process_duration_runtime(norm_text: str) -> _RuntimeMathCalc | None:
-    low = norm_text.lower().replace("ё", "е")
-    if any(k in low for k in ("таймер", "будильн", "напомн", "засек", "засечь")):
+    low_raw = _replace_ru_num_spans(str(norm_text or "")).lower().replace("ё", "е")
+    if any(k in low_raw for k in ("таймер", "будильн", "напомн", "засек", "засечь")):
         return None
-    m_q = _PROCESS_ASK_Q_RT_RE.search(low)
+    m_q = _PROCESS_ASK_Q_RT_RE.search(low_raw)
     if not m_q or m_q.start() < 8:
         return None
-    premise = low[: m_q.start()]
-    ask_part = low[m_q.start() :]
-    m_dur = _re.search(r"\b(\d+(?:\.\d+)?)\s*(секунд\w*|сек\b|минут\w*|мин\b|час\w*)\b", premise)
+
+    cap_hit = _extract_capacity_limit_rt(low_raw)
+    cap_val: int | None = cap_hit[0] if cap_hit is not None else None
+    if cap_hit is not None:
+        low_clean = low_raw[: cap_hit[1]] + (" " * (cap_hit[2] - cap_hit[1])) + low_raw[cap_hit[2] :]
+    else:
+        low_clean = low_raw
+
+    premise_full = low_raw[: m_q.start()]
+    premise_clean = _PROCESS_ONE_CONTAINER_NOISE_RT_RE.sub(" ", low_clean[: m_q.start()])
+    ask_clean = _PROCESS_ONE_CONTAINER_NOISE_RT_RE.sub(" ", low_clean[m_q.start() :])
+
+    m_dur = _re.search(r"\b(\d+(?:\.\d+)?)\s*(секунд\w*|сек\b|минут\w*|мин\b|час\w*)\b", premise_full)
     if not m_dur:
         return None
     t_val = float(m_dur.group(1))
@@ -818,9 +905,14 @@ def _solve_process_duration_runtime(norm_text: str) -> _RuntimeMathCalc | None:
     u_raw = m_dur.group(2)
     u_kind = "sec" if u_raw.startswith("сек") else ("min" if u_raw.startswith("мин") else "hour")
 
-    prem_without_dur = premise[: m_dur.start()] + " " + premise[m_dur.end() :]
+    m_dur_clean = _re.search(r"\b(\d+(?:\.\d+)?)\s*(секунд\w*|сек\b|минут\w*|мин\b|час\w*)\b", premise_clean)
+    prem_without_dur = (
+        (premise_clean[: m_dur_clean.start()] + " " + premise_clean[m_dur_clean.end() :])
+        if m_dur_clean is not None
+        else premise_clean
+    )
     n1_nums = [int(float(x)) for x in _re.findall(r"\b\d+(?:\.\d+)?\b", prem_without_dur)]
-    n2_nums = [int(float(x)) for x in _re.findall(r"\b\d+(?:\.\d+)?\b", ask_part)]
+    n2_nums = [int(float(x)) for x in _re.findall(r"\b\d+(?:\.\d+)?\b", ask_clean)]
     if not n2_nums:
         return None
     n1 = n1_nums[0] if n1_nums else 1
@@ -828,28 +920,70 @@ def _solve_process_duration_runtime(norm_text: str) -> _RuntimeMathCalc | None:
     if n1 <= 0 or n2 <= 0:
         return None
 
-    is_seq = bool(_PROCESS_SEQ_MARKER_RT_RE.search(low))
-    is_parallel = bool(_PROCESS_PARALLEL_CUE_RT_RE.search(low))
+    t_s = _fmt_num(t_val)
+    if cap_val is not None and (n1 == 1 or n1 == cap_val):
+        if cap_val < n2:
+            batches = math.ceil(n2 / cap_val)
+            tot = batches * t_val
+            res_s = _fmt_num(tot)
+            u_acc = _decline_ru_unit(int(round(tot)), u_kind)
+            expr = f"{batches} * {t_s}"
+            verb_pl = _process_verb_plural_rt(low_raw)
+            if cap_val == 1:
+                pass_w = _decline_ru_pass_rt(n2)
+                summary = (
+                    f"Из-за вместимости строго по 1 за раз предметы {verb_pl} последовательно в {n2} {pass_w}: "
+                    f"{n2} × {t_s} = {res_s} {u_acc}."
+                )
+            else:
+                batch_w = _decline_ru_batch_rt(batches)
+                summary = (
+                    f"При вместимости по {cap_val} за раз для {n2} штук потребуется {batches} {batch_w}, "
+                    f"поэтому общее время составит {batches} × {t_s} = {res_s} {u_acc}."
+                )
+            return _RuntimeMathCalc(
+                True,
+                expr,
+                res_s,
+                summary,
+                kind="process_capacity_batches",
+                sub_results=(str(batches), str(cap_val), str(n2)),
+            )
+        u_acc = _decline_ru_unit(int(round(t_val)), u_kind)
+        expr = f"{t_s} * 1"
+        summary = (
+            f"Тоже {t_s} {u_acc}: при вместимости до {cap_val} за раз все {n2} помещаются сразу в 1 общую закладку, "
+            f"поэтому время не умножается и составляет те же {t_s} {u_acc}."
+        )
+        return _RuntimeMathCalc(
+            True,
+            expr,
+            t_s,
+            summary,
+            kind="process_parallel",
+            sub_results=(str(int(round(t_val * n2))), str(cap_val), str(n2)),
+        )
+
+    is_seq = bool(_PROCESS_SEQ_MARKER_RT_RE.search(low_raw))
+    is_parallel = bool(_PROCESS_PARALLEL_CUE_RT_RE.search(low_raw))
     if is_seq and n1 == 1:
         tot = t_val * n2
         res_s = _fmt_num(tot)
-        t_s = _fmt_num(t_val)
         u_acc = _decline_ru_unit(int(round(tot)), u_kind)
         expr = f"{t_s} * {n2}"
         summary = f"При последовательном выполнении по очереди время умножается: {t_s} × {n2} = {res_s} {u_acc}."
         return _RuntimeMathCalc(True, expr, res_s, summary, kind="process_sequential", sub_results=(str(n2),))
     if is_parallel and not is_seq:
-        res_s = _fmt_num(t_val)
         u_acc = _decline_ru_unit(int(round(t_val)), u_kind)
-        expr = f"{res_s} * 1"
+        expr = f"{t_s} * 1"
         summary = (
-            f"Тоже {res_s} {u_acc}: процесс идёт одновременно в общих условиях, "
-            f"поэтому общее время не умножается на количество ({n2}) и составляет те же {res_s} {u_acc}."
+            f"Тоже {t_s} {u_acc}: процесс идёт одновременно в общих условиях, "
+            f"поэтому общее время не умножается на количество {n2} и составляет те же {t_s} {u_acc}."
         )
         return _RuntimeMathCalc(
             True,
             expr,
-            res_s,
+            t_s,
             summary,
             kind="process_parallel",
             sub_results=(str(int(round(t_val * n2))),),
@@ -1263,6 +1397,9 @@ def _expand_known_ru_wordforms_rt(raw_words: set[str]) -> frozenset[str]:
         "центнер", "единица", "единицы", "процент", "миллион", "миллиард", "двести", "триста", "четыреста",
         "пятьсот", "шестьсот", "семьсот", "восемьсот", "девятьсот", "восемьдесят", "двум", "двумя", "трем", "тремя",
         "четырем", "четырьмя", "пятью", "шести", "шестью", "семи", "восьми", "восьмью", "девятью", "десятью",
+        "одному", "одним", "заход", "захода", "заходов", "партия", "партии", "партий", "закладку", "вместимости",
+        "варятся", "жарятся", "пекутся", "сохнут", "заряжаются", "стираются", "обрабатываются", "признаюсь",
+        "многоходовые", "изнутри", "весов", "предпочитаю", "признать", "угадывания", "выдумывать", "наугад",
     }
     banned_stubs = {"осв", "вс", "рт", "ст", "обс", "бль"}
     expanded = {w for w in (raw_words | extra_seed_vocab) - banned_stubs if len(w) >= 3}
@@ -2056,6 +2193,133 @@ def _fix_orphan_guillemets(text: str) -> str:
     return "".join(rebuilt).strip()
 
 
+def _fix_orphan_parens_segment(seg: str) -> str:
+    if "(" not in seg and ")" not in seg:
+        return seg
+    chars: list[str] = []
+    open_positions: list[int] = []
+    for ch in seg:
+        if ch == "(":
+            open_positions.append(len(chars))
+            chars.append(ch)
+        elif ch == ")":
+            if open_positions:
+                open_positions.pop()
+                chars.append(ch)
+            # else: drop orphan closing `)`
+        else:
+            chars.append(ch)
+    if open_positions:
+        for pos in reversed(open_positions):
+            chars[pos] = ""
+    out = "".join(chars)
+    out = _re.sub(r"[ \t]{2,}", " ", out)
+    out = _re.sub(r"\s+([.,!?;:])", r"\1", out)
+    return out.strip()
+
+
+def _fix_orphan_parens(text: str) -> str:
+    if not text or ("(" not in text and ")" not in text):
+        return text
+    parts = _DAEMON_CODE_SPAN_SPLIT_RE.split(text)
+    if len(parts) == 1:
+        return _fix_orphan_parens_segment(text)
+    rebuilt = [
+        p if (p.startswith("`")) else _fix_orphan_parens_segment(p)
+        for p in parts
+    ]
+    return "".join(rebuilt).strip()
+
+
+def _honest_shield_reply_text(prompt_q: str, *, is_male: bool = False) -> str:
+    low_q = " ".join(str(prompt_q or "").lower().replace("ё", "е").split())
+    # 1. Multi-step combinatorial puzzles (river crossings, pouring, weighings)
+    if _re.search(
+        r"\b(?:как\s+(?:перевезти|переправить|перелить|разделить|взвесить|отмерить)|"
+        r"перелив\w*|взвешиван\w*|переправ\w*|за\s+сколько\s+(?:ходов|шагов|взвешиваний)|"
+        r"волк\w*.*коз\w*.*капуст\w*|в\s+лодку\s+помеща\w*)\b",
+        low_q,
+    ):
+        return (
+            "Честно признаюсь: такие многоходовые логические задачи я пока ещё учусь решать "
+            "и не хочу выдумывать неверные шаги наугад."
+        )
+    # 2. Exact physical/reference constants & obscure dates
+    if _re.search(
+        r"\b(?:сколько\s+весит\s+(?:один\s+)?литр|какова\s+(?:точная\s+)?плотност\w*|"
+        r"точная\s+температура\s+плавлен\w*|температура\s+плавлен\w*|удельная\s+теплоемкост\w*|"
+        r"вязкост\w*|коэффициент\s+теплового\s+расширен\w*|сколько\s+(?:точно\s+)?молекул|"
+        r"до\s+(?:микрограмма|миллиграмма)|в\s+каком\s+году\b)\b",
+        low_q,
+    ):
+        return (
+            "Честно скажу: я не знаю точного значения этой величины в локальной памяти "
+            "и предпочитаю прямо признать это вместо угадывания."
+        )
+    # 3. Live real-time clocks, weather outside, exchange rates & breaking news
+    if _re.search(
+        r"\b(?:погод\w*|за\s+окном|какое\s+сегодня\s+число|сегодняшн\w*\s+числ\w*|"
+        r"сколько\s+сейчас\s+времен\w*|который\s+час|курс\w*\s+(?:валют|доллар|евро|рубл|биткоин)|"
+        r"свеж\w*\s+новост\w*|главные\s+мировые\s+новост\w*|пробк\w*\s+сейчас|"
+        r"расписани\w*\s+(?:самолет|поезд)|выиграл\s+(?:последний\s+)?чемпионат)\b",
+        low_q,
+    ):
+        return (
+            "Изнутри локальных весов у меня нет прямого доступа к часам, погоде за окном или интернету — "
+            "включите «Свежий поиск» или спросите голосового помощника Скайнет."
+        )
+    # 4. General narrow unstudied topic
+    return (
+        "Пока я ещё не изучал эту узкую тему в своей локальной памяти и не хочу угадывать наугад — "
+        "зато охотно помогу с русским языком, логикой, счётом или кодом Python."
+        if is_male
+        else "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — "
+        "зато охотно помогу с русским языком, логикой, счётом или кодом Python."
+    )
+
+
+_CONTINUATION_WRAPPER_RT_RE = _re.compile(
+    r"(?i)^(?:продолжи\s+(?:фразу|предложение|реплику|ритмическую\s+фразу|диалог)|"
+    r"закончи\s+(?:фразу|предложение)|допиши\s+(?:фразу|предложение))"
+    r"(?:\s+(?:по\s+смыслу|грамматически\s+правильно|естественно|в\s+диалоге|без\s+сч[её]та\s+цифр\s+дальше))?\s*[:—–-]\s*"
+)
+
+
+def _extract_continuation_anchor_rt(clean_prompt: str) -> str:
+    """Extract the user's own unfinished opening stem for honest autoregressive continuation (`0` canned answers!)."""
+    s = " ".join(str(clean_prompt or "").strip().split())
+    if not s or len(s) > 260:
+        return ""
+    has_wrapper = bool(_CONTINUATION_WRAPPER_RT_RE.match(s))
+    has_ellipsis = s.endswith(("...", "…", "...»", "…»", '..."', '…"'))
+    if not (has_wrapper or has_ellipsis):
+        return ""
+    inner = _CONTINUATION_WRAPPER_RT_RE.sub("", s).strip() if has_wrapper else s
+    if len(inner) >= 4 and (
+        (inner.startswith("«") and inner.endswith("»"))
+        or (inner.startswith('"') and inner.endswith('"'))
+    ):
+        inner = inner[1:-1].strip()
+    if inner.endswith("..."):
+        inner = inner[:-3].rstrip()
+    elif inner.endswith("…"):
+        inner = inner[:-1].rstrip()
+    if not inner:
+        return ""
+    # For two-turn dialogues (`— Turn 1 — Turn 2...`), anchor specifically on the unfinished second turn
+    if inner.startswith(("—", "–", "-")) and " — " in inner:
+        parts_d = inner.rsplit(" — ", 1)
+        second = ("— " + parts_d[1].strip()).strip()
+        if len(second) >= 6:
+            inner = second
+        else:
+            return ""
+    # Do not anchor empty dashes or bare prompt wrappers
+    if len(_re.findall(r"[А-Яа-яЁё]", inner)) < 4:
+        return ""
+    return inner
+
+
 def _decline_ru_unit(n: int, unit_kind: str) -> str:
     n_abs = abs(int(n))
     m100 = n_abs % 100
@@ -2627,12 +2891,12 @@ VAL_CHECK_INTERVAL_STEPS = 80
 
 @dataclass
 class SeedModelConfig:
-    vocab_size: int = 12288
-    d_model: int = 512
-    n_layers: int = 8
-    n_heads: int = 8
-    n_kv_heads: int = 4
-    d_ff: int = 1408
+    vocab_size: int = 16384
+    d_model: int = 576
+    n_layers: int = 10
+    n_heads: int = 9
+    n_kv_heads: int = 3
+    d_ff: int = 1536
     max_seq_len: int = 384
     rope_theta: float = 10000.0
     norm_eps: float = 1e-6
@@ -2644,8 +2908,18 @@ class SeedModelConfig:
         return self.d_ff
 
 
+def _seed_version_tag_rt(vocab_size: int, d_model: int = 0) -> str:
+    vs = int(vocab_size or 0)
+    dm = int(d_model or 0)
+    if vs >= 16384 or dm >= 576:
+        return "v0.3"
+    if vs >= 8192 or dm >= 512:
+        return "v0.2"
+    return "v0.1"
+
+
 def _make_seed_config_for_vocab(vocab_size: int, raw_cfg: dict | None = None) -> SeedModelConfig:
-    vs = int(vocab_size or 12288)
+    vs = int(vocab_size or 16384)
     if isinstance(raw_cfg, dict) and raw_cfg:
         eff_vs = int(raw_cfg.get("vocab_size") or vs)
         base = _make_seed_config_for_vocab(eff_vs, raw_cfg=None)
@@ -2656,6 +2930,17 @@ def _make_seed_config_for_vocab(vocab_size: int, raw_cfg: dict | None = None) ->
             if k in raw_cfg and raw_cfg[k] is not None:
                 merged[k] = raw_cfg[k]
         return SeedModelConfig(**merged)
+    if vs >= 16384:
+        return SeedModelConfig(
+            vocab_size=vs,
+            d_model=576,
+            n_layers=10,
+            n_heads=9,
+            n_kv_heads=3,
+            d_ff=1536,
+            max_seq_len=384,
+            dropout=0.08,
+        )
     if vs >= 12288:
         return SeedModelConfig(
             vocab_size=vs,
@@ -2917,12 +3202,16 @@ def _atomic_write_json(path: Path, doc: object) -> None:
                 pass
 
 
-def _compute_curriculum_fingerprint(lessons: list[dict]) -> str:
+def _compute_curriculum_fingerprint(lessons: list[dict], pretrain_texts: list[str] | None = None) -> str:
     h = hashlib.sha256()
     h.update(f"n={len(lessons)}\n".encode("utf-8"))
     for row in lessons:
         key = str(row.get("sha256") or f"{row.get('user_text')}|{row.get('intent_tag')}|{row.get('assistant_text')}")
         h.update((key + "\n").encode("utf-8"))
+    if pretrain_texts:
+        h.update(f"pt={len(pretrain_texts)}\n".encode("utf-8"))
+        for pt_s in pretrain_texts:
+            h.update((pt_s + "\n").encode("utf-8"))
     return h.hexdigest()[:16]
 
 
@@ -2979,7 +3268,7 @@ def _expand_lesson_rows_runtime(lessons: list[dict]) -> list[dict]:
                 )
                 continue
             calc_fmt = _solve_neuro_symbolic_math_ru(u)
-            if calc_fmt is not None and calc_fmt.ok and calc_fmt.kind in ("mass_equal", "mass_diff", "process_parallel", "process_sequential"):
+            if calc_fmt is not None and calc_fmt.ok and calc_fmt.kind in ("mass_equal", "mass_diff", "process_parallel", "process_sequential", "process_capacity_batches"):
                 ctag = calc_fmt.format_calc_tag()
                 mod3 = h_byte % 3
                 sys_calc = f"голос:ж {ctag}" if mod3 == 0 else (f"голос:м {ctag}" if mod3 == 1 else ctag)
@@ -3096,6 +3385,26 @@ def _prepare_stratified_train_val_pairs(
     return (train_pairs, val_pairs)
 
 
+def _encode_pretrain_texts_rt(
+    texts: list[str],
+    tok: _RuntimeBpeTokenizer,
+    max_seq_len: int,
+) -> list[tuple[list[int], list[int]]]:
+    """Encode Phase-1 Pre-training prose `<|bos|>{text}<|eos|>` with full Causal LM loss across ALL tokens (`0` `-100` mask)."""
+    pairs: list[tuple[list[int], list[int]]] = []
+    for raw in texts:
+        s = str(raw or "").strip()
+        if not s:
+            continue
+        ids = tok.encode(f"<|bos|>{s}<|eos|>")
+        if len(ids) > max_seq_len:
+            ids = ids[: max_seq_len - 1] + [EOS_ID]
+        if len(ids) < 6:
+            continue
+        pairs.append((ids[:-1], ids[1:]))
+    return pairs
+
+
 def _prepare_masked_training_pairs(
     lessons: list[dict],
     tok: _RuntimeBpeTokenizer,
@@ -3164,11 +3473,12 @@ class _SeedRuntimeEngine:
         self.best_val_loss: float = 999.0
         self.val_stall_streak: int = 0
         self.auto_stopped_overfit_guard: bool = False
+        self._best_val_state_cpu: dict[str, Any] | None = None
         self.curriculum_fingerprint: str = ""
         self.trained_dual_gender: bool = False
         self.auto_healed_step0: bool = False
-        self.model_label: str = "Skynet-Seed v0.2"
-        self.badge_label: str = "Skynet-Seed v0.2 · Своя сеть"
+        self.model_label: str = "Skynet-Seed v0.3"
+        self.badge_label: str = "Skynet-Seed v0.3 · Своя сеть"
         self._cancel_event = threading.Event()
         self._pause_event = threading.Event()
         self._gpu_paused_event = threading.Event()
@@ -3244,6 +3554,8 @@ class _SeedRuntimeEngine:
         self.auto_healed_step0 = False
         ckpt = torch.load(str(w_path), map_location="cpu", weights_only=True)
         raw_cfg = ckpt.get("config") if isinstance(ckpt, dict) else None
+        if not isinstance(raw_cfg, dict) and isinstance(mdoc.get("config"), dict):
+            raw_cfg = mdoc.get("config")
         if isinstance(raw_cfg, dict):
             self.cfg = _make_seed_config_for_vocab(self.tokenizer.vocab_size, raw_cfg=raw_cfg)
         else:
@@ -3352,19 +3664,46 @@ class _SeedRuntimeEngine:
         self._last_lessons_count = len(lessons)
         return (lessons, probes)
 
+    def _load_pretrain_texts(self) -> list[str]:
+        pt_path = self.seed_dir / "pretrain_corpus.jsonl"
+        out: list[str] = []
+        if pt_path.is_file():
+            for ln in pt_path.read_text(encoding="utf-8").splitlines():
+                s = ln.strip()
+                if not s:
+                    continue
+                try:
+                    obj = json.loads(s)
+                    txt = str(obj.get("text") if isinstance(obj, dict) else obj).strip()
+                except Exception:
+                    txt = s
+                if txt:
+                    out.append(txt)
+        return out
+
     def _get_cached_dataset_bundle(
         self,
-    ) -> tuple[list[dict], list[dict], str, list[tuple[list[int], list[int]]], list[tuple[list[int], list[int]]]]:
+    ) -> tuple[
+        list[dict],
+        list[dict],
+        str,
+        list[tuple[list[int], list[int]]],
+        list[tuple[list[int], list[int]]],
+        list[tuple[list[int], list[int]]],
+    ]:
         assert self.tokenizer is not None
         curr_path = self.seed_dir / "curriculum_cache.jsonl"
         teacher_path = self.seed_dir / "teacher_lessons.jsonl"
+        pretrain_path = self.seed_dir / "pretrain_corpus.jsonl"
         probes_path = self.seed_dir / "benchmark_probes.json"
         c_st = curr_path.stat() if curr_path.is_file() else None
         t_st = teacher_path.stat() if teacher_path.is_file() else None
+        pt_st = pretrain_path.stat() if pretrain_path.is_file() else None
         p_st = probes_path.stat() if probes_path.is_file() else None
         cache_key = (
             (c_st.st_mtime_ns, c_st.st_size) if c_st else None,
             (t_st.st_mtime_ns, t_st.st_size) if t_st else None,
+            (pt_st.st_mtime_ns, pt_st.st_size) if pt_st else None,
             (p_st.st_mtime_ns, p_st.st_size) if p_st else None,
             id(self.tokenizer),
             self.cfg.max_seq_len,
@@ -3372,9 +3711,11 @@ class _SeedRuntimeEngine:
         if self._dataset_cache_key == cache_key and self._dataset_cache_val is not None:
             return self._dataset_cache_val  # type: ignore[return-value]
         lessons, probes = self._load_lessons_and_probes()
-        fp = _compute_curriculum_fingerprint(lessons)
+        pretrain_texts = self._load_pretrain_texts()
+        fp = _compute_curriculum_fingerprint(lessons, pretrain_texts=pretrain_texts)
         train_pairs, val_pairs = _prepare_stratified_train_val_pairs(lessons, self.tokenizer, self.cfg.max_seq_len)
-        bundle = (lessons, probes, fp, train_pairs, val_pairs)
+        pretrain_pairs = _encode_pretrain_texts_rt(pretrain_texts, self.tokenizer, self.cfg.max_seq_len)
+        bundle = (lessons, probes, fp, train_pairs, val_pairs, pretrain_pairs)
         self._dataset_cache_key = cache_key
         self._dataset_cache_val = bundle
         return bundle
@@ -3601,6 +3942,13 @@ class _SeedRuntimeEngine:
         truncated_by_shield = False
         think_tok_count = 0
         think_closed_once = False
+        anchor_content_len = 0
+        anchor_applied = False
+        continuation_anchor_cand = (
+            _extract_continuation_anchor_rt(clean_prompt)
+            if (self.step > 0 and (not symbolic_used) and (not neg_stems))
+            else ""
+        )
         is_numbered_list_req = bool(self.step > 0 and "нумерованный список" in clean_prompt.lower())
         has_strict_comma_or_compress = bool(
             self.step > 0
@@ -3644,8 +3992,8 @@ class _SeedRuntimeEngine:
 
         try:
             for _step_i in range(eff_max):
-                if self._cancel_event.is_set():
-                    cancelled = True
+                if self._cancel_event.is_set() or cur_pos >= self.cfg.max_seq_len - 1:
+                    cancelled = self._cancel_event.is_set()
                     break
                 if self.use_cuda:
                     with torch.amp.autocast("cuda", dtype=self.amp_dtype):
@@ -3673,6 +4021,8 @@ class _SeedRuntimeEngine:
                 if filt.in_think:
                     next_logits[EOS_ID] = -1e9
                 elif (not saw_assistant) or (len(ans_content_ids) == 0 and _step_i < eff_max - 2):
+                    next_logits[EOS_ID] = -1e9
+                elif anchor_applied and (len(ans_content_ids) < anchor_content_len + 2) and _step_i < eff_max - 2:
                     next_logits[EOS_ID] = -1e9
                 elif is_numbered_list_req and len(ans_content_ids) < 26 and ("3." not in "".join(vis_parts)):
                     next_logits[EOS_ID] = -1e9
@@ -3821,6 +4171,14 @@ class _SeedRuntimeEngine:
                                         and joined_l not in prompt_known_words
                                     ):
                                         next_logits[cand_cid] = -1e9
+                        if (
+                            anchor_applied
+                            and len(ans_content_ids) == anchor_content_len
+                            and continuation_anchor_cand
+                            and continuation_anchor_cand[-1].isalpha()
+                            and nospace_alpha_t is not None
+                        ):
+                            next_logits[nospace_alpha_t] = -1e9
                         if prev_tid in self.tokenizer._ends_with_punct_ids:
                             if nospace_alpha_t is not None:
                                 next_logits[nospace_alpha_t] = -1e9
@@ -3916,6 +4274,48 @@ class _SeedRuntimeEngine:
                         first_vis_t = now_t
                     vis_parts.append(vis_delta)
 
+                # Honest autoregressive prefix anchoring for `language.text_continuation` (`0` canned answers:
+                # feeds ONLY the user's own unfinished stem into KV-cache so `Skynet-Seed` generates the continuation itself!)
+                if (
+                    next_id == ASSISTANT_ID
+                    and (not anchor_applied)
+                    and continuation_anchor_cand
+                    and (not has_strict_fmt)
+                    and filt.predicted_intent == "language.text_continuation"
+                ):
+                    anchor_ids = [tid for tid in self.tokenizer.encode(continuation_anchor_cand) if tid >= byte_offset]
+                    if anchor_ids and (cur_pos + 1 + len(anchor_ids) + 12) <= self.cfg.max_seq_len:
+                        # Step ASSISTANT_ID and anchor_ids[:-1] one token at a time to preserve strict causal KV-cache!
+                        step_seq = [ASSISTANT_ID, *anchor_ids[:-1]]
+                        for aid_step in step_seq:
+                            step_t = torch.tensor([[aid_step]], dtype=torch.long, device=self.device)
+                            if self.use_cuda:
+                                with torch.amp.autocast("cuda", dtype=self.amp_dtype):
+                                    _, _, past_kvs = self.model(
+                                        step_t,
+                                        start_pos=cur_pos,
+                                        past_kvs=past_kvs,
+                                        use_cache=True,
+                                    )
+                            else:
+                                _, _, past_kvs = self.model(
+                                    step_t,
+                                    start_pos=cur_pos,
+                                    past_kvs=past_kvs,
+                                    use_cache=True,
+                                )
+                            cur_pos += 1
+                        if first_vis_t is None:
+                            first_vis_t = now_t
+                        vis_parts.append(continuation_anchor_cand)
+                        vis_raw_bytes.extend(continuation_anchor_cand.encode("utf-8"))
+                        ans_content_ids.extend(anchor_ids)
+                        anchor_content_len = len(ans_content_ids)
+                        filt._emitted_any = True
+                        anchor_applied = True
+                        cur_input = torch.tensor([[anchor_ids[-1]]], dtype=torch.long, device=self.device)
+                        continue
+
                 if saw_assistant and (not was_in_think) and (not filt.in_think) and next_id >= byte_offset:
                     ans_content_ids.append(next_id)
                     vis_raw_bytes.extend(self.tokenizer.token_to_bytes(next_id))
@@ -3955,16 +4355,30 @@ class _SeedRuntimeEngine:
                         raw_tok_p = float(raw_probs[next_id].item())
                         eff_tok_p = max(raw_tok_p, 0.45) if (next_id in prompt_user_token_ids) else raw_tok_p
                         content_step_metrics.append((eff_tok_p, step_entropy, vis_idx_before))
-                        streak3_bad = (
-                            len(content_step_metrics) >= 3
-                            and all(p < 0.12 and h > 4.2 for p, h, _ in content_step_metrics[-3:])
+                        relaxed_prose_shield = bool(
+                            lexical_oov_shield_active
+                            and filt.predicted_intent
+                            in ("language.text_continuation", "knowledge.world_commonsense", "instruction.format_logic")
                         )
+                        if relaxed_prose_shield:
+                            streak3_bad = (
+                                len(content_step_metrics) >= 3
+                                and all(p < 0.06 and h > 5.0 for p, h, _ in content_step_metrics[-3:])
+                            )
+                        else:
+                            streak3_bad = (
+                                len(content_step_metrics) >= 3
+                                and all(p < 0.12 and h > 4.2 for p, h, _ in content_step_metrics[-3:])
+                            )
                         win6_bad = False
                         if len(content_step_metrics) >= 6:
                             w6 = content_step_metrics[-6:]
                             mean_p6 = sum(x[0] for x in w6) / 6.0
                             mean_h6 = sum(x[1] for x in w6) / 6.0
-                            win6_bad = (mean_p6 < 0.21) or (mean_p6 < 0.27 and mean_h6 > 3.70)
+                            if relaxed_prose_shield:
+                                win6_bad = (mean_p6 < 0.10) or (mean_p6 < 0.14 and mean_h6 > 4.50)
+                            else:
+                                win6_bad = (mean_p6 < 0.21) or (mean_p6 < 0.27 and mean_h6 > 3.70)
                         if win6_bad or streak3_bad:
                             bad_vis_idx = content_step_metrics[-6][2] if win6_bad else content_step_metrics[-3][2]
                             draft_before = "".join(vis_parts[:bad_vis_idx]).strip()
@@ -4050,25 +4464,24 @@ class _SeedRuntimeEngine:
             if 1 <= len(content_step_metrics) < 6:
                 mean_p_short = sum(x[0] for x in content_step_metrics) / float(len(content_step_metrics))
                 mean_h_short = sum(x[1] for x in content_step_metrics) / float(len(content_step_metrics))
-                if mean_p_short < 0.15 or (mean_p_short < 0.20 and mean_h_short > 4.0):
+                relaxed_short = bool(
+                    lexical_oov_shield_active
+                    and filt.predicted_intent
+                    in ("language.text_continuation", "knowledge.world_commonsense", "instruction.format_logic")
+                )
+                if relaxed_short:
+                    if mean_p_short < 0.09 or (mean_p_short < 0.13 and mean_h_short > 4.50):
+                        shield_triggered = True
+                elif mean_p_short < 0.15 or (mean_p_short < 0.20 and mean_h_short > 4.0):
                     shield_triggered = True
             vis_draft_short = "".join(vis_parts).strip()
             if len(vis_draft_short) < 2 and not vis_draft_short.isdigit():
                 shield_triggered = True
 
-        def _honest_shield_reply_text() -> str:
-            return (
-                "Пока я ещё не изучал эту узкую тему в своей локальной памяти и не хочу угадывать наугад — "
-                "зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет."
-                if is_male_req
-                else "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — "
-                "зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет."
-            )
-
         if shield_triggered:
             vis_parts.clear()
             pred_intent = "dialogue.honest_unknown_growing"
-            final_text = _honest_shield_reply_text()
+            final_text = _honest_shield_reply_text(clean_prompt, is_male=is_male_req)
             if first_vis_t is None:
                 first_vis_t = time.perf_counter()
             if on_delta is not None:
@@ -4121,7 +4534,7 @@ class _SeedRuntimeEngine:
                 has_both_mats = (not win_mat_l or win_mat_l in low_ft) and (not lose_mat_l or lose_mat_l in low_ft)
                 if claims_equal or (not has_both_mats) or (calc_res.result_str not in text_nums):
                     final_text = calc_res.russian_summary
-            elif calc_res.kind in ("process_parallel", "process_sequential"):
+            elif calc_res.kind in ("process_parallel", "process_sequential", "process_capacity_batches"):
                 low_ft = _replace_ru_num_spans(final_text).lower().replace("ё", "е")
                 low_pq = clean_prompt.lower().replace("ё", "е")
                 text_nums = _re.findall(r"(?<![A-Za-zА-Яа-яЁё_])-?\d+(?:\.\d+)?", low_ft)
@@ -4134,8 +4547,27 @@ class _SeedRuntimeEngine:
                     for st in (
                         "котлет", "рубаш", "полотен", "простын", "шарф", "картофел", "кукуруз",
                         "свекл", "пельмен", "морков", "булоч", "печен", "пирож", "формоч",
+                        "блин", "ломтик", "сырник", "кекс", "вафл", "аккумулятор", "пассажир",
+                        "хор", "песн", "мелоди", "оркестр", "музыкант", "бель", "стирал",
+                        "сушилк", "посудомоеч", "кофевар", "чайник", "тостер",
+                        "сковород", "духовк", "кастрюл", "турк", "ковш", "паровар", "лодк", "печк", "машин",
                     )
                 )
+                bad_proc_eq = False
+                for m_eq in _re.finditer(r"([0-9+\-*/×·÷−–^().\s]{3,})\s*=\s*(-?\d+(?:\.\d+)?)", final_text):
+                    lhs_raw = (
+                        m_eq.group(1)
+                        .replace("×", "*")
+                        .replace("·", "*")
+                        .replace("÷", "/")
+                        .replace("−", "-")
+                        .replace("–", "-")
+                        .replace("^", "**")
+                    )
+                    ev_lhs = _safe_eval_expr(lhs_raw)
+                    if (not ev_lhs.ok) or ev_lhs.result_str != m_eq.group(2) or m_eq.group(2) != calc_res.result_str:
+                        bad_proc_eq = True
+                        break
                 naive_mult = calc_res.sub_results[0] if calc_res.sub_results else ""
                 claims_naive_trap = (
                     calc_res.kind == "process_parallel"
@@ -4144,7 +4576,47 @@ class _SeedRuntimeEngine:
                     and (naive_mult in text_nums)
                     and not bool(_re.search(rf"\bне\s+{_re.escape(naive_mult)}\b", low_ft))
                 )
-                if (not has_ans_num) or (not has_ans_unit) or has_alien_proc_obj or claims_naive_trap or len(final_text) < 4:
+                expected_proc_verb = _process_verb_plural_rt(low_pq)
+                wrong_proc_verb = (
+                    calc_res.kind == "process_capacity_batches"
+                    and expected_proc_verb != "обрабатываются"
+                    and any(
+                        v_other in low_ft
+                        for v_other in ("варятся", "жарятся", "пекутся", "сохнут", "заряжаются", "стираются")
+                        if v_other != expected_proc_verb
+                    )
+                )
+                missing_batches = (
+                    calc_res.kind == "process_capacity_batches"
+                    and bool(calc_res.sub_results)
+                    and (
+                        (calc_res.sub_results[0] not in text_nums)
+                        or (len(calc_res.sub_results) >= 2 and calc_res.sub_results[1] not in text_nums)
+                        or (len(calc_res.sub_results) >= 3 and calc_res.sub_results[2] not in text_nums)
+                        or (len(calc_res.sub_results) >= 2 and calc_res.sub_results[1] != "1" and "по 1 за раз" in low_ft)
+                        or (
+                            len(calc_res.sub_results) >= 2
+                            and calc_res.sub_results[1] == "1"
+                            and f"в {calc_res.sub_results[0]} " not in low_ft
+                        )
+                        or wrong_proc_verb
+                    )
+                )
+                missing_cap_parallel = (
+                    calc_res.kind == "process_parallel"
+                    and len(calc_res.sub_results) >= 3
+                    and ((calc_res.sub_results[1] not in text_nums) or (calc_res.sub_results[2] not in text_nums))
+                )
+                if (
+                    (not has_ans_num)
+                    or (not has_ans_unit)
+                    or has_alien_proc_obj
+                    or bad_proc_eq
+                    or claims_naive_trap
+                    or missing_batches
+                    or missing_cap_parallel
+                    or len(final_text) < 4
+                ):
                     final_text = calc_res.russian_summary
             elif calc_res.kind == "story_math":
                 norm_p = _replace_ru_num_spans(_re.sub(r"(?<=\d),(?=\d)", ".", clean_prompt))
@@ -4309,16 +4781,17 @@ class _SeedRuntimeEngine:
         if (not cancelled) and final_text:
             final_text = _fix_weekday_past_gender_ru(final_text)
 
-        # Clean up any orphan closing `»` or trailing unmatched `«`
+        # Clean up any orphan closing `»`, trailing unmatched `«`, or unmatched `(` / `)` outside code spans
         if (not cancelled) and final_text:
             final_text = _fix_orphan_guillemets(final_text)
+            final_text = _fix_orphan_parens(final_text)
 
         # Final Zero-Empty-Response guarantee: NEVER return `text=""` when `not cancelled`!
         if (not cancelled) and (not final_text.strip()):
             if self.step > 0:
                 shield_triggered = True
                 pred_intent = "dialogue.honest_unknown_growing"
-                final_text = _honest_shield_reply_text()
+                final_text = _honest_shield_reply_text(clean_prompt, is_male=is_male_req)
             else:
                 final_text = "…"
             if first_vis_t is None:
@@ -4448,10 +4921,10 @@ class _SeedRuntimeEngine:
         if lessons_cnt <= 0:
             lessons, _ = self._load_lessons_and_probes()
             lessons_cnt = len(lessons)
-        is_v02 = bool(self.cfg.vocab_size >= 12288 or self.cfg.d_model >= 512)
-        disp_name = "Skynet-Seed v0.2" if is_v02 else "Skynet-Seed v0.1"
+        ver_tag = _seed_version_tag_rt(self.cfg.vocab_size, self.cfg.d_model)
+        disp_name = f"Skynet-Seed {ver_tag}"
         b_label = f"{disp_name} · Своя сеть"
-        stage_num = 2 if is_v02 else (1 if self.cfg.vocab_size >= 8192 else 0)
+        stage_num = 3 if ver_tag == "v0.3" else (2 if (self.cfg.vocab_size >= 12288 or self.cfg.d_model >= 512) else (1 if self.cfg.vocab_size >= 8192 else 0))
         self.model_label = disp_name
         self.badge_label = b_label
         manifest_doc = {
@@ -4502,6 +4975,7 @@ class _SeedRuntimeEngine:
         self.tokens_seen = 0
         self.trained_dual_gender = True
         self.auto_stopped_overfit_guard = False
+        self._best_val_state_cpu = None
         self.auto_healed_step0 = False
         self.val_stall_streak = 0
 
@@ -4517,7 +4991,7 @@ class _SeedRuntimeEngine:
             ev_o2, _, _ = self.model(probe_x)
             dropout_eval_diff = float((ev_o1 - ev_o2).abs().max().item())
 
-        lessons, probes, fp, train_pairs, val_pairs = self._get_cached_dataset_bundle()
+        lessons, probes, fp, train_pairs, val_pairs, pretrain_pairs = self._get_cached_dataset_bundle()
         self.curriculum_fingerprint = fp
         self.loss_initial = self.evaluate_loss(train_pairs, max_items=80)
         self.val_loss_initial = self.evaluate_loss(val_pairs, max_items=80)
@@ -4557,6 +5031,7 @@ class _SeedRuntimeEngine:
             "val_loss_current": self.val_loss_current,
             "tokens_seen": 0,
             "lessons_count": len(lessons),
+            "pretrain_pairs_count": len(pretrain_pairs),
             "train_pairs_count": len(train_pairs),
             "val_pairs_count": len(val_pairs),
             "weights_sha256": w_sha,
@@ -4583,11 +5058,12 @@ class _SeedRuntimeEngine:
             self.optimizer = self._build_optimizer(lr=lr)
 
         self._pause_event.clear()
-        lessons, probes, cur_fp, train_pairs, val_pairs = self._get_cached_dataset_bundle()
+        lessons, probes, cur_fp, train_pairs, val_pairs, pretrain_pairs = self._get_cached_dataset_bundle()
         if cur_fp != self.curriculum_fingerprint:
             self.curriculum_fingerprint = cur_fp
             self.val_stall_streak = 0
             self.auto_stopped_overfit_guard = False
+            self._best_val_state_cpu = None
             self.best_val_loss = max(self.val_loss_current, 999.0)
         elif self.auto_stopped_overfit_guard:
             return {
@@ -4616,25 +5092,31 @@ class _SeedRuntimeEngine:
         target_steps = max(1, int(steps))
         bsz = max(4, min(int(batch_size), 32))
         grad_accum = 2 if len(train_pairs) >= 1800 else 1
-        scaled_lr = float(lr) * (1.38 if grad_accum == 2 else 1.0)
+        is_v03 = bool(self.cfg.vocab_size >= 16384 or self.cfg.d_model >= 576)
         is_large_v02 = bool(self.cfg.vocab_size >= 12288 and len(train_pairs) >= 4000)
-        lr_horizon = 960.0 if is_large_v02 else 520.0
-        min_autostop_step = 1040 if is_large_v02 else 720
+        has_pretrain = bool(pretrain_pairs)
+        scaled_lr = float(lr) * (1.22 if (is_v03 and grad_accum == 2) else (1.38 if grad_accum == 2 else 1.0))
+        lr_horizon = 1360.0 if is_v03 else (960.0 if is_large_v02 else 520.0)
+        min_autostop_step = (1600 if has_pretrain else 1120) if is_v03 else (1040 if is_large_v02 else 720)
         start_step = self.step
         if start_step > 0:
-            eff_base_lr = max(2.0e-4 if is_large_v02 else 1.8e-4, scaled_lr / (1.0 + float(start_step) / lr_horizon))
+            eff_base_lr = max(2.0e-4 if (is_v03 or is_large_v02) else 1.8e-4, scaled_lr / (1.0 + float(start_step) / lr_horizon))
             warmup_steps = 6
         else:
             eff_base_lr = scaled_lr
-            warmup_steps = 12
+            warmup_steps = 16 if is_v03 else 12
         min_lr = eff_base_lr * 0.32
-        default_ms = [160, 480, 960, 1280] if is_large_v02 else [100, 320, 640, 960]
+        default_ms = [320, 640, 1280, 1600] if is_v03 else ([160, 480, 960, 1280] if is_large_v02 else [100, 320, 640, 960])
         milestone_set = set(diary_milestones or default_ms)
 
         rng = random.Random(20261230 + self.step * 17)
         deck = list(train_pairs)
         rng.shuffle(deck)
         cursor = 0
+        pt_deck = list(pretrain_pairs) if has_pretrain else []
+        if pt_deck:
+            rng.shuffle(pt_deck)
+        pt_cursor = 0
 
         self.model.train()
         t_start = time.perf_counter()
@@ -4663,12 +5145,28 @@ class _SeedRuntimeEngine:
             self.optimizer.zero_grad(set_to_none=True)
             step_toks = 0
             raw_nll_sum = 0.0
+            # Two-phase curriculum ratio:
+            # Phase 1 (`steps 0..399`): 70% Russian Pre-training (full Causal LM) + 30% Cognitive SFT
+            # Phase 2 (`steps >= 400`): 85% Cognitive SFT + 15% Pre-training replay (preserves Russian fluency!)
+            if pt_deck:
+                pt_ratio = 0.70 if self.step < 400 else 0.15
+                n_pt_in_batch = max(1, min(bsz - 1, int(round(float(bsz) * pt_ratio))))
+            else:
+                n_pt_in_batch = 0
+            n_sft_in_batch = bsz - n_pt_in_batch
+
             for _acc_i in range(grad_accum):
                 if self._pause_event.is_set():
                     paused = True
                     break
                 batch_items: list[tuple[list[int], list[int]]] = []
-                while len(batch_items) < bsz:
+                for _ in range(n_pt_in_batch):
+                    if pt_cursor >= len(pt_deck):
+                        rng.shuffle(pt_deck)
+                        pt_cursor = 0
+                    batch_items.append(pt_deck[pt_cursor])
+                    pt_cursor += 1
+                for _ in range(n_sft_in_batch):
                     if cursor >= len(deck):
                         rng.shuffle(deck)
                         cursor = 0
@@ -4759,15 +5257,36 @@ class _SeedRuntimeEngine:
                 if val_eval < self.best_val_loss - 0.004:
                     self.best_val_loss = val_eval
                     self.val_stall_streak = 0
+                    if self.step >= 800:
+                        try:
+                            # Keep exact original tensor dtype (float32 for RMSNorm/RoPE!) to avoid fp16 rounding drift
+                            self._best_val_state_cpu = {
+                                k: v.detach().to("cpu").clone()
+                                for k, v in self.model.state_dict().items()
+                            }
+                        except Exception:
+                            self._best_val_state_cpu = None
                 else:
                     self.val_stall_streak += 1
 
+                tr_stop_2 = 0.058 if is_v03 else 0.065
+                tr_stop_1 = 0.028 if is_v03 else 0.028
                 if self.step >= min_autostop_step and (
-                    (train_eval <= 0.065 and self.val_stall_streak >= 2)
-                    or (train_eval <= 0.028 and self.val_stall_streak >= 1)
+                    (train_eval <= tr_stop_2 and self.val_stall_streak >= 2)
+                    or (train_eval <= tr_stop_1 and self.val_stall_streak >= 1)
                 ):
                     auto_stopped = True
                     self.auto_stopped_overfit_guard = True
+                    if self._best_val_state_cpu is not None and val_eval > self.best_val_loss + 0.025:
+                        try:
+                            restored_sd = {
+                                k: v.to(device=self.device)
+                                for k, v in self._best_val_state_cpu.items()
+                            }
+                            self.model.load_state_dict(restored_sd, strict=True)
+                            self.val_loss_current = self.best_val_loss
+                        except Exception:
+                            pass
                     if on_progress is not None:
                         on_progress(
                             {
@@ -4835,9 +5354,11 @@ class _SeedRuntimeEngine:
                         self.val_stall_streak = 0
                     else:
                         self.val_stall_streak += 1
+                    tr_stop_2e = 0.058 if is_v03 else 0.065
+                    tr_stop_1e = 0.028 if is_v03 else 0.028
                     if self.step >= min_autostop_step and (
-                        (self.loss_current <= 0.065 and self.val_stall_streak >= 2)
-                        or (self.loss_current <= 0.028 and self.val_stall_streak >= 1)
+                        (self.loss_current <= tr_stop_2e and self.val_stall_streak >= 2)
+                        or (self.loss_current <= tr_stop_1e and self.val_stall_streak >= 1)
                     ):
                         auto_stopped = True
                         self.auto_stopped_overfit_guard = True
@@ -4880,6 +5401,7 @@ class _SeedRuntimeEngine:
         self._pause_event.set()
         self.optimizer = None
         self.model = None
+        self._best_val_state_cpu = None
         if self.use_cuda:
             try:
                 gc.collect()

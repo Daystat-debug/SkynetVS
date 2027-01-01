@@ -2,8 +2,8 @@
 
 Zero external dependencies or third-party weights (100% Python stdlib).
 Supports dynamic `byte_token_offset = len(special_tokens)` for 100% backwards compatibility:
-  - `v0.1` (`4096` / `8192`): 10 special tokens (`0..9`: `<|pad|>..<|/code|>`), `byte_token_offset = 10`, raw bytes `10..265`.
-  - `v0.2` (`12288` default, up to `32768`): 12 special tokens (`0..11`: `<|pad|>..<|/code|>`, `<|think|>`, `<|/think|>`),
+  - `v0.1` (`4096`) / `v0.2` (`8192`): 10 special tokens (`0..9`: `<|pad|>..<|/code|>`), `byte_token_offset = 10`, raw bytes `10..265`.
+  - `v0.2` (`12288`) / `v0.3` (`16384` default, up to `32768`): 12 special tokens (`0..11`: `<|pad|>..<|/code|>`, `<|think|>`, `<|/think|>`),
     `byte_token_offset = 12`, raw bytes `12..267`, learned BPE merges `268 .. vocab_size - 1`.
   - Neuro-symbolic reflex tags `<|calc|>...<|/calc|>` atomicized cleanly in pre-tokenization and stripped from visible streams.
   - Chain-of-thought tags `<|think|>...<|/think|>` hidden from visible UI bubble & TTS while preserved in `thinking_text`.
@@ -79,7 +79,8 @@ BASE_VOCAB_SIZE = BYTE_TOKEN_OFFSET + NUM_RAW_BYTES  # 266 (v0.1)
 BASE_VOCAB_SIZE_V2 = BYTE_TOKEN_OFFSET_V2 + NUM_RAW_BYTES  # 268 (v0.2)
 LEGACY_STAGE0_VOCAB_SIZE = 4096
 LEGACY_STAGE1_VOCAB_SIZE = 8192
-DEFAULT_STAGE0_VOCAB_SIZE = 12288
+LEGACY_STAGE2_VOCAB_SIZE = 12288
+DEFAULT_STAGE0_VOCAB_SIZE = 16384
 MAX_SUPPORTED_VOCAB_SIZE = 32768
 
 _SPECIAL_SPLIT_RE_V1 = re.compile(
@@ -99,8 +100,8 @@ _PRETOKENIZE_RE = re.compile(
 
 
 def default_special_tokens_for_vocab(vocab_size: int) -> tuple[str, ...]:
-    """Return `SPECIAL_TOKENS_V2` (`12` tokens, offset `12`) for `v0.2` (`>= 12288`) and `SPECIAL_TOKENS_V1` (`10`) for `v0.1`."""
-    return SPECIAL_TOKENS_V2 if int(vocab_size) >= DEFAULT_STAGE0_VOCAB_SIZE else SPECIAL_TOKENS_V1
+    """Return `SPECIAL_TOKENS_V2` (`12` tokens, offset `12`) for `>= 12288` (`v0.2`/`v0.3`) and `SPECIAL_TOKENS_V1` (`10`) for `< 12288`."""
+    return SPECIAL_TOKENS_V2 if int(vocab_size) >= LEGACY_STAGE2_VOCAB_SIZE else SPECIAL_TOKENS_V1
 
 
 def _check_safe_file_target(path: Path) -> None:

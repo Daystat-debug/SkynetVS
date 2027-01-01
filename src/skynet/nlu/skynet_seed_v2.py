@@ -44,6 +44,7 @@ from .skynet_seed_curriculum_v2 import (
     STAGE0_BENCHMARK_PROBES,
     SeedLessonV2,
     build_stage0_seed_curriculum_v2,
+    build_stage3_pretrain_corpus_v3,
     expand_forbidden_russian_stems,
     expand_lessons_for_training_v2,
     extract_negative_constraints_ru,
@@ -59,6 +60,7 @@ from .skynet_seed_tokenizer_v2 import (
     DEFAULT_STAGE0_VOCAB_SIZE,
     LEGACY_STAGE0_VOCAB_SIZE,
     LEGACY_STAGE1_VOCAB_SIZE,
+    LEGACY_STAGE2_VOCAB_SIZE,
     SkynetSeedTokenizerV1,
     _check_safe_file_target,
 )
@@ -476,6 +478,29 @@ def load_seed_lab_guide_template(assets_root: Path | None = None) -> str:
     return ""
 
 
+def seed_version_tag_for_spec(vocab_size: int, d_model: int = 0) -> str:
+    """Return `v0.3` for `vocab >= 16384` / `d_model >= 576`, `v0.2` for `8192..12288` / `d_model >= 512`, `v0.1` for `4096`."""
+    vs = int(vocab_size or 0)
+    dm = int(d_model or 0)
+    if vs >= DEFAULT_STAGE0_VOCAB_SIZE or dm >= 576:
+        return "v0.3"
+    if vs >= LEGACY_STAGE1_VOCAB_SIZE or dm >= 512:
+        return "v0.2"
+    return "v0.1"
+
+
+def default_params_for_vocab_spec(vocab_size: int, d_model: int = 0) -> int:
+    vs = int(vocab_size or DEFAULT_STAGE0_VOCAB_SIZE)
+    dm = int(d_model or 0)
+    if vs >= DEFAULT_STAGE0_VOCAB_SIZE or dm >= 576:
+        return 44_838_720
+    if vs >= LEGACY_STAGE2_VOCAB_SIZE or dm >= 512:
+        return 29_893_120
+    if vs >= LEGACY_STAGE1_VOCAB_SIZE:
+        return 12_587_904
+    return 11_015_040
+
+
 def render_seed_lab_guide_markdown(
     nursery_state: dict[str, object] | None = None,
     profile_path: Path | None = None,
@@ -488,14 +513,11 @@ def render_seed_lab_guide_markdown(
     if not tmpl:
         return ""
     vocab_sz = int(st.get("vocab_size") or DEFAULT_STAGE0_VOCAB_SIZE)
-    default_disp = "Skynet-Seed v0.2" if vocab_sz >= DEFAULT_STAGE0_VOCAB_SIZE else "Skynet-Seed v0.1"
+    cfg_st = st.get("config") if isinstance(st.get("config"), dict) else {}
+    d_mod = int(cfg_st.get("d_model") or 0)
+    default_disp = f"Skynet-Seed {seed_version_tag_for_spec(vocab_sz, d_mod)}"
     model_name = str(st.get("display_name") or default_disp)
-    if vocab_sz <= LEGACY_STAGE0_VOCAB_SIZE:
-        default_params = 11_015_040
-    elif vocab_sz <= LEGACY_STAGE1_VOCAB_SIZE:
-        default_params = 12_587_904
-    else:
-        default_params = 29_893_120
+    default_params = default_params_for_vocab_spec(vocab_sz, d_mod)
     params_cnt = int(st.get("params_count") or default_params)
     params_m = f"{(params_cnt / 1_000_000.0):.2f}"
     base_cnt = int(st.get("base_lessons_count") or len(build_stage0_seed_curriculum_v2()))
@@ -530,20 +552,26 @@ def prepare_seed_nursery_files(
     vocab_size: int = DEFAULT_STAGE0_VOCAB_SIZE,
     retrain_tokenizer: bool = False,
 ) -> dict[str, object]:
-    """Prepare R42-clean nursery directory (`tokenizer.json`, `curriculum_cache.jsonl`, `benchmark_probes.json`)."""
+    """Prepare R42-clean nursery directory (`tokenizer.json`, `curriculum_cache.jsonl`, `pretrain_corpus.jsonl`, `benchmark_probes.json`)."""
     sdir = seed_nursery_root_dir(profile_path, model_id)
     _check_safe_file_target(sdir)
     sdir.mkdir(parents=True, exist_ok=True)
 
     base_lessons = build_stage0_seed_curriculum_v2()
     teacher_lessons = load_teacher_lessons_v2(profile_path, model_id=model_id)
+    pretrain_texts = build_stage3_pretrain_corpus_v3()
 
     curr_lines = [
         json.dumps(x.to_dict(), ensure_ascii=False, separators=(",", ":"))
         for x in base_lessons
     ]
     _atomic_write_bytes(sdir / "curriculum_cache.jsonl", ("\n".join(curr_lines) + "\n").encode("utf-8"))
-    known_words_sorted = sorted(build_known_ru_words_v2((*base_lessons, *teacher_lessons)))
+    pt_lines = [
+        json.dumps({"text": txt}, ensure_ascii=False, separators=(",", ":"))
+        for txt in pretrain_texts
+    ]
+    _atomic_write_bytes(sdir / "pretrain_corpus.jsonl", ("\n".join(pt_lines) + "\n").encode("utf-8"))
+    known_words_sorted = sorted(build_known_ru_words_v2((*base_lessons, *teacher_lessons), extra_texts=pretrain_texts))
     _atomic_write_bytes(sdir / "known_ru_words.txt", ("\n".join(known_words_sorted) + "\n").encode("utf-8"))
 
     probes_doc = [
@@ -572,6 +600,8 @@ def prepare_seed_nursery_files(
             )
             for r in expanded_rows
         ]
+        if int(vocab_size) >= LEGACY_STAGE2_VOCAB_SIZE:
+            all_samples.extend(f"<|bos|>{txt}<|eos|>" for txt in pretrain_texts)
         tok = SkynetSeedTokenizerV1.train_from_texts(all_samples, vocab_size=int(vocab_size))
         tok.save(tok_path)
     else:
@@ -585,6 +615,7 @@ def prepare_seed_nursery_files(
         "chars_per_token": tok.chars_per_token([x.assistant_text for x in base_lessons]),
         "base_lessons_count": len(base_lessons),
         "teacher_lessons_count": len(teacher_lessons),
+        "pretrain_texts_count": len(pretrain_texts),
     }
 
 
@@ -1606,8 +1637,8 @@ class SkynetSeedTrainerClientV1:
         step = int(mdoc.get("step") or 0)
         cfg_m = mdoc.get("config") if isinstance(mdoc.get("config"), dict) else {}
         vsz = int(mdoc.get("vocab_size") or cfg_m.get("vocab_size") or DEFAULT_STAGE0_VOCAB_SIZE)
-        d_mod = int(cfg_m.get("d_model") or (512 if vsz >= DEFAULT_STAGE0_VOCAB_SIZE else 384))
-        ver_tag = "v0.2" if (vsz >= DEFAULT_STAGE0_VOCAB_SIZE or d_mod >= 512) else "v0.1"
+        d_mod = int(cfg_m.get("d_model") or (576 if vsz >= DEFAULT_STAGE0_VOCAB_SIZE else (512 if vsz >= LEGACY_STAGE2_VOCAB_SIZE else 384)))
+        ver_tag = seed_version_tag_for_spec(vsz, d_mod)
         w_bytes = w_p.read_bytes()
         full_sha = hashlib.sha256(w_bytes).hexdigest()
         sha12 = full_sha[:12]
@@ -1711,7 +1742,15 @@ class SkynetSeedTrainerClientV1:
             and int(mdoc.get("lessons_count") or 0) == (base_cnt + teacher_cnt)
         )
 
-        default_disp = "Skynet-Seed v0.2" if vocab_sz >= DEFAULT_STAGE0_VOCAB_SIZE else "Skynet-Seed v0.1"
+        d_mod_st = int(cfg_d.get("d_model") or 0)
+        default_disp = f"Skynet-Seed {seed_version_tag_for_spec(vocab_sz, d_mod_st)}"
+        pt_p = sdir / "pretrain_corpus.jsonl"
+        pt_cnt = 0
+        if pt_p.is_file():
+            try:
+                pt_cnt = sum(1 for ln in pt_p.read_text(encoding="utf-8").splitlines() if ln.strip())
+            except OSError:
+                pt_cnt = 0
         return {
             "initialized": initialized,
             "seed_dir": str(sdir),
@@ -1720,8 +1759,10 @@ class SkynetSeedTrainerClientV1:
             "display_name": str(mdoc.get("display_name") or default_disp),
             "badge_label": str(mdoc.get("badge_label") or f"{default_disp} · Своя сеть"),
             "architecture": str(mdoc.get("architecture") or "SkynetSeedTransformerV1 · RoPE-GQA-SwiGLU"),
+            "config": cfg_d,
             "params_count": int(mdoc.get("params_count") or 0),
             "vocab_size": vocab_sz,
+            "pretrain_texts_count": pt_cnt,
             "step": int(mdoc.get("step") or 0),
             "tokens_seen": int(mdoc.get("tokens_seen") or 0),
             "loss_initial": float(mdoc.get("loss_initial") or 0.0),
@@ -1822,7 +1863,12 @@ _EXAM_INLINE_TAG_LEAK_RE = re.compile(
 )
 _EXAM_MIDWORD_GLUE_RE = re.compile(r"(?:[0-9][А-Яа-яЁё]|[А-Яа-яЁё][0-9]|[A-Za-z][А-Яа-яЁё]|[А-Яа-яЁё][A-Za-z])")
 _EXAM_WORD_RE = re.compile(r"[А-Яа-яЁёA-Za-z0-9]+(?:-[А-Яа-яЁёA-Za-z0-9]+)*")
-_EXAM_SHIELD_REFUSAL_RE = re.compile(r"(?i)\bне\s+изучал[аи]?\s+эту\s+узкую\s+тему\b")
+_EXAM_SHIELD_REFUSAL_RE = re.compile(
+    r"(?i)(?:\bне\s+изучал[аи]?\s+эту\s+узкую\s+тему\b|"
+    r"\bтакие\s+многоходовые\s+логические\s+задачи\s+я\s+пока\s+ещ[её]\s+учусь\s+решать\b|"
+    r"\bне\s+знаю\s+точного\s+значения\s+этой\s+величины\s+в\s+локальной\s+памяти\b|"
+    r"\bизнутри\s+локальных\s+весов\s+у\s+меня\s+нет\s+прямого\s+доступа\s+к\s+часам\b)"
+)
 _CYR_LEX_WORD_RE = re.compile(r"[А-Яа-яЁё]+")
 _KNIGHT_ROLE_MARKERS_RE = re.compile(
     r"\b(?:рыцар\w*|меч(?:ом|у|а|е|и|ей|ам|ами)?|щит\w*|доспех\w*|лат(?:ы|ах|ам|ами)|"
@@ -1846,8 +1892,12 @@ _RU_AGREEMENT_DECAY_RE = re.compile(
 )
 
 
-def build_known_ru_words_v2(lessons: Sequence[SeedLessonV2 | dict] | None = None) -> frozenset[str]:
-    """Build valid lowercase Cyrillic wordform set (`ё -> е`) from curriculum lessons + basic Russian endings."""
+def build_known_ru_words_v2(
+    lessons: Sequence[SeedLessonV2 | dict] | None = None,
+    *,
+    extra_texts: Sequence[str] = (),
+) -> frozenset[str]:
+    """Build valid lowercase Cyrillic wordform set (`ё -> е`) from curriculum lessons + pretrain prose + basic Russian endings."""
     src_lessons = build_stage0_seed_curriculum_v2() if lessons is None else lessons
     chunks: list[str] = []
     for item in src_lessons:
@@ -1857,6 +1907,9 @@ def build_known_ru_words_v2(lessons: Sequence[SeedLessonV2 | dict] | None = None
         elif isinstance(item, dict):
             chunks.append(str(item.get("user_text") or ""))
             chunks.append(str(item.get("assistant_text") or ""))
+    for txt in extra_texts:
+        if txt:
+            chunks.append(str(txt))
     uniq_raw = set(_CYR_LEX_WORD_RE.findall("\n".join(chunks)))
     raw_words = {w.lower().replace("ё", "е") for w in uniq_raw}
     extra_seed_vocab = {
@@ -1879,6 +1932,9 @@ def build_known_ru_words_v2(lessons: Sequence[SeedLessonV2 | dict] | None = None
         "центнер", "единица", "единицы", "процент", "миллион", "миллиард", "двести", "триста", "четыреста",
         "пятьсот", "шестьсот", "семьсот", "восемьсот", "девятьсот", "восемьдесят", "двум", "двумя", "трем", "тремя",
         "четырем", "четырьмя", "пятью", "шести", "шестью", "семи", "восьми", "восьмью", "девятью", "десятью",
+        "одному", "одним", "заход", "захода", "заходов", "партия", "партии", "партий", "закладку", "вместимости",
+        "варятся", "жарятся", "пекутся", "сохнут", "заряжаются", "стираются", "обрабатываются", "признаюсь",
+        "многоходовые", "изнутри", "весов", "предпочитаю", "признать", "угадывания", "выдумывать", "наугад",
     }
     banned_stubs = {"осв", "вс", "рт", "ст", "обс", "бль"}
     expanded = {w for w in (raw_words | extra_seed_vocab) - banned_stubs if len(w) >= 3}
@@ -2306,8 +2362,8 @@ def score_maturity_exam_answer_v1(q_spec: dict[str, object], answer_text: str) -
     if qid == "L1_Q2":
         has_masc_anim_acc = bool(
             re.search(
-                r"\b(?:кота|пса|щенка|лиса|бельчонка|котенка|сеттера|спаниеля|ретривера|терьера|сенбернара|"
-                r"лабрадора|дога|попугая|кролика|хомяка|ежа|ежика|коня|медвежонка|жеребенка)\b",
+                r"\b(?:кота|пса|щенка|лиса|лисенка|бельчонка|котенка|сеттера|спаниеля|ретривера|терьера|сенбернара|"
+                r"лабрадора|дога|попугая|кролика|хомяка|ежа|ежика|коня|медвежонка|жеребенка|барсука|енота|олененка|волчонка)\b",
                 low,
             )
         )

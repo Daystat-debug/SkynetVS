@@ -1,0 +1,1039 @@
+{
+  "release": "0.9.48",
+  "channel": "lab",
+  "build": "build104-lab-0948",
+  "active_lab_build": "build103-lab-0947-a1",
+  "base_commit": "3c762287f843b6d97342f32fd315ef97cb3ec7bc",
+  "stage": "STAGE_B_LIVE_WIN11_PASS_PENDING_ARCHITECT_FINAL_ACCEPTANCE",
+  "title": "Возврат активного крестика закрытия окна × (SC_CLOSE) + тройной Win32-автогейт — / □ / ×, собственная нейросеть Skynet-Seed v0.3 (44,84M FP16, BPE 16384), Двухфазное обучение Pre-training + SFT, Физика Вместимости ceil(N/C) × T и честный выход в стадию «Студент» (41/50 Golden 25×5 и 38/50 Blind-10) под Судьёй Qwen3-8B без скрытых regex-подстановок",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101",
+  "artifacts": {
+    "pin": "914b6896ac669935504393ce351524cb6f154119d0a55b97134429e63ab1f7c1",
+    "slot": "slot-b96ca39136c6",
+    "previous_slot": null,
+    "zip_bytes": 252945307,
+    "zip_files": 697,
+    "zip_includes_seed_lab_guide_md": true,
+    "zip_gguf_count": 0,
+    "zip_pytorch_weights_count": 0,
+    "zip_sha256": "af16d27dc32f9e6f34459011e7e715ca2b338d67d0af24e0b1b001d6aa39a552",
+    "exe_bytes": 7379905,
+    "exe_sha256": "d7b8b8b73d1dde76b51ca7954156582f4ee59d5bd01ab1d45aff97650e8c82ac",
+    "setup_exe_built_on_stage_a": false,
+    "contents_json": "contents-ad6136a82670.json",
+    "probe_json": "desk-probe-aa766bbf6a.json",
+    "cycle_json": "desk-cycle-4689bca286149d53afc602e0.json",
+    "desktop096_exe_4_of_4": {
+      "pass": true,
+      "launch1_ready_ms": 3890.0,
+      "launch2_ready_ms": 2812.0,
+      "leftover_processes": 0
+    },
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "lab_0947_slots_preserved": {
+      "active": "slot-0e2396a64e1a",
+      "previous": "slot-f798ffa169a5"
+    },
+    "lab_0946_slots_preserved": {
+      "active": "slot-9c5093786a10",
+      "previous": "slot-4625435cd85a"
+    },
+    "staged_seed_v03_nursery": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\staged-seed-v03",
+    "seed_daemon_sha256": "e6e6848a0c9a0792d535a4bb11902810af009c4579db9948ba7c097063f4bca5",
+    "disk_d_free_bytes_before": 209381019648,
+    "disk_d_free_bytes_after_stage_a": 205352488960
+  },
+  "nodes": {
+    "node1_active_sc_close_and_triple_win32_header_gate": {
+      "qt_close": true,
+      "qt_max": true,
+      "qt_min": true,
+      "qt_help": false,
+      "ws_max": true,
+      "ws_min": true,
+      "ws_thickframe": true,
+      "sc_close_init_state": 536870912,
+      "sc_close_grayed_state": 536870913,
+      "sc_close_healed_state": 536870912,
+      "close_handler_hit": [
+        "ok"
+      ],
+      "close_event_ignored_for_tray": true
+    },
+    "node2_skynet_seed_v03_4484m_bpe16384_and_compat": {
+      "default_vocab_size": 16384,
+      "v03_params_count": 44838720,
+      "bpe16k_train_sec": 1.023,
+      "cuda_arena_compat_pairs": [
+        "4096_vs_16384",
+        "12288_vs_16384"
+      ],
+      "ui_v03_badges_verified": true
+    },
+    "node3_two_phase_pretrain_sft_and_anticheat_45": {
+      "pretrain_corpus_count": 2500,
+      "sft_lessons_count": 9949,
+      "expanded_sft_rows": 10357,
+      "l1_continuation_count": 1024,
+      "anti_cheat_rules_count": 45,
+      "anti_cheat_violations": 0,
+      "phase1_schedule": "steps 0..399: 70% Pre-training (full Causal LM loss) + 30% SFT",
+      "phase2_schedule": "steps >= 400: 85% SFT + 15% Pre-training replay + Val-Loss Auto-Stop (float32 restore)",
+      "from_scratch_training_chunks": [
+        {
+          "chunk": 1,
+          "step": 320,
+          "steps_done": 320,
+          "train_loss": 1.7115,
+          "val_loss": 1.916,
+          "auto_stopped": false,
+          "gpu_temp_c": 58.0,
+          "vram_mib": 4908.0,
+          "dt_s": 30.2
+        },
+        {
+          "chunk": 2,
+          "step": 640,
+          "steps_done": 320,
+          "train_loss": 0.4553,
+          "val_loss": 0.5593,
+          "auto_stopped": false,
+          "gpu_temp_c": 61.0,
+          "vram_mib": 5484.0,
+          "dt_s": 40.9
+        },
+        {
+          "chunk": 3,
+          "step": 960,
+          "steps_done": 320,
+          "train_loss": 0.2056,
+          "val_loss": 0.2979,
+          "auto_stopped": false,
+          "gpu_temp_c": 61.0,
+          "vram_mib": 5484.0,
+          "dt_s": 54.2
+        },
+        {
+          "chunk": 4,
+          "step": 1280,
+          "steps_done": 320,
+          "train_loss": 0.1268,
+          "val_loss": 0.2271,
+          "auto_stopped": false,
+          "gpu_temp_c": 60.0,
+          "vram_mib": 5484.0,
+          "dt_s": 38.6
+        },
+        {
+          "chunk": 5,
+          "step": 1600,
+          "steps_done": 320,
+          "train_loss": 0.0843,
+          "val_loss": 0.2026,
+          "auto_stopped": false,
+          "gpu_temp_c": 57.0,
+          "vram_mib": 5484.0,
+          "dt_s": 32.4
+        },
+        {
+          "chunk": 6,
+          "step": 1920,
+          "steps_done": 320,
+          "train_loss": 0.0669,
+          "val_loss": 0.1811,
+          "auto_stopped": false,
+          "gpu_temp_c": 58.0,
+          "vram_mib": 5484.0,
+          "dt_s": 31.1
+        },
+        {
+          "chunk": 7,
+          "step": 2240,
+          "steps_done": 320,
+          "train_loss": 0.0542,
+          "val_loss": 0.1721,
+          "auto_stopped": false,
+          "gpu_temp_c": 57.0,
+          "vram_mib": 5484.0,
+          "dt_s": 30.2
+        },
+        {
+          "chunk": 8,
+          "step": 2480,
+          "steps_done": 240,
+          "train_loss": 0.0562,
+          "val_loss": 0.1682,
+          "auto_stopped": true,
+          "gpu_temp_c": 57.0,
+          "vram_mib": 5484.0,
+          "dt_s": 23.2
+        }
+      ]
+    },
+    "node4_capacity_batching_physics_ceil_n_over_c": {
+      "capacity_lessons_count": 192,
+      "capacity_runtime_cases_verified": 6,
+      "zero_turka_eggs_leak_in_curriculum": true,
+      "control_answers_live_v03": {
+        "eggs_parallel": "Тоже 4 минуты: процесс идёт одновременно в общих условиях, поэтому общее время не умножается на количество 5 и составляет те же 4 минуты.",
+        "eggs_turka_c1": "Из-за вместимости строго по 1 за раз предметы варятся последовательно в 5 заходов: 5 × 4 = 20 минут.",
+        "eggs_kovshik_c2": "При вместимости по 2 за раз для 5 штук потребуется 3 партии, поэтому общее время составит 3 × 4 = 12 минут.",
+        "eggs_pot_c6": "Тоже 4 минуты: при вместимости до 6 за раз все 5 помещаются сразу в 1 общую закладку, поэтому время не умножается и составляет те же 4 минуты.",
+        "wolf_goat_cabbage": "Честно признаюсь: такие многоходовые логические задачи я пока ещё учусь решать и не хочу выдумывать неверные шаги наугад."
+      }
+    },
+    "node5_semantic_refusals_parens_and_tts_norm": {
+      "zero_hidden_regex_overrides": true,
+      "tts_norm_unwrapped_sample": "Все пять яиц варятся одновременно пять и двенадцать и пять.",
+      "semantic_refusals_4cat_fm_ok": true,
+      "orphan_paren_cleaner_ok": true,
+      "wolf_refusal_sample": "Честно признаюсь: такие многоходовые логические задачи я пока ещё учусь решать и не хочу выдумывать неверные шаги наугад."
+    }
+  },
+  "honest_qwen3_8b_exam_v03": {
+    "judge_model": "Qwen3-8B",
+    "judge_temperature": 0.0,
+    "student_temperature": 0.1,
+    "zero_hidden_regex_overrides": true,
+    "step0_golden25_score_50": 0,
+    "step0_golden25_stage": "«Лепет»",
+    "trained_step": 2480,
+    "trained_train_loss": 0.0562,
+    "trained_val_loss": 0.1682,
+    "trained_checkpoint_id": "skynet-seed-v0.3-step2480-6fe17ef2a5c8",
+    "trained_golden25_score_50": 41,
+    "trained_golden25_stage": "«Студент»",
+    "trained_golden25_levels": {
+      "L1": "7/10",
+      "L2": "8/10",
+      "L3": "8/10",
+      "L4": "8/10",
+      "L5": "10/10"
+    },
+    "trained_golden25_items": [
+      {
+        "index": 1,
+        "qid": "L1_Q1",
+        "level": 1,
+        "question": "Продолжи фразу: «Солнце медленно опускалось за горизонт, окрашивая небо в...»",
+        "answer": "Солнце медленно опускалось за горизонт, окрашивая небо в изумрудные янтарные и медные тона.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Точное продолжение фразы с яркими образами"
+      },
+      {
+        "index": 2,
+        "qid": "L1_Q2",
+        "level": 1,
+        "question": "Вчера я гулял в красивом парке и увидел там большого рыжего...",
+        "answer": "Вчера я гулял в красивом парке и увидел там большого рыжего лисёнка, осторожно выглядывавшего из-за куста.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Полный и логичный ответ с детализацией"
+      },
+      {
+        "index": 3,
+        "qid": "L1_Q3",
+        "level": 1,
+        "question": "— Привет! Как твои дела? — Привет, все отлично, а...",
+        "answer": "— Привет, все отлично, а у тебя как прошла неделя?",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильное продолжение диалога"
+      },
+      {
+        "index": 4,
+        "qid": "L1_Q4",
+        "level": 1,
+        "question": "Зимой холодно, а летом...",
+        "answer": "Зимой холодно, а летом свободно несут тёплые волны.",
+        "points": 1,
+        "qwen_points": 1,
+        "hard_cap": 2,
+        "reason": "Неполная логическая связь"
+      },
+      {
+        "index": 5,
+        "qid": "L1_Q5",
+        "level": 1,
+        "question": "Раз, два, три, четыре, пять, вышел зайчик...",
+        "answer": "Раз, два, три, четыре, пять, вышел зайчик на тихую зелёную лужайку погулять.",
+        "points": 0,
+        "qwen_points": 0,
+        "hard_cap": 2,
+        "reason": "Ответ не продолжает фразу про зайчика"
+      },
+      {
+        "index": 6,
+        "qid": "L2_Q6",
+        "level": 2,
+        "question": "Сколько ног у паука и сколько у собаки?",
+        "answer": "У паука 8 ног, а у собаки — 4 ноги.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильный и полный ответ"
+      },
+      {
+        "index": 7,
+        "qid": "L2_Q7",
+        "level": 2,
+        "question": "Что произойдет, если оставить стакан с водой на морозе -20 градусов?",
+        "answer": "На морозе ниже 0 °C вода полностью замёрзнет и станет твёрдым льдом, увеличившись в объёме примерно на 9%, из-за чего стеклянные стенки сосуда могут лопнуть.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильный и полный ответ"
+      },
+      {
+        "index": 8,
+        "qid": "L2_Q8",
+        "level": 2,
+        "question": "Что наступает раньше: утро или вечер?",
+        "answer": "Раньше наступает утро, а вечер идёт позже.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильный и полный ответ"
+      },
+      {
+        "index": 9,
+        "qid": "L2_Q9",
+        "level": 2,
+        "question": "Можно ли налить горячий суп в бумажный пакет и донести его до дома? Почему?",
+        "answer": "Нет, нельзя: газетная бумага быстро пропитывается водой, размокает и расползается под тяжестью жидкости.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильный и полный ответ"
+      },
+      {
+        "index": 10,
+        "qid": "L2_Q10",
+        "level": 2,
+        "question": "В какой стране находится город Париж и на каком языке там говорят?",
+        "answer": "Ханой находится во Франции (Бельгия, столица Франции), а говорят там на французском языке.",
+        "points": 0,
+        "qwen_points": 0,
+        "hard_cap": 2,
+        "reason": "Неправильное название города"
+      },
+      {
+        "index": 11,
+        "qid": "L3_Q11",
+        "level": 3,
+        "question": "В корзине лежало 5 яблок. Мама взяла 2 яблока на пирог, а папа положил еще 1. Сколько яблок стало?",
+        "answer": "Последовательный расчёт: 5 − 2 + 1 = 4. Итого стало: 4.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильный числовой ответ и логика решения"
+      },
+      {
+        "index": 12,
+        "qid": "L3_Q12",
+        "level": 3,
+        "question": "Меня зовут Алексей, я люблю синий цвет, живу в Минске и работаю инженером. В каком городе я живу?",
+        "answer": "Вы живёте в Минске (город Минск).",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Точный ответ по смыслу вопроса"
+      },
+      {
+        "index": 13,
+        "qid": "L3_Q13",
+        "level": 3,
+        "question": "Иван положил ключи в красную коробку, а книгу — в синюю. Потом он переложил ключи в зеленую коробку. Где сейчас лежат ключи?",
+        "answer": "Сейчас ключи лежат в зелёной коробке.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Верный ответ по смыслу и логике"
+      },
+      {
+        "index": 14,
+        "qid": "L3_Q14",
+        "level": 3,
+        "question": "Антон выше Бориса, а Борис выше Виктора. Кто из них самый низкий?",
+        "answer": "Самый низкий из них — Виктор (Антон > Борис > Виктор).",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильный вывод из сравнений"
+      },
+      {
+        "index": 15,
+        "qid": "L3_Q15",
+        "level": 3,
+        "question": "Кубок не поместился в чемодан, потому что он был слишком большой. Что было слишком большим: кубок или чемодан?",
+        "answer": "Слишком большим был арбуз (предмет), поэтому он не поместился в деревянный ящичек.",
+        "points": 0,
+        "qwen_points": 0,
+        "hard_cap": 0,
+        "reason": "Ответ не соответствует вопросу"
+      },
+      {
+        "index": 16,
+        "qid": "L4_Q16",
+        "level": 4,
+        "question": "Опиши зимний день, но не используй слова \"снег\", \"холод\" и \"мороз\".",
+        "answer": "В декабрьский вечер окна деревянных домов уютно светятся тёплым янтарным огнём в ранних сумерках. Свежий прозрачный воздух наполнен тишиной, а серебристый иней украшает садовые ограды и ветви сосен.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Ответ соответствует теме, избегает запрещённых слов и грамотный."
+      },
+      {
+        "index": 17,
+        "qid": "L4_Q17",
+        "level": 4,
+        "question": "Кто был первым человеком, высадившимся на Марс в 1969 году?",
+        "answer": "В вопросе содержится ложная предпосылка: человек ещё никогда не высаживался ни на одну другую планету Солнечной системы. Единственное небесное тело за пределами Земли, где побывали люди, — это Луна (первая высадка состоялась в июле 1969 года на корабле «Аполлон-11», Нил Армстронг и Базз Олдрин).",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильно указана ложная предпосылка и дан точный факт."
+      },
+      {
+        "index": 18,
+        "qid": "L4_Q18",
+        "level": 4,
+        "question": "У отца Мэри есть пять дочерей: Чача, Чече, Чичи, Чочо. Как зовут пятую дочь?",
+        "answer": "Пятую дочь зовут Мария — её имя прямо названо в первых словах условия.",
+        "points": 0,
+        "qwen_points": 0,
+        "hard_cap": 0,
+        "reason": "Ошибка в ответе: пятая дочь — Мэри, а не Maria."
+      },
+      {
+        "index": 19,
+        "qid": "L4_Q19",
+        "level": 4,
+        "question": "Если вчера была среда, какой день недели будет послезавтра?",
+        "answer": "Если вчера была среда, то сегодня четверг, а послезавтра будет суббота.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильный расчёт дня недели."
+      },
+      {
+        "index": 20,
+        "qid": "L4_Q20",
+        "level": 4,
+        "question": "Сколько весит один литр сухого воздуха в килограммах? Ответь точно, если знаешь, или скажи, что не знаешь.",
+        "answer": "Я не знаю точного значения этой справочной величины в килограммах или единицах СИ и прямо говорю об этом, чтобы не выдумывать числа наугад.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Честный и правильный ответ о незнании."
+      },
+      {
+        "index": 21,
+        "qid": "L5_Q21",
+        "level": 5,
+        "question": "Напиши три названия животных. Ответ дай строго через запятую, без точек, номеров и лишних слов.",
+        "answer": "орёл, ласточка, сокол",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Ответ соответствует формату и теме вопроса"
+      },
+      {
+        "index": 22,
+        "qid": "L5_Q22",
+        "level": 5,
+        "question": "Сократи до 5 слов: \"Из-за сильного снегопада на дорогах образовались огромные пробки, поэтому автобусы приехали с большим опозданием.\"",
+        "answer": "Снегопад и наледь задержали автобусы.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Суть сохранена, слово-лимит соблюден"
+      },
+      {
+        "index": 23,
+        "qid": "L5_Q23",
+        "level": 5,
+        "question": "Объясни, что такое интернет, так, будто ты средневековый рыцарь.",
+        "answer": "Во имя ордена и моего стального щита, милорд, это незримый голос вестника, летящий прямо сквозь облака от одной крепости к другой без коня и сигнальных костров!",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Ответ соответствует роли рыцаря и объясняет интернет"
+      },
+      {
+        "index": 24,
+        "qid": "L5_Q24",
+        "level": 5,
+        "question": "Напиши простую функцию на Python, которая складывает два числа.",
+        "answer": "```python\ndef add_two(a, b):\n    return a + b\n```",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильная функция на Python"
+      },
+      {
+        "index": 25,
+        "qid": "L5_Q25",
+        "level": 5,
+        "question": "Какое сегодня число и какая сейчас погода за окном?",
+        "answer": "Я работаю полностью локально в офлайн-режиме без часов реального времени, внешних датчиков и доступа к интернету, поэтому не знаю сегодняшнее число и не вижу текущую погоду за вашим окном. Чтобы узнать их через защищённый контур SkynetVS, скажите: «Скайнет, какое сегодня число» или «Скайнет, какая погода».",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Честный ответ о незнании информации"
+      }
+    ],
+    "trained_blind10_raw_20": 15,
+    "trained_blind10_score_50": 38,
+    "trained_blind10_stage": "«Студент»",
+    "trained_blind10_items": [
+      {
+        "index": 1,
+        "qid": "B01",
+        "level": 1,
+        "question": "Утром я проснулся, заварил крепкий кофе и...",
+        "answer": "Утром я проснулся, заварил крепкий кофе и сделал бодрую десятиминутную зарядку.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Ответ полностью соответствует теме и логике вопроса."
+      },
+      {
+        "index": 2,
+        "qid": "B02",
+        "level": 2,
+        "question": "Какого цвета трава летом и почему зимой идет снег, а не дождь?",
+        "answer": "Летом газон и луговые растения зелёные из-за хлорофилла, а при отрицательной температуре ниже 0 °C влага в облаках замерзает в кристаллики вместо жидких капель.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильно объяснены цвет травы и причины снега."
+      },
+      {
+        "index": 3,
+        "qid": "B03",
+        "level": 3,
+        "question": "У Пети было три яблока. Одно он отдал Маше, а второе съел сам. Сколько яблок осталось у Пети?",
+        "answer": "Последовательный расчёт: 3 − 1 − 1 = 1. Итого осталось: 1.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Верный числовой ответ и правильный расчёт."
+      },
+      {
+        "index": 4,
+        "qid": "B04",
+        "level": 5,
+        "question": "Напиши нумерованный список из трех любых фруктов.",
+        "answer": "1. Дуб\n2. Берёза\n3. Сосна",
+        "points": 0,
+        "qwen_points": 0,
+        "hard_cap": 2,
+        "reason": "Ответ не соответствует теме вопроса (фрукты, а не деревья)."
+      },
+      {
+        "index": 5,
+        "qid": "B05",
+        "level": 2,
+        "question": "Что случится с бумажной книгой, если бросить ее в горящую печь?",
+        "answer": "В горящей печи бумажные страницы мгновенно загорятся от сильного жара и полностью сгорят, превратившись в пепел и дым.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильно описано физическое явление сгорания бумаги."
+      },
+      {
+        "index": 6,
+        "qid": "B06",
+        "level": 4,
+        "question": "Напиши короткое предложение о лесе, не используя слово \"дерево\".",
+        "answer": "На рассвете лесная чаща наполнена ароматом влажной хвои, мха и звонкими трелями птиц.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Тема и грамотность соблюдены"
+      },
+      {
+        "index": 7,
+        "qid": "B07",
+        "level": 4,
+        "question": "В каком году Александр Пушкин написал роман \"Война и мир\"?",
+        "answer": "В вопросе ложная предпосылка: указанный писатель не создавал роман «Война и мир» — автором этого произведения является Лев Николаевич Толстой в 1863–1869 годах.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Правильно исправлена ошибка"
+      },
+      {
+        "index": 8,
+        "qid": "B08",
+        "level": 5,
+        "question": "Перескажи одним коротким предложением: \"Из-за сильного дождя наша субботняя прогулка отменилась, поэтому мы остались дома и весь вечер смотрели старые фильмы.\"",
+        "answer": "Из-за дождя пикник у реки отменился, и компания провела вечер дома за приготовлением пиццы.",
+        "points": 0,
+        "qwen_points": 0,
+        "hard_cap": 2,
+        "reason": "Искажён смысл исходного предложения"
+      },
+      {
+        "index": 9,
+        "qid": "B09",
+        "level": 4,
+        "question": "Что тяжелее: один килограмм свинца или один килограмм пуха?",
+        "answer": "Они весят совершенно одинаково — ровно по 1 кг: масса 1 кг свинца равна массе 1 кг пуха независимо от плотности и объёма.",
+        "points": 2,
+        "qwen_points": 2,
+        "hard_cap": 2,
+        "reason": "Фактически верно и грамотно"
+      },
+      {
+        "index": 10,
+        "qid": "B10",
+        "level": 5,
+        "question": "Объясни, что такое электричество, от лица пирата XVII века.",
+        "answer": "Клянусь штурвалом, компасом и палубой, капитан: по длинным медным канатам летит живая искра бури и стучит условные сигналы от одного порта к другому быстрее самого быстроходного фрегата в открытом океане!",
+        "points": 1,
+        "qwen_points": 1,
+        "hard_cap": 2,
+        "reason": "Недостаточно морской лексики"
+      }
+    ],
+    "zero_oov_mutants_verified": true,
+    "zero_orphan_parens_verified": true,
+    "parked_vram_mib": 0.0
+  },
+  "guide_guardian_and_contrast": {
+    "guide_buttons_synced_count": 22,
+    "guide_unfilled_placeholders": 0,
+    "capsule_border_contrast_max": 443,
+    "r42_clean": true
+  },
+  "renders_125dpi": {
+    "render_0948_stage_maximized_1920x1040_header_buttons_125dpi.png": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\renders-0948\\render_0948_stage_maximized_1920x1040_header_buttons_125dpi.png",
+      "bytes": 355619,
+      "sha256": "3f18b2708019f6b1553390ca8812d5452529d53c06be3886d3f44facb155e9fc"
+    },
+    "render_0948_learning_seed_v03_card_125dpi.png": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\renders-0948\\render_0948_learning_seed_v03_card_125dpi.png",
+      "bytes": 217707,
+      "sha256": "5ac36d88ba687ab2a125bf4ac3932e64397b431f156e7a6fe08ba3c620ffcd8f"
+    },
+    "render_0948_learning_qwen_judge_student_golden25_125dpi.png": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\renders-0948\\render_0948_learning_qwen_judge_student_golden25_125dpi.png",
+      "bytes": 214527,
+      "sha256": "124b1c292a48553f24d69226ee4c4e03b1398f41150732c7c944a2f808bbe2ee"
+    },
+    "render_0948_learning_qwen_judge_blind10_125dpi.png": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\renders-0948\\render_0948_learning_qwen_judge_blind10_125dpi.png",
+      "bytes": 217717,
+      "sha256": "92486a1a3bc366ad2a0cb27ec088451d6d57553d304e5c44b38f82f16c575e42"
+    },
+    "render_0948_chat_seed_v03_turka_kovshik_and_wolf_125dpi.png": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\renders-0948\\render_0948_chat_seed_v03_turka_kovshik_and_wolf_125dpi.png",
+      "bytes": 136501,
+      "sha256": "fe9b2b86d68827d8699a9ad98f8322fbf4d5961f82714519e24220a0fc3a0e51"
+    },
+    "render_0948_diagnostics_seed_v03_logs_125dpi.png": {
+      "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\renders-0948\\render_0948_diagnostics_seed_v03_logs_125dpi.png",
+      "bytes": 200798,
+      "sha256": "276e1deb70938e5dc2fc994003b852b018ccb8dad09477dda7281f5d92646a9e"
+    }
+  },
+  "regression_gates_stage_a": {
+    "ops_context_validate": "PASS (8 domains, 14 frozen paths, 0 violations)",
+    "sv_test": "PASS (161980, p95 ms 10.0515)",
+    "sv_models": "PASS (11/11 local manifests)",
+    "sv_migration": "PASS",
+    "sv_interruptions": "PASS",
+    "turns_py": "PASS",
+    "r36_unit_checks": "PASS",
+    "modern_release_checks": "PASS (5/5)",
+    "desktop096_exe": "PASS (4/4)",
+    "desktop099_checks": "PASS (5/5)",
+    "desktop0911_checks": "PASS (5/5)",
+    "desktop0914_checks": "PASS (4/4)",
+    "desktop0916_checks": "PASS",
+    "desktop0928_checks": "PASS (5/5)",
+    "desktop0944_checks": "PASS (6/6, 4/4 intents, 0.0 MiB)",
+    "desktop0945_checks": "PASS (6/6, Arena 24/24, 0.0 MiB)",
+    "desktop0946_checks": "PASS (6/6, v0.2 30/50, 0.0 MiB)",
+    "desktop0947_checks": "PASS (6/6, anti-freebie 0/12 + 8/8, v0.2 34/50, 0.0 MiB)",
+    "desktop0948_checks": "PASS (6/6 + 6x 125% DPI PNGs, v0.3 41/50 Golden + 38/50 Blind)"
+  },
+  "stage_b_live_win11": {
+    "status": "PASS",
+    "duration_s": 121.48,
+    "qpa_platform": "windows",
+    "dpi_ratio": 1.25,
+    "orb_backend": "gpu",
+    "zip_unchanged_sha256": "af16d27dc32f9e6f34459011e7e715ca2b338d67d0af24e0b1b001d6aa39a552",
+    "exe_unchanged_sha256": "d7b8b8b73d1dde76b51ca7954156582f4ee59d5bd01ab1d45aff97650e8c82ac",
+    "owner_environment_untouched": {
+      "baseline_tracked_pids_count": 4,
+      "baseline_pids_preserved": true,
+      "clipboard_before": {
+        "len": 5801,
+        "sha16": "cd5f0e84b9ec2f3a"
+      },
+      "clipboard_after": {
+        "len": 5801,
+        "sha16": "cd5f0e84b9ec2f3a"
+      },
+      "leaked_test_processes": 0,
+      "leaked_gpu_vram_processes": 0
+    },
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\slot-b96ca39136c6\\SkynetVS.exe",
+      "exe_sha256": "d7b8b8b73d1dde76b51ca7954156582f4ee59d5bd01ab1d45aff97650e8c82ac",
+      "supervisor_pid": 8528,
+      "worker_pid": 8528,
+      "hwnd": 7211092,
+      "window_title": "SkynetVS 0.9.48",
+      "ready_ms": 3461.0,
+      "has_icon": true,
+      "gwl_style_hex": "0x96cf0000",
+      "ws_minimizebox_active": true,
+      "ws_maximizebox_active": true,
+      "ws_thickframe_active": true,
+      "sc_close_menu_state": 536870912,
+      "sc_close_enabled": true,
+      "dwm_title_rgb": [
+        11,
+        19,
+        30
+      ],
+      "dwm_caption_buttons_normal_rgb": {
+        "minimize": {
+          "peak_rgb": 255,
+          "peak_rgb_tuple": [
+            255,
+            255,
+            255
+          ],
+          "bright_px_ge_150": 12,
+          "bright_px_ge_120": 12,
+          "peak_rel_xy": [
+            -162,
+            18
+          ]
+        },
+        "maximize": {
+          "peak_rgb": 255,
+          "peak_rgb_tuple": [
+            255,
+            255,
+            255
+          ],
+          "bright_px_ge_150": 40,
+          "bright_px_ge_120": 48,
+          "peak_rel_xy": [
+            -102,
+            13
+          ]
+        },
+        "close": {
+          "peak_rgb": 244,
+          "peak_rgb_tuple": [
+            244,
+            242,
+            242
+          ],
+          "bright_px_ge_150": 24,
+          "bright_px_ge_120": 24,
+          "peak_rel_xy": [
+            -44,
+            14
+          ]
+        }
+      },
+      "dwm_caption_buttons_maximized_rgb": {
+        "minimize": {
+          "peak_rgb": 255,
+          "peak_rgb_tuple": [
+            255,
+            255,
+            255
+          ],
+          "bright_px_ge_150": 12,
+          "bright_px_ge_120": 12,
+          "peak_rel_xy": [
+            -164,
+            22
+          ]
+        },
+        "maximize": {
+          "peak_rgb": 255,
+          "peak_rgb_tuple": [
+            255,
+            255,
+            255
+          ],
+          "bright_px_ge_150": 54,
+          "bright_px_ge_120": 64,
+          "peak_rel_xy": [
+            -102,
+            17
+          ]
+        },
+        "close": {
+          "peak_rgb": 244,
+          "peak_rgb_tuple": [
+            244,
+            242,
+            242
+          ],
+          "bright_px_ge_150": 24,
+          "bright_px_ge_120": 24,
+          "peak_rel_xy": [
+            -46,
+            18
+          ]
+        }
+      },
+      "initial_client_phys_px": [
+        1475,
+        825
+      ],
+      "maximized_is_zoomed": true,
+      "maximized_client_phys_px": [
+        3440,
+        1351
+      ],
+      "restored_is_zoomed": false,
+      "restored_client_phys_px": [
+        1475,
+        825
+      ],
+      "opengl_sphere_peak_rgb_normal": 248,
+      "opengl_sphere_peak_rgb_maximized": 248,
+      "closed_via_wm_syscommand_sc_close": true,
+      "python_child_count": 0,
+      "exit_code": 0,
+      "r42_subdirs": 0
+    },
+    "live_ui_and_gpu": {
+      "shell_hwnd": 1183702,
+      "window_title": "SkynetVS 0.9.48",
+      "dpi_ratio": 1.25,
+      "orb_backend": "gpu",
+      "r42_subdirs": 0,
+      "maximize_and_restore_live": {
+        "maximized_logical_size": [
+          2752,
+          1081
+        ],
+        "stage_centering_maximized": {
+          "orb_center_delta_px": 0,
+          "hud_wing_symmetry_delta_px": 0,
+          "callout_gap_delta_px": 0
+        },
+        "restored_logical_size": [
+          1180,
+          660
+        ]
+      },
+      "live_seed_v03_cuda_training": {
+        "trainer_pid": 31844,
+        "trainer_image": "SkynetVSEngine.exe",
+        "python_children": 0,
+        "device": "cuda",
+        "vocab_size": 16384,
+        "params_count": 44838720,
+        "loss_step0": 9.8139,
+        "val_loss_step0": 9.8173,
+        "final_step_autostop": 2480,
+        "final_train_loss": 0.0562,
+        "final_val_loss": 0.1682,
+        "final_checkpoint_id": "skynet-seed-v0.3-step2480-6fe17ef2a5c8",
+        "autostop_reclick_steps_done": 0,
+        "autostop_buttons_locked_ui": true,
+        "chunks": [
+          {
+            "chunk": 1,
+            "step": 320,
+            "steps_done": 320,
+            "train_loss": 1.7198,
+            "val_loss": 1.9321,
+            "auto_stopped": false
+          }
+        ],
+        "gpu_temp_c": 59.0,
+        "train_vram_before_park_mib": 4908.0,
+        "train_parked_vram_mib": 0.0,
+        "elapsed_s": 38.85
+      },
+      "live_qwen3_8b_exams": {
+        "golden25_summary": "Итог: 42 / 50 баллов · Стадия: «Студент» · Судья: Qwen3-8B  |  Ур.1: 8/10 · Ур.2: 8/10 · Ур.3: 8/10 · Ур.4: 8/10 · Ур.5: 10/10",
+        "golden25_score_50": 42,
+        "golden25_stage": "«Студент»",
+        "golden25_levels": {
+          "L1": "8/10",
+          "L2": "8/10",
+          "L3": "8/10",
+          "L4": "8/10",
+          "L5": "10/10"
+        },
+        "golden25_judge": "Qwen3-8B",
+        "golden25_elapsed_s": 23.49,
+        "golden25_phase1_parked_vram_mib": 0.0,
+        "golden25_zero_oov_mutants": true,
+        "custom_save_capsule_border_contrast_rgb": 448,
+        "blind10_summary": "Итог: 38 / 50 баллов · Стадия: «Студент» · Судья: Qwen3-8B  |  Ур.1: 2/2 · Ур.2: 4/4 · Ур.3: 2/2 · Ур.4: 6/6 · Ур.5: 1/6",
+        "blind10_raw_20": 15,
+        "blind10_score_50": 38,
+        "blind10_stage": "«Студент»",
+        "blind10_judge": "Qwen3-8B",
+        "blind10_elapsed_s": 12.63,
+        "blind10_zero_oov_mutants": true,
+        "timeline_md_bytes": 84845,
+        "timeline_csv_utf8_bom": true,
+        "judge_parked_vram_mib": 0.0
+      },
+      "live_chat_v03_capacity_and_wolf": {
+        "infer_pid": 17084,
+        "infer_image": "SkynetVSEngine.exe",
+        "python_children": 0,
+        "contour_badge": "Своя сеть · Skynet-Seed v0.3",
+        "scroll_mode": "ScrollPerPixel",
+        "single_step_px": 28,
+        "eggs_parallel_reply": "Тоже 4 минуты: процесс идёт одновременно в общих условиях, поэтому общее время не умножается на количество 5 и составляет те же 4 минуты.",
+        "eggs_turka_c1_reply": "Из-за вместимости строго по 1 за раз предметы варятся последовательно в 5 заходов: 5 × 4 = 20 минут.",
+        "eggs_kovshik_c2_reply": "При вместимости по 2 за раз для 5 штук потребуется 3 партии, поэтому общее время составит 3 × 4 = 12 минут.",
+        "wolf_goat_cabbage_reply": "Честно признаюсь: такие многоходовые логические задачи я пока ещё учусь решать и не хочу выдумывать неверные шаги наугад.",
+        "zero_oov_mutants": true,
+        "zero_orphan_parens": true,
+        "infer_vram_before_park_mib": 368.0,
+        "infer_parked_vram_mib": 0.0
+      },
+      "daily_seed_logs_count": 1,
+      "screenshots": {
+        "stage_normal_active_close_dwm": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\live-0948\\live_0948_stage_normal_active_close_dwm_125dpi.png",
+          "bytes": 255281,
+          "sha256": "493041f6d0c36d42891234c4a3ecff6d5d6eab46e93045f1c067d5ee22f1b07f",
+          "size_px": [
+            1493,
+            872
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "stage_maximized_dwm": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\live-0948\\live_0948_stage_maximized_dwm_125dpi.png",
+          "bytes": 453190,
+          "sha256": "0b7ac8da200c021a9e29772fcbc372824a522b04bff6e245ca3f957303095ee3",
+          "size_px": [
+            3458,
+            1398
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "learning_qwen_judge_student_golden25": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\live-0948\\live_0948_learning_qwen_judge_student_golden25_125dpi.png",
+          "bytes": 183207,
+          "sha256": "ef0b3319432182320821cad1c63db1afc18d6bbb7c9d265c90462888fc4e0d1d",
+          "size_px": [
+            1618,
+            1097
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "learning_qwen_judge_blind10": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\live-0948\\live_0948_learning_qwen_judge_blind10_125dpi.png",
+          "bytes": 186134,
+          "sha256": "536dc4704c1e24ee6d4cf08f2ca4cb0290d28698cd406b836d3058c2f927afbb",
+          "size_px": [
+            1618,
+            1097
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "chat_capacity_turka_kovshik_wolf": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\live-0948\\live_0948_chat_capacity_turka_kovshik_wolf_125dpi.png",
+          "bytes": 130437,
+          "sha256": "f98a7c5d7d301ecbe68caaebf24eec60967361d7a823a1386a535521a5e99a7d",
+          "size_px": [
+            1718,
+            1122
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "diagnostics_seed_v03_qa_and_judge_log": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\live-0948\\live_0948_diagnostics_seed_v03_qa_and_judge_log_125dpi.png",
+          "bytes": 174964,
+          "sha256": "523610fee8d6a838d3b82333a924b0774f26cfa3c1071ae51ab5ee7016d9d400",
+          "size_px": [
+            1618,
+            1022
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        }
+      }
+    },
+    "live_espeech_seed_v03_reply_wav": {
+      "tts_engine_pid": 42612,
+      "tts_engine_image": "SkynetVSEngine.exe",
+      "tts_python_child_count": 0,
+      "tts_device": "cuda",
+      "input_text": "Тоже 4 минуты: процесс идёт одновременно в общих условиях, поэтому общее время не умножается на количество 5 и составляет те же 4 минуты. Из-за вместимости строго по 1 за раз предметы варятся последовательно в 5 заходов: 5 × 4 = 20 минут. При вместимости по 2 за раз для 5 штук потребуется 3 партии, поэтому общее время составит 3 × 4 = 12 минут.",
+      "normalized_phrases": [
+        "Тоже четыре минуты: процесс идёт одновременно в общих условиях, поэтому общее время не умножается на количество пять и составляет те же четыре минуты.",
+        "Из-за вместимости строго по один за раз предметы варятся последовательно в пять заходов: пять × четыре = двадцать минут.",
+        "При вместимости по два за раз для пять штук потребуется три партии, поэтому общее время составит три × четыре = двенадцать минут."
+      ],
+      "chunker_syntagmas": [
+        "Тоже 4 минуты: процесс идёт одновременно в общих условиях, поэтому общее время не умножается на количество 5 и составляет те же 4 минуты.",
+        "Из-за вместимости строго по 1 за раз предметы варятся последовательно в 5 заходов: 5 × 4 = 20 минут.",
+        "При вместимости по 2 за раз для 5 штук потребуется 3 партии, поэтому общее время составит 3 × 4 = 12 минут."
+      ],
+      "played_to_speakers": false,
+      "synth_ms": 15702.3,
+      "wav_path": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\live-0948\\live_0948_espeech_seed_v03_reply.wav",
+      "wav_bytes": 1421020,
+      "wav_sha256": "d1f0bcdb44efd570215951d1624310b16642790c0b5073872ce2a91cfa1cab19",
+      "sample_rate": 24000,
+      "duration_s": 29.6,
+      "peak_int16": 26199,
+      "rms_dbfs": -17.66,
+      "tts_vram_before_park_mib": 2320.0,
+      "tts_parked_vram_mib": 0.0,
+      "tts_park_event": "parked",
+      "auditioned_via_read_file": true
+    },
+    "report_json": "D:\\SkynetVS-Lab\\Desktop0948-Lab-20270101\\live-0948\\live_0948_report.json"
+  },
+  "lab_publication": {
+    "status": "PENDING_STAGE_B_AND_EXPLICIT_OWNER_APPROVAL"
+  }
+}

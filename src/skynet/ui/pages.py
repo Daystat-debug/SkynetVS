@@ -2025,7 +2025,7 @@ class CoreChatPage(QWidget):
             txt = "Экспертный контур · Qwen3.6-35B MoE"
         elif m == "own_seed":
             sp = self._resolve_active_own_seed_spec()
-            disp = sp.display_name if sp is not None else "Skynet-Seed v0.2"
+            disp = sp.display_name if sp is not None else "Skynet-Seed v0.3"
             txt = f"Своя сеть · {disp}"
         else:
             txt = "Нейро-контур · Qwen3-8B"
@@ -2103,7 +2103,7 @@ class CoreChatPage(QWidget):
             lbl = "1.7B CPU" if compact else "Эко · Qwen3-1.7B"
         elif m == "own_seed":
             sp = self._resolve_active_own_seed_spec()
-            disp = sp.display_name if sp is not None else (self._chat_own_seed_id or "Skynet-Seed v0.2")
+            disp = sp.display_name if sp is not None else (self._chat_own_seed_id or "Skynet-Seed v0.3")
             lbl = "Skynet-Seed" if compact else f"Своя сеть · {disp}"
             if len(lbl) > 32:
                 lbl = lbl[:31].rstrip() + "…"
@@ -2192,7 +2192,7 @@ class CoreChatPage(QWidget):
                     _add_seed_action(sub_menu, spec, pinned_star=bool(spec.meta.get("pinned", False)))
                 style_dark_menu(sub_menu)
         else:
-            act_seed_empty = menu.addAction("Своя сеть · Skynet-Seed v0.2 (ожидает рождения)")
+            act_seed_empty = menu.addAction("Своя сеть · Skynet-Seed v0.3 (ожидает рождения)")
             act_seed_empty.setEnabled(False)
             act_seed_empty.setData(("own_seed", ""))
 
@@ -4435,12 +4435,12 @@ class LearningPage(QWidget):
             seg_row.addWidget(pill)
         root.addWidget(self.top_tabs_host)
 
-        # Own Neural Network Laboratory & Growth Diary («Своя сеть · Skynet-Seed v0.2», 0 modal dialogs!)
+        # Own Neural Network Laboratory & Growth Diary («Своя сеть · Skynet-Seed v0.3», 0 modal dialogs!)
         seed_card, sdl = _card(body, spacing=8)
         self._seed_card = seed_card
         seed_hdr = QHBoxLayout()
         seed_hdr.setSpacing(8)
-        self.seed_card_cap = QLabel("СОБСТВЕННАЯ НЕЙРОСЕТЬ · ЛАБОРАТОРИЯ SKYNET-SEED V0.2", seed_card)
+        self.seed_card_cap = QLabel("СОБСТВЕННАЯ НЕЙРОСЕТЬ · ЛАБОРАТОРИЯ SKYNET-SEED V0.3", seed_card)
         self.seed_card_cap.setObjectName("SectionCap")
         self.seed_card_cap.setWordWrap(True)
         self.seed_card_cap.setMinimumWidth(0)
@@ -4452,8 +4452,8 @@ class LearningPage(QWidget):
         sdl.addLayout(seed_hdr)
 
         self.seed_subtitle_label = QLabel(
-            "Собственный русский UTF-8 BPE-словарь (12288, совместим с 8192/4096), трансформер RoPE-GQA-SwiGLU (~29.9M) с цепочкой мысли "
-            "<|think|>, мульти-маской отрицаний, Щитом Уверенности, счётом <|calc|> и защитой Val-Loss Auto-Stop.",
+            "Собственный русский UTF-8 BPE-словарь (16384, совместим с 12288/8192/4096), трансформер RoPE-GQA-SwiGLU (~44.84M) с двухфазным обучением "
+            "Pre-training + SFT, цепочкой мысли <|think|>, физикой вместимости, мульти-маской отрицаний, Щитом Уверенности и Val-Loss Auto-Stop.",
             seed_card,
         )
         self.seed_subtitle_label.setObjectName("MutedNote")
@@ -4470,7 +4470,7 @@ class LearningPage(QWidget):
         sml = QVBoxLayout(self.seed_metrics_frame)
         sml.setContentsMargins(10, 8, 10, 8)
         sml.setSpacing(4)
-        self.seed_arch_label = QLabel("Архитектура: Skynet-Seed v0.2 · RoPE-GQA-SwiGLU (BPE 12288)", self.seed_metrics_frame)
+        self.seed_arch_label = QLabel("Архитектура: Skynet-Seed v0.3 · RoPE-GQA-SwiGLU (BPE 16384)", self.seed_metrics_frame)
         self.seed_arch_label.setTextFormat(Qt.PlainText)
         self.seed_arch_label.setWordWrap(True)
         self.seed_arch_label.setStyleSheet("color:#eaf4f2;font-size:12px;font-weight:600;border:none;background:transparent;")
@@ -5703,7 +5703,7 @@ class LearningPage(QWidget):
             self.btn_seed_primary.setToolTip(
                 "Запустить ещё 320 шагов обучения сети на текущем учебнике"
                 if initialized
-                else "Создать русский BPE-словарь 12288 и инициализировать случайные веса Skynet-Seed v0.2"
+                else "Создать русский BPE-словарь 16384 и инициализировать случайные веса Skynet-Seed v0.3"
             )
             self.btn_seed_bg.setToolTip(
                 "Мягкое фоновое обучение под защитой термостата NVML и Val-Loss Auto-Stop"
@@ -6397,15 +6397,22 @@ class LearningPage(QWidget):
         st = tr.read_nursery_state()
         init = bool(st.get("initialized"))
         step = int(st.get("step") or 0)
-        vocab_sz = int(st.get("vocab_size") or 12288)
-        if vocab_sz <= 4096:
-            default_params = 11_015_040
-        elif vocab_sz <= 8192:
-            default_params = 12_587_904
-        else:
+        vocab_sz = int(st.get("vocab_size") or 16384)
+        cfg_d = st.get("config") if isinstance(st.get("config"), dict) else {}
+        d_mod = int(cfg_d.get("d_model") or 0)
+        if vocab_sz >= 16384 or d_mod >= 576:
+            default_params = 44_838_720
+            disp_ver = "Skynet-Seed v0.3"
+        elif vocab_sz >= 12288 or d_mod >= 512:
             default_params = 29_893_120
+            disp_ver = "Skynet-Seed v0.2"
+        elif vocab_sz >= 8192:
+            default_params = 12_587_904
+            disp_ver = "Skynet-Seed v0.2"
+        else:
+            default_params = 11_015_040
+            disp_ver = "Skynet-Seed v0.1"
         params = int(st.get("params_count") or default_params)
-        disp_ver = "Skynet-Seed v0.2" if vocab_sz >= 12288 else "Skynet-Seed v0.1"
         disp_name = str(st.get("display_name") or disp_ver)
         toks = int(st.get("tokens_seen") or 0)
         l0 = float(st.get("loss_initial") or 0.0)
@@ -6511,7 +6518,7 @@ class LearningPage(QWidget):
         self._seed_training_busy = True
         self._seed_bg_loop_active = False
         self.seed_status_pill.setText("Рождение зерна…")
-        self._set_seed_note("Обучаю русский BPE-словарь (12288) и инициализирую случайные веса Skynet-Seed v0.2…")
+        self._set_seed_note("Обучаю русский BPE-словарь (16384) и инициализирую случайные веса Skynet-Seed v0.3…")
         self._sync_seed_buttons(initialized=False)
 
         def _job() -> None:
@@ -6760,8 +6767,8 @@ class LearningPage(QWidget):
         elif kind == "init":
             l0 = float(res.get("loss_initial") or 0.0)
             vl0 = float(res.get("val_loss_initial") or 0.0)
-            vsz = int(res.get("vocab_size") or 12288)
-            v_lbl = "Skynet-Seed v0.2" if vsz >= 12288 else "Skynet-Seed v0.1"
+            vsz = int(res.get("vocab_size") or 16384)
+            v_lbl = "Skynet-Seed v0.3" if vsz >= 16384 else ("Skynet-Seed v0.2" if vsz >= 8192 else "Skynet-Seed v0.1")
             self._set_seed_note(
                 f"Зерно {v_lbl} рождено с нуля (Шаг 0, BPE {vsz}, Loss {l0:.2f}, Val Loss {vl0:.2f}). "
                 "Нажмите «Продолжить обучение (+320 шагов)», чтобы вырастить осмысленную русскую речь."

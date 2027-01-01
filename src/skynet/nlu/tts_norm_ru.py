@@ -202,6 +202,7 @@ _SEMVER_RE = re.compile(
 )
 _SIGNED_DECIMAL_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])(?P<sign>[+\-−])?(?P<int>\d{1,4})[.,](?P<frac>\d{1,2})(?![0-9.])")
 _SIGNED_INT_RE = re.compile(r"(?<![A-Za-zА-Яа-яЁё0-9])(?P<sign>[+\-−])?(?P<num>\d{1,4})(?![A-Za-zА-Яа-яЁё0-9])")
+_PAREN_SINGLE_NUM_RE = re.compile(r"\(\s*([+\-−]?\d+(?:[.,]\d+)?)\s*\)")
 _LATIN_RE = re.compile(r"[A-Za-z]+")
 
 
@@ -455,6 +456,8 @@ def normalize_for_tts_ru(text: str, *, skill: str | None = None) -> str:
     out = raw
     # Replace decorative bullets / arrows with natural pauses
     out = out.replace("→", ", ").replace("·", ", ").replace("—", " — ").replace("–", " — ")
+    # Unwrap parentheses around standalone numbers `(5)` -> ` 5 ` so ESpeech never inserts stray connecting vowels
+    out = _PAREN_SINGLE_NUM_RE.sub(r" \1 ", out)
 
     # 2. Temperatures (+10 °C, -5°C, 0 °С)
     out = _TEMP_RE.sub(_replace_temp, out)

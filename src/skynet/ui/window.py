@@ -118,7 +118,7 @@ def _format_ttfa_human(ms: float) -> str:
 
 
 def ensure_win32_resizable_maximize_style(hwnd: int) -> int:
-    """Ensure Win32 `GWL_STYLE` includes `WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_THICKFRAME` and notify DWM frame."""
+    """Ensure Win32 `GWL_STYLE` includes `WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_THICKFRAME` and active `SC_CLOSE`."""
     if sys.platform != "win32" or int(hwnd or 0) <= 0:
         return 0
     try:
@@ -141,6 +141,12 @@ def ensure_win32_resizable_maximize_style(hwnd: int) -> int:
             ctypes.c_uint,
         )
         u32.SetWindowPos.restype = wintypes.BOOL
+        u32.GetSystemMenu.argtypes = (wintypes.HWND, wintypes.BOOL)
+        u32.GetSystemMenu.restype = wintypes.HMENU
+        u32.EnableMenuItem.argtypes = (wintypes.HMENU, wintypes.UINT, wintypes.UINT)
+        u32.EnableMenuItem.restype = wintypes.BOOL
+        u32.DrawMenuBar.argtypes = (wintypes.HWND,)
+        u32.DrawMenuBar.restype = wintypes.BOOL
 
         h_wnd = wintypes.HWND(int(hwnd))
         if not u32.IsWindow(h_wnd):
@@ -154,6 +160,11 @@ def ensure_win32_resizable_maximize_style(hwnd: int) -> int:
             u32.SetWindowLongW(h_wnd, GWL_STYLE, ctypes.c_long(new_signed))
             # SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED = 0x0037
             u32.SetWindowPos(h_wnd, None, 0, 0, 0, 0, 0x0037)
+        h_menu = u32.GetSystemMenu(h_wnd, False)
+        if h_menu:
+            # SC_CLOSE (0xF060), MF_BYCOMMAND | MF_ENABLED (0x00000000)
+            u32.EnableMenuItem(h_menu, 0xF060, 0x00000000)
+            u32.DrawMenuBar(h_wnd)
         return int(u32.GetWindowLongW(h_wnd, GWL_STYLE)) & 0xFFFFFFFF
     except Exception:
         return 0
@@ -1305,19 +1316,13 @@ class ExpandedWindow(QWidget):
     def __init__(self, parent=None, *, animated: bool = True):
         super().__init__(parent)
         if parent is None:
-            self.setWindowFlags(
-                (
-                    self.windowFlags()
-                    | Qt.Window
-                    | Qt.WindowTitleHint
-                    | Qt.WindowSystemMenuHint
-                    | Qt.WindowMinimizeButtonHint
-                    | Qt.WindowMaximizeButtonHint
-                    | Qt.WindowMinMaxButtonsHint
-                    | Qt.WindowCloseButtonHint
-                )
-                & ~Qt.WindowContextHelpButtonHint
-            )
+            self.setWindowFlag(Qt.Window, True)
+            self.setWindowFlag(Qt.WindowTitleHint, True)
+            self.setWindowFlag(Qt.WindowSystemMenuHint, True)
+            self.setWindowFlag(Qt.WindowMinimizeButtonHint, True)
+            self.setWindowFlag(Qt.WindowMaximizeButtonHint, True)
+            self.setWindowFlag(Qt.WindowCloseButtonHint, True)
+            self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
         self.setMaximumSize(16777215, 16777215)
         self.setObjectName("SkynetExpandedWindow")
         self.setWindowTitle(f"SkynetVS {lab_release.VERSION}")
@@ -3330,9 +3335,17 @@ class ExpandedWindow(QWidget):
         h = min(660, max_client_h)
         self.setMinimumSize(min(620, w), min(420, h))
         self.setMaximumSize(16777215, 16777215)
-        if self.parentWidget() is None and not (self.windowFlags() & Qt.WindowMaximizeButtonHint):
-            self.setWindowFlag(Qt.WindowMinimizeButtonHint, True)
-            self.setWindowFlag(Qt.WindowMaximizeButtonHint, True)
+        if self.parentWidget() is None:
+            cur_flags = self.windowFlags()
+            if (
+                not (cur_flags & Qt.WindowMinimizeButtonHint)
+                or not (cur_flags & Qt.WindowMaximizeButtonHint)
+                or not (cur_flags & Qt.WindowCloseButtonHint)
+            ):
+                self.setWindowFlag(Qt.WindowMinimizeButtonHint, True)
+                self.setWindowFlag(Qt.WindowMaximizeButtonHint, True)
+                self.setWindowFlag(Qt.WindowCloseButtonHint, True)
+                self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
 
         keep_custom = (
             self._initial_workarea_applied

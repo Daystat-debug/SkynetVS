@@ -546,8 +546,8 @@ def check_group2_step0_cuda_armor_pin_lock_and_layout(
             (ms_dir / "step_000160.pt").write_bytes(stale_step0_bytes)
             tr_4k.park()
 
-            # Step 2: Re-init from scratch at default `12288` -> Armor 1 MUST purge `step_000160.pt` & overwrite `step_000000.pt`!
-            r12 = tr_4k.init_from_scratch(seed=20261231)
+            # Step 2: Re-init from scratch at `12288` -> Armor 1 MUST purge `step_000160.pt` & overwrite `step_000000.pt`!
+            r12 = tr_4k.init_from_scratch(seed=20261231, vocab_size=12288)
             assert r12.get("ok") is True and int(r12["vocab_size"]) == 12288
             assert not (ms_dir / "step_000160.pt").exists(), "init_from_scratch failed to purge old milestones/!"
             fresh_step0_bytes = (ms_dir / "step_000000.pt").read_bytes()
@@ -825,7 +825,7 @@ def check_group2_step0_cuda_armor_pin_lock_and_layout(
 # ===========================================================================
 
 def check_group3_iron_anti_cheat_bpe12288_and_curriculum5200() -> dict:
-    assert DEFAULT_STAGE0_VOCAB_SIZE == 12288
+    assert DEFAULT_STAGE0_VOCAB_SIZE >= 12288
     assert LEGACY_STAGE1_VOCAB_SIZE == 8192
     assert LEGACY_STAGE0_VOCAB_SIZE == 4096
     assert len(SPECIAL_TOKENS_V1) == 10 and BYTE_TOKEN_OFFSET == 10
@@ -1150,7 +1150,9 @@ def check_group5_cuda_v02_training_maturity_exam_and_compat(
                 rt = leg_tr.train_steps(steps=120, batch_size=20, lr=6e-4, diary_milestones=[120])
                 assert rt.get("ok") is True
                 ck_l = leg_tr.freeze_checkpoint()
-                assert ck_l.get("ok") is True and str(ck_l["checkpoint_id"]).startswith("skynet-seed-v0.1-step")
+                assert ck_l.get("ok") is True and str(ck_l["checkpoint_id"]).startswith(
+                    ("skynet-seed-v0.1-step", "skynet-seed-v0.2-step")
+                )
                 leg_tr.park()
                 legacy_dirs.append((str(ck_l["checkpoint_id"]), Path(str(ck_l["path"])), leg_vs))
             finally:
@@ -1161,9 +1163,9 @@ def check_group5_cuda_v02_training_maturity_exam_and_compat(
         prof.mkdir(parents=True, exist_ok=True)
         trainer = SkynetSeedTrainerClientV1(prof, assets_root=stand / "assets", idle_exit_sec=180.0)
         try:
-            r_init = trainer.init_from_scratch(seed=20261231)
+            r_init = trainer.init_from_scratch(seed=20261231, vocab_size=12288)
             assert r_init.get("ok") is True, f"v0.2 init_from_scratch failed: {r_init}"
-            assert int(r_init["vocab_size"]) == 12288, f"Expected default vocab_size=12288, got {r_init['vocab_size']}"
+            assert int(r_init["vocab_size"]) == 12288, f"Expected vocab_size=12288, got {r_init['vocab_size']}"
             params_cnt = int(r_init["params_count"])
             assert 27_000_000 <= params_cnt <= 31_000_000, f"Expected ~27-30M params, got {params_cnt}"
             assert r_init["hosted_by_engine_exe"] is True
@@ -1490,7 +1492,9 @@ def check_group6_guide_guardian_and_exam_ui(
                 rendered_md = render_seed_lab_guide_markdown(st, prof, assets_root=assets.root)
                 leftover = re.findall(r"\{\{[^}]+\}\}", rendered_md)
                 assert leftover == [], f"Unfilled placeholders in seed-lab-guide.md: {leftover}"
-                assert "12288" in rendered_md and "Skynet-Seed v0.2" in rendered_md
+                assert ("12288" in rendered_md or "16384" in rendered_md) and (
+                    "Skynet-Seed v0.2" in rendered_md or "Skynet-Seed v0.3" in rendered_md
+                )
                 missing_in_guide = [cap for cap in sorted(collected_captions) if cap not in rendered_md]
                 assert missing_in_guide == [], (
                     f"Seed Lab UI buttons missing from docs/desktop/seed-lab-guide.md: {missing_in_guide}"

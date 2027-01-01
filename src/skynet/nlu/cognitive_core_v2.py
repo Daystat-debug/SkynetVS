@@ -2478,7 +2478,7 @@ class CognitiveCoreClientV2:
         if not seeds:
             return (None, None)
         chosen = next((s for s in seeds if s.provider_id == own_seed_id), None)
-        if chosen is None and own_seed_id in ("", "skynet-seed-v0.1", "skynet-seed-v0.2"):
+        if chosen is None and own_seed_id in ("", "skynet-seed-v0.1", "skynet-seed-v0.2", "skynet-seed-v0.3"):
             chosen = next((s for s in seeds if "-step" not in s.provider_id), seeds[0])
         if chosen is None:
             chosen = seeds[0]

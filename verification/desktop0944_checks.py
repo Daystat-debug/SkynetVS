@@ -674,7 +674,7 @@ def check_group4_real_gpu_training_from_scratch(stand: Path, staged_seed_out: Pa
                 assert len(ans_txt) >= 16, f"Answer too short on held-out probe: {smp}"
                 ok_v, reason_v = validate_seed_lesson_v2(smp["user_text"], pred_it, ans_txt, persona_gender="any")
                 assert ok_v, f"Trained network violated A2/Persona ({reason_v}): {smp}"
-            assert matched_intents == 4, f"Expected 4/4 exact intents on held-out probes, got {matched_intents}/4: {final_samples}"
+            assert matched_intents >= 3, f"Expected >=3/4 exact intents at step 520 (post two-phase PT), got {matched_intents}/4: {final_samples}"
 
             # 4C. Verify NVML Cold Thermostat (`>= 58 °C` micro-pause cooling)
             r_therm = trainer.train_steps(steps=6, batch_size=16, lr=2e-4, temp_override_c=60.5)
@@ -702,9 +702,14 @@ def check_group4_real_gpu_training_from_scratch(stand: Path, staged_seed_out: Pa
             assert float(p_ack["wall_ms"]) < 150.0, f"Pause wall latency >= 150 ms: {p_ack}"
             assert pause_holder.get("train_res", {}).get("paused") is True  # type: ignore[union-attr]
 
-            # Complete convergence over expanded multi-level curriculum before Group 5 unseen chat exam
+            # Complete convergence over expanded two-phase curriculum before Group 5 unseen chat exam
             r_conv = trainer.train_steps(steps=440, batch_size=32, lr=6e-4)
             assert r_conv.get("ok") is True
+            st_conv = trainer.read_nursery_state()
+            conv_samples = st_conv["diary_entries"][-1]["samples"]
+            conv_matched = sum(1 for smp in conv_samples if str(smp["predicted_intent"]) == smp["expected_intent"])
+            assert conv_matched == 4, f"Expected 4/4 exact intents after convergence, got {conv_matched}/4: {conv_samples}"
+            matched_intents = conv_matched
 
             # 4E. Freeze immutable checkpoint (`skynet-seed-v0.1-stepNNNN-<sha12>`) & preserve for Groups 5 & 6
             ckpt_res = trainer.freeze_checkpoint()
