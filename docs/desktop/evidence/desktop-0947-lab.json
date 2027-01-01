@@ -2,9 +2,10 @@
   "release": "0.9.47",
   "channel": "lab",
   "build": "build103-lab-0947-a1",
-  "active_lab_build": "build102-lab-0946-a1",
+  "active_lab_build": "build103-lab-0947-a1",
   "base_commit": "9857abf3edf410b133b8c2d53d17dcd25200974f",
-  "stage": "STAGE_B_LIVE_WIN11_PASS_READY_FOR_LAB_PUBLISH",
+  "accepted_checkpoint": "0602debb2dd8a91b57b7a327d9b602e0e9339f6e",
+  "stage": "PUBLISHED_TO_LAB",
   "title": "Свободное окно Windows с активной кнопкой □ (Развернуть на весь экран), плавный попиксельный Диалог с Ядром 2.1 (ScrollPerPixel, 0 px подрезки длинных ответов + Копировать диалог), броня <|think|> от empty_response + загадка про 5 яиц + непрерывный Щит Уверенности + Induction-Copy точных имён из вопроса, и честный двухфазный Экзаменатор-Учитель Qwen (T=0.0 + Hard Veto) для всех наборов экзамена",
   "stand": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231",
   "artifacts": {
@@ -21,6 +22,15 @@
     "exe_bytes": 7343082,
     "exe_sha256": "b5a731fa41b14dda0dfc2f2f2d3078e834eb9a461cfed4e359722f7c16f889de",
     "setup_exe_built_on_stage_a": false,
+    "setup_exe": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231\\build103-lab-0947-a1\\SkynetVS-Setup-0.9.47.exe",
+    "setup_exe_installers_copy": "C:\\Project\\SkynetVS-Installers\\SkynetVS-Setup-0.9.47.exe",
+    "setup_bytes": 242669636,
+    "setup_sha256": "f097fe40304518f730446c7a3580d44f9187a531bc13bf4abdff5c43e0d7be94",
+    "setup_payload_bytes": 242220484,
+    "setup_payload_sha256": "bf29aa05fa4e13d838926ce6fab5f6a5c7aae2982547ade8c099dead53b78512",
+    "setup_stub_bytes": 449024,
+    "setup_stub_sha256": "c01a9de26836b9164d8b1997797ffaf34a4367b2b2b21ee9e2accb3f77a730d0",
+    "setup_verify_payload_rc": 0,
     "contents_json": "contents-bf4f5405a4f1.json",
     "probe_json": "desk-probe-b59e4e728c.json",
     "cycle_json": "desk-cycle-4146dd5f4712ff4a555941df.json",
@@ -857,5 +867,70 @@
       "auditioned_via_read_file": true
     },
     "report_json": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231\\live-0947\\live_0947_report.json"
+  },
+  "lab_publication": {
+    "status": "PUBLISHED",
+    "version": "0.9.47",
+    "channel": "lab",
+    "endpoint": "http://127.0.0.1:38742/v1/lab/",
+    "checked_utc": "2027-01-01T16:15:27.104392+00:00",
+    "expires_utc": "2027-01-31T16:15:11+00:00",
+    "accepted_checkpoint": "0602debb2dd8a91b57b7a327d9b602e0e9339f6e",
+    "accepted_commit_tree": "0f92772649e2a349b38a5e5bfb4f3613d537261a",
+    "tree": "2bbb084847a923d164479d6313d0082c07077a71",
+    "manifest_sha256": "e0b2a391259a899537d857fdd5bfc30a981e5580f20634f9d9c6a66a56c3ff56",
+    "pinned_signature_verified": true,
+    "pinned_lab_public_key": "dd2f7bc63b328f58a766b19529d5b386bedbf602c5b9f3a8c9041e57b2fb9a97",
+    "package": {
+      "path": "/v1/lab/3de9cc93c768a8dfeacac8c9d725f03bbe19bd72c4f897e2ca70a9c9c36a01bb.zip",
+      "http": 200,
+      "bytes": 252908417,
+      "sha256": "3de9cc93c768a8dfeacac8c9d725f03bbe19bd72c4f897e2ca70a9c9c36a01bb"
+    },
+    "delta": {
+      "path": "/v1/lab/3de9cc93c768a8dfeacac8c9d725f03bbe19bd72c4f897e2ca70a9c9c36a01bb-4d8a9d002810d62c248973fe872a435c86316a38ae82b2183dd83e4d0883742d.delta",
+      "http": 200,
+      "bytes": 7634130,
+      "sha256": "70f151a890d8d95504f017a412b40eea0f17a476f6846afd02bb155179a44925",
+      "records": 479,
+      "reused_compressed_bytes": 245278606,
+      "reconstructed_bytes": 252908417,
+      "reconstructed_sha256": "3de9cc93c768a8dfeacac8c9d725f03bbe19bd72c4f897e2ca70a9c9c36a01bb"
+    },
+    "small_vosk": {
+      "path": "/v1/lab/model-30ff51459d0d48c54e9016777c6b4cc2276bd9bfa08f48adf6e2cfca9acf07c1.zip",
+      "http": 200,
+      "bytes": 46104806,
+      "sha256": "b415a6897508946ad53291fe5f25b49c64cb1e0100421ff88017cd5cebf258cb"
+    },
+    "preview_http": 404,
+    "inspect_archive_extract_verified": true,
+    "inspect_archive_postcheck_verified": true,
+    "active_catalog": "catalog-0.9.47-3de9cc93c768",
+    "active_compose": "deploy\\updates-0.9.47-3de9cc93c768\\updates.yaml",
+    "updates_container": "4fa545ac99b87215ff23248333672147041d65d043f826c2a10ec58f46e5a0bd",
+    "previous_updates_container": "828db76d74fbee2de85fa565ad4a911e6298f12a3ffd16c3bfe53eb37c205e0d",
+    "updates_health": "healthy",
+    "diagnostics_unchanged": true,
+    "recovery": {
+      "version": "0.9.46",
+      "catalog": "catalog-0.9.46-4d8a9d002810",
+      "bytes": 252835429,
+      "sha256": "4d8a9d002810d62c248973fe872a435c86316a38ae82b2183dd83e4d0883742d",
+      "signed_manifest_sha256": "84e10ed3713fc3fc05ba6637305c69a434a83dae80f2105bf44da4938c0e0953",
+      "compose": "deploy\\updates-0.9.46-4d8a9d002810\\updates.yaml"
+    },
+    "published_receipt": "D:\\SkynetVS-Lab\\publish-lab-0947-3de9cc93c768\\published.json",
+    "lab_cleanup": {
+      "command": "ops/cleanup_lab.py --apply --keep-latest-stands 2 --clean-appdata-history",
+      "removed": 329,
+      "planned": 329,
+      "errors": 0,
+      "freed_bytes": 1977290752,
+      "freed_gib": 1.84,
+      "disk_d_free_bytes_after": 209750036480,
+      "disk_d_free_gib_after": 195.34,
+      "top_level_after": 65
+    }
   }
 }
