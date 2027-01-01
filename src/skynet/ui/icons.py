@@ -42,6 +42,7 @@ SUPPORTED_ICONS: frozenset[str] = frozenset(
         "plus",
         "sidebar",
         "brain",
+        "copy",
     }
 )
 
@@ -399,6 +400,23 @@ def _draw_icon_vector(p: QPainter, kind: str, col: QColor) -> None:
         p.setPen(Qt.NoPen)
         p.setBrush(col)
         p.drawEllipse(QPointF(12.0, 12.0), 1.6, 1.6)
+    elif kind == "copy":
+        p.setPen(_pen(col, 1.75))
+        p.setBrush(Qt.NoBrush)
+        back = QPainterPath()
+        back.moveTo(15.2, 7.6)
+        back.lineTo(15.2, 5.8)
+        back.quadTo(15.2, 4.0, 13.4, 4.0)
+        back.lineTo(6.2, 4.0)
+        back.quadTo(4.4, 4.0, 4.4, 5.8)
+        back.lineTo(4.4, 14.8)
+        back.quadTo(4.4, 16.6, 6.2, 16.6)
+        back.lineTo(8.4, 16.6)
+        p.drawPath(back)
+        fill = QColor(col)
+        fill.setAlpha(28)
+        p.setBrush(fill)
+        p.drawRoundedRect(QRectF(8.6, 7.6, 11.0, 12.4), 2.0, 2.0)
     else:
         raise ValueError(f"Unsupported icon kind: {kind!r}")
 

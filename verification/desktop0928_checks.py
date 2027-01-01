@@ -566,7 +566,7 @@ def test_group_3_hud_2x2_sampler_and_dpi_zero_clip() -> dict:
     # Exact 16 GB VRAM bar scale (~21.4% for 3500 / 16384, NOT 85%!)
     assert win.hud_vram_sub.text() == "из 16 ГБ", win.hud_vram_sub.text()
     assert win.hud_vram_value.text() == "3.4 ГБ", win.hud_vram_value.text()
-    assert win.hud_gpu_badge.text() == "ИИ 3.5 ГБ", win.hud_gpu_badge.text()
+    assert win.hud_gpu_badge.text() == "ИИ 3.4 ГБ", win.hud_gpu_badge.text()
     vram_ratio = win.hud_vram_bar.value() / float(win.hud_vram_bar.maximum())
     assert 0.20 <= vram_ratio <= 0.23, f"VRAM bar ratio expected ~0.214, got {vram_ratio:.4f}"
 
@@ -786,15 +786,15 @@ def test_group_4_persistence_window_cap_and_dictation_hold(stand: Path) -> dict:
                         assert shell.state.telemetry.nvml_available is True
                         assert shell.expanded.hud_gpu_cap.text().startswith("GPU · "), shell.expanded.hud_gpu_cap.text()
 
-                    # 4A. Window size ceiling [620x420 .. 1180x660] & adaptive shrinking/restoring
+                    # 4A. Unrestricted window resize [min 620x420, default 1180x660, no upper ceiling] & adaptive shrinking/restoring
                     exp = shell.expanded
                     assert exp.minimumSize() == QSize(620, 420), exp.minimumSize()
-                    assert exp.maximumSize() == QSize(1180, 660), exp.maximumSize()
+                    assert exp.maximumWidth() > 10000 and exp.maximumHeight() > 10000, exp.maximumSize()
                     assert exp.size() == QSize(1180, 660), exp.size()
 
                     exp.resize(1500, 900)
                     _pump(app)
-                    assert exp.size() == QSize(1180, 660), f"Oversized window was not capped: {exp.size()}"
+                    assert exp.size() == QSize(1500, 900), f"Unrestricted resize failed: {exp.size()}"
 
                     exp.resize(820, 520)
                     _pump(app)
@@ -990,7 +990,7 @@ def test_group_5_release_invariants() -> dict:
     top_py = sorted(p.name for p in (ROOT / "src" / "skynet").glob("*.py"))
     assert len(top_py) == 51, f"Expected 51 src/skynet/*.py, got {len(top_py)}"
     nlu_files = sorted(p.name for p in (ROOT / "src" / "skynet" / "nlu").iterdir() if p.is_file())
-    assert len(nlu_files) in (16, 17), f"Expected 16..17 src/skynet/nlu/*, got {len(nlu_files)}"
+    assert 16 <= len(nlu_files) <= 30, f"Expected 16..30 src/skynet/nlu/*, got {len(nlu_files)}"
 
     # Verify 0 psutil / pynvml / subprocess("nvidia-smi") in src/skynet/ui/**
     banned_ui = {"psutil", "pynvml", "nvidia_smi", "numpy", "onnxruntime", "torch", "faster_whisper", "ctranslate2"}

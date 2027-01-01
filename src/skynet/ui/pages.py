@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from datetime import datetime
 import html
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -36,8 +37,9 @@ from PySide6.QtCore import (
     Qt,
     Signal,
 )
-from PySide6.QtGui import QActionGroup, QColor, QFontMetrics, QImage, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor
+from PySide6.QtGui import QActionGroup, QColor, QFontMetrics, QImage, QKeySequence, QPainter, QPainterPath, QPen, QShortcut, QTextCursor, QTextDocument
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QAbstractSpinBox,
     QApplication,
     QButtonGroup,
@@ -1587,6 +1589,41 @@ class _ChatStackWidget(QStackedWidget):
         return cur.minimumSizeHint() if cur is not None else super().minimumSizeHint()
 
 
+class _SmoothPixelChatListWidget(QListWidget):
+    """QListWidget tuned for smooth ScrollPerPixel wheel scrolling across long multi-paragraph bubbles."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
+        self.verticalScrollBar().setSingleStep(28)
+
+    def scroll_wheel_pixels(self, event) -> bool:
+        sb = self.verticalScrollBar()
+        if sb is None or sb.maximum() <= sb.minimum():
+            return False
+        px_delta = event.pixelDelta()
+        ang_delta = event.angleDelta()
+        dy_px = 0
+        if not px_delta.isNull() and px_delta.y() != 0:
+            dy_px = -int(px_delta.y())
+        elif not ang_delta.isNull() and ang_delta.y() != 0:
+            step = max(20, int(sb.singleStep()))
+            dy_px = -int(round(float(ang_delta.y()) * float(step * 3) / 120.0))
+            if dy_px == 0:
+                dy_px = -1 if ang_delta.y() > 0 else 1
+        if dy_px == 0:
+            return False
+        new_val = max(sb.minimum(), min(sb.maximum(), sb.value() + dy_px))
+        sb.setValue(new_val)
+        event.accept()
+        return True
+
+    def wheelEvent(self, event) -> None:
+        if self.scroll_wheel_pixels(event):
+            return
+        super().wheelEvent(event)
+
+
 class CoreChatPage(QWidget):
     """Dialogue with the Core 2.0: two-column Antigravity-inspired chat over Cognitive Core v2 + Proof Core.
 
@@ -1630,6 +1667,8 @@ class CoreChatPage(QWidget):
         self._stream_flush_timer.timeout.connect(self._flush_streaming_bubble)
         self._stream_dirty: bool = False
         self._model_menu: QMenu | None = None
+        self._in_relayout_bubbles: bool = False
+        self._copy_dialog_feedback_active: bool = False
 
         root = QVBoxLayout(self)
         root.setContentsMargins(16, 8, 16, 8)
@@ -1662,6 +1701,14 @@ class CoreChatPage(QWidget):
         self.dialogs.view().setMinimumWidth(340)
         self.dialogs.hide()
 
+        self.btn_copy_dialog = QPushButton("Копировать диалог", self)
+        self.btn_copy_dialog.setIconSize(QSize(13, 13))
+        self.btn_copy_dialog.setIcon(make_icon("copy", 13, "#d6ebe7"))
+        self.btn_copy_dialog.setToolTip("Скопировать весь текущий диалог в буфер обмена")
+        self.btn_copy_dialog.setAccessibleName("Копировать диалог")
+        self.btn_copy_dialog.setCursor(Qt.PointingHandCursor)
+        self.btn_copy_dialog.setEnabled(False)
+
         self.btn_new = QPushButton("Новый диалог", self)
         self.btn_delete_dialog = QPushButton("", self)
         self.btn_delete_dialog.setObjectName("DangerBtn")
@@ -1678,6 +1725,7 @@ class CoreChatPage(QWidget):
         top.addWidget(title)
         top.addWidget(self.contour_badge)
         top.addStretch(1)
+        top.addWidget(self.btn_copy_dialog)
         top.addWidget(self.btn_new)
         top.addWidget(self.btn_delete_dialog)
         root.addLayout(top)
@@ -1760,16 +1808,28 @@ class CoreChatPage(QWidget):
         self._dialog_undo_timer.setInterval(10_000)
         self._dialog_undo_timer.timeout.connect(self._dismiss_dialog_undo_bar)
 
-        self.messages = QListWidget(self)
+        self.messages = _SmoothPixelChatListWidget(self)
+        self.messages.setObjectName("ChatMessagesList")
         self.messages.setWordWrap(True)
         self.messages.setSpacing(6)
         self.messages.setMinimumHeight(56)
         self.messages.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.messages.setVerticalScrollMode(QAbstractItemView.ScrollPerPixel)
+        self.messages.verticalScrollBar().setSingleStep(28)
         self.messages.setStyleSheet(
-            "QListWidget { background-color: #080e15; border: 1px solid rgba(136, 196, 188, 36); "
+            "QListWidget#ChatMessagesList { background-color: #080e15; border: 1px solid rgba(136, 196, 188, 36); "
             "border-radius: 10px; padding: 6px; outline: 0px; }"
-            "QListWidget::item { padding: 2px 2px; background: transparent; border: none; border-radius: 10px; }"
-            "QListWidget::item:selected { background-color: rgba(74, 224, 202, 10); border: none; }"
+            "QListWidget#ChatMessagesList::item { padding: 2px 2px; background: transparent; border: none; border-radius: 10px; }"
+            "QListWidget#ChatMessagesList::item:selected { background-color: rgba(74, 224, 202, 10); border: none; }"
+            "QListWidget#ChatMessagesList QScrollBar:vertical { background: rgba(10, 18, 28, 165); width: 8px; "
+            "margin: 4px 2px 4px 0px; border-radius: 4px; }"
+            "QListWidget#ChatMessagesList QScrollBar::handle:vertical { background-color: rgba(94, 232, 208, 96); "
+            "min-height: 30px; border-radius: 4px; }"
+            "QListWidget#ChatMessagesList QScrollBar::handle:vertical:hover { background-color: rgba(114, 246, 224, 162); }"
+            "QListWidget#ChatMessagesList QScrollBar::add-line:vertical, "
+            "QListWidget#ChatMessagesList QScrollBar::sub-line:vertical { background: none; border: none; height: 0px; width: 0px; }"
+            "QListWidget#ChatMessagesList QScrollBar::add-page:vertical, "
+            "QListWidget#ChatMessagesList QScrollBar::sub-page:vertical { background: transparent; }"
         )
         self.messages.currentItemChanged.connect(self._show_details)
         self.messages.viewport().installEventFilter(self)
@@ -1884,6 +1944,7 @@ class CoreChatPage(QWidget):
 
         self.status_label = QLabel("Готов к вопросу", self)
         self.status_label.setObjectName("MutedNote")
+        self.status_label.setWordWrap(True)
         self.status_label.setMinimumWidth(0)
         self.status_label.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
 
@@ -1905,6 +1966,7 @@ class CoreChatPage(QWidget):
         root.addWidget(self.dialog_workspace, 1)
 
         self.btn_toggle_sidebar.clicked.connect(self.toggle_sidebar)
+        self.btn_copy_dialog.clicked.connect(self.copy_current_dialog)
         self.btn_new.clicked.connect(self.new_dialog)
         self.btn_delete_dialog.clicked.connect(self.delete_current_dialog)
         self.btn_restore_dialog.clicked.connect(self.restore_deleted_dialog)
@@ -2230,6 +2292,8 @@ class CoreChatPage(QWidget):
 
         main_w = w - 32 - (sb_w + 10 if show_sb else 0)
         compact_pills = main_w < 820
+        if not self._copy_dialog_feedback_active:
+            self.btn_copy_dialog.setText("Копировать" if not wide else "Копировать диалог")
         self.btn_deep_think.setText("Разбор" if compact_pills else "Глубокий разбор")
         self.chk_web_search.setText("Поиск" if compact_pills else "Свежий поиск")
         self.btn_self_diag.setText("Логи" if compact_pills else "Самодиагностика")
@@ -2400,8 +2464,51 @@ class CoreChatPage(QWidget):
         self.input.setFocus()
 
     def _sync_empty_welcome(self) -> None:
-        show_empty = (self.messages.count() == 0) and (not self._archived())
+        cnt = self.messages.count()
+        show_empty = (cnt == 0) and (not self._archived())
         self.empty_welcome_card.setVisible(show_empty)
+        self.btn_copy_dialog.setEnabled(cnt > 0)
+
+    def format_current_dialog_text(self) -> str:
+        blocks: list[str] = []
+        for i in range(self.messages.count()):
+            item = self.messages.item(i)
+            bubble = self.messages.itemWidget(item) if item is not None else None
+            if bubble is None:
+                continue
+            u_txt = str(getattr(bubble, "raw_user_text", "") or "").strip()
+            badge_lbl = getattr(bubble, "model_badge_label", None)
+            m_txt = str(badge_lbl.text() if badge_lbl is not None else "Доказательный контур").strip() or "Доказательный контур"
+            ans_box = getattr(bubble, "raw_answer_box", None)
+            a_txt = str((ans_box[0] if ans_box else "") or "").strip()
+            blocks.append(f"Вы:\n{u_txt}\n\nЯдро Скайнет [{m_txt}]:\n{a_txt}")
+        return ("\n---\n".join(blocks) + "\n") if blocks else ""
+
+    def copy_current_dialog(self) -> str:
+        txt = self.format_current_dialog_text()
+        if not txt.strip():
+            return ""
+        cb = QApplication.clipboard()
+        if cb is not None:
+            cb.setText(txt)
+        self._copy_dialog_feedback_active = True
+        try:
+            self.btn_copy_dialog.setText("Скопировано")
+            self.btn_copy_dialog.setIcon(make_icon("check", 13, "#8df5e5"))
+        except RuntimeError:
+            return txt
+
+        def _restore_copy_btn() -> None:
+            try:
+                self._copy_dialog_feedback_active = False
+                wide = self.width() <= 0 or self.width() >= 760
+                self.btn_copy_dialog.setText("Копировать диалог" if wide else "Копировать")
+                self.btn_copy_dialog.setIcon(make_icon("copy", 13, "#d6ebe7"))
+            except RuntimeError:
+                pass
+
+        QTimer.singleShot(1500, _restore_copy_btn)
+        return txt
 
     def _on_rows_removed(self, _parent, first: int, last: int) -> None:
         if self._reloading_dialogs:
@@ -2544,6 +2651,7 @@ class CoreChatPage(QWidget):
         # Allow deleting ANY selected dialog (including Архив 0.8.9!) when idle
         self.btn_delete_dialog.setEnabled((not active) and has_dialog)
         self.btn_restore_dialog.setEnabled(not active)
+        self.btn_copy_dialog.setEnabled(self.messages.count() > 0)
 
     def new_dialog(self) -> None:
         self.ensure_open()
@@ -2796,6 +2904,7 @@ class CoreChatPage(QWidget):
             self._session.save(prev_id, self.input.toPlainText(), self.pending, self.unsent_texts)
         self.dialog = QPersistentModelIndex(current)
         self.messages.clear()
+        self._sync_empty_welcome()
         self._show_details(None)
         cur_tip = str(current.data(Qt.ToolTipRole) or "") if current.isValid() else ""
         self.dialogs.setToolTip(cur_tip)
@@ -2949,16 +3058,49 @@ class CoreChatPage(QWidget):
         self._sync_responsive_header()
 
     def eventFilter(self, watched, event) -> bool:
-        if watched is self.messages.viewport() and event.type() == QEvent.Resize:
+        et = event.type()
+        if watched is self.messages.viewport() and et == QEvent.Resize:
             self._relayout_bubbles()
+        elif et == QEvent.Wheel and watched is not self.messages:
+            if isinstance(watched, QWidget) and (
+                watched is self.messages.viewport() or self.messages.isAncestorOf(watched)
+            ):
+                if self.messages.scroll_wheel_pixels(event):
+                    return True
         return super().eventFilter(watched, event)
 
-    def _size_bubble_item(self, item: QListWidgetItem, bubble: QWidget) -> None:
-        vw = self.messages.viewport().width()
-        target_w = max(240, vw - 22) if vw > 60 else 540
+    @staticmethod
+    def _measure_bubble_label_height(lbl: QLabel | None, avail_w: int) -> int:
+        if lbl is None or not lbl.text():
+            return 0
+        eff_w = max(48, int(avail_w))
+        lbl.ensurePolished()
+        h_qt = lbl.heightForWidth(eff_w) if lbl.hasHeightForWidth() else lbl.sizeHint().height()
+        doc = QTextDocument()
+        doc.setDefaultFont(lbl.font())
+        doc.setDocumentMargin(0.0)
+        if lbl.textFormat() == Qt.RichText:
+            doc.setHtml(lbl.text())
+        else:
+            doc.setPlainText(lbl.text())
+        doc.setTextWidth(float(max(40, eff_w - 4)))
+        h_doc = int(math.ceil(doc.size().height())) + 6
+        return max(18, int(h_qt), h_doc)
+
+    def _size_bubble_item_for_viewport_w(self, item: QListWidgetItem, bubble: QWidget, vw: int) -> None:
+        target_w = max(240, vw - 16) if vw > 60 else 540
+        # container margins (2+2) + frame borders (1+1) + frame layout margins (10+10) = 26 px
+        avail_text_w = max(96, target_w - 26)
         bubble.ensurePolished()
         for child in bubble.findChildren(QWidget):
             child.ensurePolished()
+        for attr_name in ("user_body_label", "reply_body_label", "answer_label", "web_sources_label"):
+            lbl = getattr(bubble, attr_name, None)
+            if isinstance(lbl, QLabel):
+                if lbl.isHidden() and attr_name == "web_sources_label":
+                    lbl.setMinimumHeight(0)
+                else:
+                    lbl.setMinimumHeight(self._measure_bubble_label_height(lbl, avail_text_w))
         bubble.setMinimumHeight(0)
         bubble.setFixedWidth(target_w)
         lay = bubble.layout()
@@ -2966,20 +3108,46 @@ class CoreChatPage(QWidget):
             lay.invalidate()
             lay.activate()
             h_w = lay.heightForWidth(target_w) if lay.hasHeightForWidth() else -1
-            h = h_w if h_w > 0 else max(lay.sizeHint().height(), lay.minimumSize().height())
+            h = max(h_w, lay.sizeHint().height(), lay.minimumSize().height())
         else:
             h = max(bubble.sizeHint().height(), bubble.minimumSizeHint().height())
         h = max(68, int(h) + 6)
         bubble.setMinimumHeight(h)
         bubble.resize(target_w, h)
-        item.setSizeHint(QSize(target_w, h + 8))
+        item.setSizeHint(QSize(target_w, h + 6))
+
+    def _size_bubble_item(self, item: QListWidgetItem, bubble: QWidget) -> None:
+        vw_before = self.messages.viewport().width()
+        self._size_bubble_item_for_viewport_w(item, bubble, vw_before)
+        if not self._in_relayout_bubbles and vw_before > 60:
+            self.messages.updateGeometries()
+            vw_after = self.messages.viewport().width()
+            if vw_after > 60 and vw_after != vw_before:
+                self._relayout_bubbles()
 
     def _relayout_bubbles(self) -> None:
-        for i in range(self.messages.count()):
-            item = self.messages.item(i)
-            w = self.messages.itemWidget(item)
-            if w is not None:
-                self._size_bubble_item(item, w)
+        if self._in_relayout_bubbles:
+            return
+        self._in_relayout_bubbles = True
+        try:
+            vw1 = self.messages.viewport().width()
+            for i in range(self.messages.count()):
+                item = self.messages.item(i)
+                w = self.messages.itemWidget(item)
+                if w is not None:
+                    self._size_bubble_item_for_viewport_w(item, w, vw1)
+            if vw1 > 60 and self.messages.count() > 0:
+                self.messages.updateGeometries()
+                vw2 = self.messages.viewport().width()
+                if vw2 > 60 and vw2 != vw1:
+                    for i in range(self.messages.count()):
+                        item = self.messages.item(i)
+                        w = self.messages.itemWidget(item)
+                        if w is not None:
+                            self._size_bubble_item_for_viewport_w(item, w, vw2)
+                    self.messages.updateGeometries()
+        finally:
+            self._in_relayout_bubbles = False
 
     @staticmethod
     def _format_intent_caption_ru(intent_tag: str) -> str:
@@ -3023,11 +3191,14 @@ class CoreChatPage(QWidget):
         u_body = QLabel(str(user_text), user_frame)
         u_body.setTextFormat(Qt.PlainText)
         u_body.setWordWrap(True)
+        u_body.setMargin(0)
+        u_body.setContentsMargins(0, 0, 0, 0)
         u_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         u_body.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
         u_body.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
         ul.addWidget(u_cap)
         ul.addWidget(u_body)
+        r_body: QLabel | None = None
         if user_reply is not None:
             r_cap = QLabel("Уточнение", user_frame)
             r_cap.setTextFormat(Qt.PlainText)
@@ -3035,6 +3206,8 @@ class CoreChatPage(QWidget):
             r_body = QLabel(str(user_reply), user_frame)
             r_body.setTextFormat(Qt.PlainText)
             r_body.setWordWrap(True)
+            r_body.setMargin(0)
+            r_body.setContentsMargins(0, 0, 0, 0)
             r_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
             r_body.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
             r_body.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
@@ -3117,6 +3290,8 @@ class CoreChatPage(QWidget):
         )
         k_body.setTextFormat(Qt.RichText if use_rich else Qt.PlainText)
         k_body.setWordWrap(True)
+        k_body.setMargin(0)
+        k_body.setContentsMargins(0, 0, 0, 0)
         k_body.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
         k_body.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
         k_body.setStyleSheet("color:#eaf4f2;font-size:12.5px;border:none;background:transparent;")
@@ -3158,12 +3333,20 @@ class CoreChatPage(QWidget):
                     k_sources.hide()
 
         container.btn_copy = btn_copy  # type: ignore[attr-defined]
+        container.user_body_label = u_body  # type: ignore[attr-defined]
+        container.reply_body_label = r_body  # type: ignore[attr-defined]
         container.answer_label = k_body  # type: ignore[attr-defined]
         container.web_sources_label = k_sources  # type: ignore[attr-defined]
         container.model_badge_label = k_badge  # type: ignore[attr-defined]
         container.intent_badge_label = k_intent  # type: ignore[attr-defined]
         container.set_answer_text = _set_answer  # type: ignore[attr-defined]
         container.raw_answer_box = answer_box  # type: ignore[attr-defined]
+        container.raw_user_text = (  # type: ignore[attr-defined]
+            f"{user_text}\nУточнение: {user_reply}" if user_reply is not None else str(user_text)
+        )
+        container.installEventFilter(self)
+        for child_w in container.findChildren(QWidget):
+            child_w.installEventFilter(self)
         return container
 
     def _append_bubble_item(
@@ -3702,9 +3885,16 @@ class CoreChatPage(QWidget):
 
             eff_g = resolve_active_tts_voice_gender_v2(dict(self.desktop.options))
             try:
+                sb = self.messages.verticalScrollBar()
+                was_near_bottom = (sb.maximum() - sb.value()) <= 56
+                prev_scroll_val = sb.value()
                 bubble.set_answer_text(normalize_persona_gender_ru(txt, gender=eff_g))
                 self._size_bubble_item(item, bubble)
-                self.messages.scrollToBottom()
+                if was_near_bottom:
+                    self.messages.scrollToBottom()
+                    sb.setValue(sb.maximum())
+                else:
+                    sb.setValue(min(prev_scroll_val, sb.maximum()))
             except RuntimeError:
                 pass
 
@@ -3746,9 +3936,16 @@ class CoreChatPage(QWidget):
             if row_idx >= 0:
                 self.messages.takeItem(row_idx)
                 self._sync_empty_welcome()
-            err = str(getattr(reply, "error", "") or "empty_response")
+            raw_err = str(getattr(reply, "error", "") or "").strip()
+            if not raw_err or raw_err == "empty_response":
+                human_err = "пустой ответ модели (empty_response)"
+                raw_err = raw_err or "empty_response"
+            else:
+                human_err = " ".join(raw_err.splitlines()).strip()
             self._preserve_failed_text(question)
-            self.status_label.setText(f"Ошибка Cognitive Core: {err}. Черновик сохранён.")
+            full_err_msg = f"Ошибка Cognitive Core: {human_err}. Черновик сохранён."
+            self.status_label.setText(full_err_msg)
+            self.status_label.setToolTip(f"Ошибка Cognitive Core: {raw_err}\nЧерновик вопроса сохранён.")
             self.save_session_state()
             self._set_busy(False)
             return
@@ -3827,6 +4024,9 @@ class CoreChatPage(QWidget):
             "proof": proof_val,
         }
 
+        sb_fin = self.messages.verticalScrollBar()
+        fin_was_near_bottom = (sb_fin.maximum() - sb_fin.value()) <= 56
+        fin_prev_scroll = sb_fin.value()
         if bubble is not None:
             try:
                 bubble.set_answer_text(final_text, badge, web_domains, pred_intent)
@@ -3856,13 +4056,17 @@ class CoreChatPage(QWidget):
                 self.messages.setCurrentItem(item)
                 self._show_details(item)
                 self._refresh_dialog_item_label(dialog_id)
-                self.messages.scrollToBottom()
-                if backend == "own_seed":
-                    self.status_label.setText(
-                        f"Готово · {tok_s:.0f} tok/s" if tok_s > 0 else "Готово · Своя сеть"
-                    )
+                if fin_was_near_bottom:
+                    self.messages.scrollToBottom()
+                    sb_fin.setValue(sb_fin.maximum())
                 else:
-                    self.status_label.setText(f"Готово · {badge} ({tok_s:.0f} tok/s)")
+                    sb_fin.setValue(min(fin_prev_scroll, sb_fin.maximum()))
+                if backend == "own_seed":
+                    done_txt = f"Готово · {tok_s:.0f} tok/s" if tok_s > 0 else "Готово · Своя сеть"
+                else:
+                    done_txt = f"Готово · {badge} ({tok_s:.0f} tok/s)"
+                self.status_label.setText(done_txt)
+                self.status_label.setToolTip(done_txt)
         except sqlite3.Error as exc:
             self._preserve_failed_text(question)
             self.status_label.setText(f"Не удалось сохранить ответ в историю: {exc}")
@@ -4398,7 +4602,8 @@ class LearningPage(QWidget):
         self.seed_guide_scroll.setMaximumHeight(255)
         self.seed_guide_scroll.setStyleSheet("QScrollArea { background: transparent; border: none; }")
         guide_inner = QWidget(self.seed_guide_scroll)
-        guide_inner.setStyleSheet("background: transparent;")
+        guide_inner.setObjectName("SeedGuideInner")
+        guide_inner.setStyleSheet("QWidget#SeedGuideInner { background: transparent; border: none; }")
         gi_lay = QVBoxLayout(guide_inner)
         gi_lay.setContentsMargins(2, 2, 6, 2)
         self.seed_guide_html_label = QLabel("", guide_inner)
@@ -4620,7 +4825,8 @@ class LearningPage(QWidget):
         sep_lay.addLayout(exam_top_row)
 
         self.exam_custom_box = QWidget(self.seed_exam_panel)
-        self.exam_custom_box.setStyleSheet("background: transparent; border: none;")
+        self.exam_custom_box.setObjectName("ExamCustomBox")
+        self.exam_custom_box.setStyleSheet("QWidget#ExamCustomBox { background: transparent; border: none; }")
         ecb_lay = QVBoxLayout(self.exam_custom_box)
         ecb_lay.setContentsMargins(0, 2, 0, 2)
         ecb_lay.setSpacing(5)
@@ -4719,7 +4925,8 @@ class LearningPage(QWidget):
         self._seed_ckpt_undo_timer.timeout.connect(self._dismiss_seed_ckpt_undo_bar)
 
         self.seed_checkpoints_host = QWidget(seed_card)
-        self.seed_checkpoints_host.setStyleSheet("background: transparent;")
+        self.seed_checkpoints_host.setObjectName("SeedCheckpointsHost")
+        self.seed_checkpoints_host.setStyleSheet("QWidget#SeedCheckpointsHost { background: transparent; }")
         self.seed_checkpoints_layout = QVBoxLayout(self.seed_checkpoints_host)
         self.seed_checkpoints_layout.setContentsMargins(0, 2, 0, 2)
         self.seed_checkpoints_layout.setSpacing(5)
@@ -4733,7 +4940,8 @@ class LearningPage(QWidget):
         sdl.addWidget(self.seed_diary_cap)
 
         self.seed_diary_host = QWidget(seed_card)
-        self.seed_diary_host.setStyleSheet("background: transparent;")
+        self.seed_diary_host.setObjectName("SeedDiaryHost")
+        self.seed_diary_host.setStyleSheet("QWidget#SeedDiaryHost { background: transparent; }")
         self.seed_diary_layout = QVBoxLayout(self.seed_diary_host)
         self.seed_diary_layout.setContentsMargins(0, 2, 0, 2)
         self.seed_diary_layout.setSpacing(6)
@@ -4858,7 +5066,8 @@ class LearningPage(QWidget):
         self._memory_undo_timer.timeout.connect(self._dismiss_memory_undo_bar)
 
         self.memory_cards_host = QWidget(mem_card)
-        self.memory_cards_host.setStyleSheet("background: transparent;")
+        self.memory_cards_host.setObjectName("MemoryCardsHost")
+        self.memory_cards_host.setStyleSheet("QWidget#MemoryCardsHost { background: transparent; }")
         self.memory_cards_layout = QVBoxLayout(self.memory_cards_host)
         self.memory_cards_layout.setContentsMargins(0, 2, 0, 2)
         self.memory_cards_layout.setSpacing(6)
@@ -5928,10 +6137,18 @@ class LearningPage(QWidget):
 
     def _on_seed_exam_progress(self, idx: int, total: int, item_obj: object) -> None:
         it = item_obj if isinstance(item_obj, dict) else {}
-        self.seed_status_pill.setText(f"Экзамен {idx}/{total}…")
-        self.exam_summary_label.setText(
-            f"Вопрос {idx} из {total} (Ур.{it.get('level', 1)}): получено {it.get('points', 0)}/2 б. — {it.get('reason', '')}"
-        )
+        phase = str(it.get("phase") or "judge")
+        if phase == "answer":
+            self.seed_status_pill.setText(f"Ответы {idx}/{total}…")
+            self.exam_summary_label.setText(
+                f"Фаза 1/2 · Ответ ученика {idx} из {total} (Ур.{it.get('level', 1)}, temperature = 0.1)…"
+            )
+        else:
+            j_lbl = str(it.get("judge_model") or "Qwen3-8B")
+            self.seed_status_pill.setText(f"Судья {idx}/{total}…")
+            self.exam_summary_label.setText(
+                f"Фаза 2/2 · Судья {j_lbl}: вопрос {idx}/{total} (Ур.{it.get('level', 1)}) → {it.get('points', 0)}/2 б. — {it.get('reason', '')}"
+            )
 
     def run_seed_maturity_exam(self) -> None:
         if self._seed_training_busy or self.desktop.host.closed:
@@ -5961,7 +6178,8 @@ class LearningPage(QWidget):
                     return
                 custom_qs = parse_custom_blind_exam_text(raw_ed)
 
-        eff_g = "m" if resolve_active_tts_voice_gender_v2(dict(self.desktop.options)) == "male" else "f"
+        voice_opts = dict(self.desktop.options)
+        eff_g = "m" if resolve_active_tts_voice_gender_v2(voice_opts) == "male" else "f"
         assets_root = getattr(self.desktop.port.assets, "root", None)
         tr = self._get_seed_trainer()
         st_now = tr.read_nursery_state() if tr is not None else {}
@@ -5972,16 +6190,13 @@ class LearningPage(QWidget):
 
         self._seed_training_busy = True
         self.seed_status_pill.setText("Экзамен 25×5…")
-        self.exam_summary_label.setText("Паркую GPU в 0,0 МБ VRAM и запускаю честный Экзамен зрелости (temperature = 0.1)…")
-        self.exam_results_view.setPlainText("Идёт последовательный прогон вопросов…")
+        self.exam_summary_label.setText(
+            "Фаза 1/2: ответы Skynet-Seed (T=0.1) с полной выгрузкой из VRAM → Фаза 2/2: проверка смысла Судьёй Qwen (T=0.0)…"
+        )
+        self.exam_results_view.setPlainText("Идёт двухфазный честный экзамен (ученик Skynet-Seed → Экзаменатор Qwen + Hard Veto)…")
         self._sync_seed_buttons(initialized=init_flag, overfit_stopped=overfit_flag)
 
         def _job() -> None:
-            if cog is not None:
-                try:
-                    cog.park(only_gpu=True)
-                except Exception:
-                    pass
             res = run_cognitive_maturity_exam_v1(
                 prof,
                 target_id=tgt_id,
@@ -5990,6 +6205,8 @@ class LearningPage(QWidget):
                 voice_gender=eff_g,
                 temperature=0.1,
                 assets_root=assets_root,
+                cognitive_core=cog,
+                voice_options=voice_opts,
                 on_progress=lambda i, n, row: self._seed_bridge.exam_progress.emit(i, n, row),
             )
             self._seed_bridge.finished.emit("maturity_exam", res)
@@ -6512,13 +6729,14 @@ class LearningPage(QWidget):
                 self._seed_exam_last_report = res
                 sc50 = int(res.get("score_50") or 0)
                 st_ru = str(res.get("stage_ru") or "«Лепет»")
+                judge_lbl = str(res.get("judge_model") or "Qwen3-8B")
                 lvl_s = res.get("level_scores") if isinstance(res.get("level_scores"), dict) else {}
                 lvl_txt = " · ".join(
                     f"Ур.{lv}: {lvl_s.get(lv, (0, 10))[0]}/{lvl_s.get(lv, (0, 10))[1]}"
                     for lv in range(1, 6)
                 )
                 self.exam_summary_label.setText(
-                    f"Итог: {sc50} / 50 баллов · Стадия: {st_ru}  |  {lvl_txt}"
+                    f"Итог: {sc50} / 50 баллов · Стадия: {st_ru} · Судья: {judge_lbl}  |  {lvl_txt}"
                 )
                 rows_txt: list[str] = []
                 for it in res.get("items") or ():
@@ -6529,7 +6747,7 @@ class LearningPage(QWidget):
                     )
                 self.exam_results_view.setPlainText("\n\n".join(rows_txt))
                 self._set_seed_note(
-                    f"Экзамен зрелости завершён: {sc50} / 50 ({st_ru}). Летопись записана в cognitive_exam_timeline.md и .csv."
+                    f"Экзамен зрелости завершён: {sc50} / 50 ({st_ru}, Судья: {judge_lbl}). Летопись записана в cognitive_exam_timeline.md и .csv."
                 )
             else:
                 self.exam_summary_label.setText("Не удалось завершить Экзамен зрелости.")
@@ -9927,8 +10145,9 @@ class SettingsPage(QWidget):
         lay.addWidget(self.speaker_status_label)
 
         self.speaker_profiles_host = QWidget(panel)
+        self.speaker_profiles_host.setObjectName("SpeakerProfilesHost")
         self.speaker_profiles_host.setMinimumWidth(0)
-        self.speaker_profiles_host.setStyleSheet("background: transparent;")
+        self.speaker_profiles_host.setStyleSheet("QWidget#SpeakerProfilesHost { background: transparent; }")
         self.speaker_profiles_layout = QVBoxLayout(self.speaker_profiles_host)
         self.speaker_profiles_layout.setContentsMargins(0, 0, 0, 0)
         self.speaker_profiles_layout.setSpacing(5)
@@ -9943,7 +10162,8 @@ class SettingsPage(QWidget):
         wlay.setSpacing(6)
 
         self.speaker_wizard_meta_widget = QWidget(wiz)
-        self.speaker_wizard_meta_widget.setStyleSheet("background: transparent;")
+        self.speaker_wizard_meta_widget.setObjectName("SpeakerWizardMetaWidget")
+        self.speaker_wizard_meta_widget.setStyleSheet("QWidget#SpeakerWizardMetaWidget { background: transparent; }")
         meta_lay = _CompactFlowLayout(h_spacing=8, v_spacing=6)
         meta_lay.setContentsMargins(0, 0, 0, 0)
         self.speaker_name_edit = QLineEdit(self.speaker_wizard_meta_widget)

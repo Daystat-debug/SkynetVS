@@ -439,6 +439,8 @@ class _RuntimeMathCalc:
     error: str = ""
     kind: str = "arith"
     sub_results: tuple[str, ...] = ()
+    mat1: str = ""
+    mat2: str = ""
 
     def format_calc_tag(self) -> str:
         if not self.ok:
@@ -769,6 +771,89 @@ def _solve_neuro_symbolic_math_ru(user_text: str) -> _RuntimeMathCalc | None:
     if story_res is not None:
         return story_res
 
+    proc_res = _solve_process_duration_runtime(norm)
+    if proc_res is not None:
+        return proc_res
+
+    return None
+
+
+_PROCESS_ASK_Q_RT_RE = _re.compile(
+    r"(?i)\b(?:за\s+сколько\s+(?:минут\w*|час\w*|секунд\w*|времен\w*)|"
+    r"сколько\s+(?:минут\w*|час\w*|секунд\w*|времен\w*)|как\s+долго)\b"
+)
+_PROCESS_SEQ_MARKER_RT_RE = _re.compile(
+    r"(?i)\b(?:по\s+очеред\w*|по\s+одно(?:му|й)\b|последовательно|подряд|друг\s+за\s+другом|"
+    r"один\s+за\s+другим|одна\s+за\s+другой)\b"
+)
+_PROCESS_PARALLEL_CUE_RT_RE = _re.compile(
+    r"(?i)\b(?:вар(?:итс|ятс|ить|иться)\w*|свар(?:итс|ятс)\w*|кип(?:ит|ят)\w*|"
+    r"сохн(?:ет|ут)\w*|высохн(?:ет|ут)\w*|высыха\w*|суш(?:итс|атс)\w*|"
+    r"печ(?:етс|утс)\w*|пек(?:утс)\w*|испеч\w*|испек\w*|выпека\w*|"
+    r"жар(?:итс|ятс)\w*|пожар\w*|туш(?:итс|атс)\w*|запека\w*|"
+    r"остыва\w*|остын\w*|замерза\w*|замерзн\w*|охлажда\w*|нагрева\w*|прогрева\w*|"
+    r"тает|тают|раста\w*|мокнут|промока\w*|"
+    r"(?:оркестр\w*|музыкант\w*|скрипач\w*|пианист\w*|хорист\w*|певц\w*)\b[^?]{0,40}\b(?:игра\w*|исполня\w*|сыгра\w*|поют|споют)|"
+    r"(?:путник\w*|турист\w*|пешеход\w*|велосипедист\w*)\b[^?]{0,40}\b(?:идут|проход\w*|пройд\w*|едут|проед\w*)|"
+    r"одновременно|вместе\s+в\s+одной|в\s+одной\s+(?:кастрюл\w*|духовк\w*|печ\w*)|"
+    r"на\s+одн(?:ой|ом)\s+(?:веревк\w*|противн\w*|сковород\w*))\b"
+)
+
+
+def _solve_process_duration_runtime(norm_text: str) -> _RuntimeMathCalc | None:
+    low = norm_text.lower().replace("ё", "е")
+    if any(k in low for k in ("таймер", "будильн", "напомн", "засек", "засечь")):
+        return None
+    m_q = _PROCESS_ASK_Q_RT_RE.search(low)
+    if not m_q or m_q.start() < 8:
+        return None
+    premise = low[: m_q.start()]
+    ask_part = low[m_q.start() :]
+    m_dur = _re.search(r"\b(\d+(?:\.\d+)?)\s*(секунд\w*|сек\b|минут\w*|мин\b|час\w*)\b", premise)
+    if not m_dur:
+        return None
+    t_val = float(m_dur.group(1))
+    if t_val <= 0:
+        return None
+    u_raw = m_dur.group(2)
+    u_kind = "sec" if u_raw.startswith("сек") else ("min" if u_raw.startswith("мин") else "hour")
+
+    prem_without_dur = premise[: m_dur.start()] + " " + premise[m_dur.end() :]
+    n1_nums = [int(float(x)) for x in _re.findall(r"\b\d+(?:\.\d+)?\b", prem_without_dur)]
+    n2_nums = [int(float(x)) for x in _re.findall(r"\b\d+(?:\.\d+)?\b", ask_part)]
+    if not n2_nums:
+        return None
+    n1 = n1_nums[0] if n1_nums else 1
+    n2 = n2_nums[0]
+    if n1 <= 0 or n2 <= 0:
+        return None
+
+    is_seq = bool(_PROCESS_SEQ_MARKER_RT_RE.search(low))
+    is_parallel = bool(_PROCESS_PARALLEL_CUE_RT_RE.search(low))
+    if is_seq and n1 == 1:
+        tot = t_val * n2
+        res_s = _fmt_num(tot)
+        t_s = _fmt_num(t_val)
+        u_acc = _decline_ru_unit(int(round(tot)), u_kind)
+        expr = f"{t_s} * {n2}"
+        summary = f"При последовательном выполнении по очереди время умножается: {t_s} × {n2} = {res_s} {u_acc}."
+        return _RuntimeMathCalc(True, expr, res_s, summary, kind="process_sequential", sub_results=(str(n2),))
+    if is_parallel and not is_seq:
+        res_s = _fmt_num(t_val)
+        u_acc = _decline_ru_unit(int(round(t_val)), u_kind)
+        expr = f"{res_s} * 1"
+        summary = (
+            f"Тоже {res_s} {u_acc}: процесс идёт одновременно в общих условиях, "
+            f"поэтому общее время не умножается на количество ({n2}) и составляет те же {res_s} {u_acc}."
+        )
+        return _RuntimeMathCalc(
+            True,
+            expr,
+            res_s,
+            summary,
+            kind="process_parallel",
+            sub_results=(str(int(round(t_val * n2))),),
+        )
     return None
 
 
@@ -799,25 +884,26 @@ def _solve_mass_comparison_runtime(norm_text: str) -> _RuntimeMathCalc | None:
     n2_s = m.group("n2") or "1"
     g1 = float(n1_s) * u1_info[0]
     g2 = float(n2_s) * u2_info[0]
-    m1_s = m.group("m1").strip()
-    m2_s = m.group("m2").strip()
+    m1_s = m.group("m1").strip(" .,!?;:—–-")
+    m2_s = m.group("m2").strip(" .,!?;:—–-")
     ask_lighter = bool(_re.search(r"\b(?:легче|весит\s+меньше)\b", low))
     if abs(g1 - g2) < 1e-6:
-        disp_n = _fmt_num(float(n1_s))
+        disp_n1 = _fmt_num(float(n1_s))
+        disp_n2 = _fmt_num(float(n2_s))
         summary = (
-            f"Они весят совершенно одинаково — ровно по {disp_n} {u1_info[1]}: "
-            f"масса {disp_n} {u1_info[1]} {m1_s} равна массе {disp_n} {u2_info[1]} {m2_s} независимо от плотности и объёма."
+            f"Они весят совершенно одинаково — ровно по {disp_n1} {u1_info[1]}: "
+            f"масса {disp_n1} {u1_info[1]} {m1_s} равна массе {disp_n2} {u2_info[1]} {m2_s} независимо от плотности и объёма."
         )
-        return _RuntimeMathCalc(True, f"{n1_s} - {n2_s}", disp_n, summary, kind="mass_equal")
+        return _RuntimeMathCalc(True, f"{n1_s} - {n2_s}", disp_n1, summary, kind="mass_equal", mat1=m1_s, mat2=m2_s)
     if (g1 > g2 and not ask_lighter) or (g1 < g2 and ask_lighter):
         word = "легче" if ask_lighter else "тяжелее"
         win_n, lose_n = _fmt_num(float(n1_s)), _fmt_num(float(n2_s))
         summary = f"{win_n} {u1_info[1]} {m1_s} {word}, чем {lose_n} {u2_info[1]} {m2_s}."
-        return _RuntimeMathCalc(True, f"{int(g1)} - {int(g2)}", win_n, summary, kind="mass_diff")
+        return _RuntimeMathCalc(True, f"{int(g1)} - {int(g2)}", win_n, summary, kind="mass_diff", mat1=m1_s, mat2=m2_s)
     word = "легче" if ask_lighter else "тяжелее"
     win_n, lose_n = _fmt_num(float(n2_s)), _fmt_num(float(n1_s))
     summary = f"{win_n} {u2_info[1]} {m2_s} {word}, чем {lose_n} {u1_info[1]} {m1_s}."
-    return _RuntimeMathCalc(True, f"{int(g2)} - {int(g1)}", win_n, summary, kind="mass_diff")
+    return _RuntimeMathCalc(True, f"{int(g2)} - {int(g1)}", win_n, summary, kind="mass_diff", mat1=m2_s, mat2=m1_s)
 
 
 _STORY_ASK_RT_RE = _re.compile(
@@ -832,13 +918,35 @@ _STORY_SUB_CUE_RT_RE = _re.compile(
 )
 _STORY_ADD_CUE_RT_RE = _re.compile(
     r"(?i)\b(?:положил\w*|поставил\w*|доложил\w*|подложил\w*|принес\w*|принёс\w*|купил\w*|докупил\w*|добавил\w*|прибавил\w*|"
-    r"прилетел\w*|пришл\w*|пришел|пришла|вошл\w*|вошел|нашел|нашла|нашл\w*|дал|дала|дали|привез\w*|привёз\w*|"
+    r"прилетел\w*|пришл\w*|пришел|пришла|вошл\w*|вошел|нашел|нашла|нашл\w*|привез\w*|привёз\w*|"
     r"досыпал\w*|налил\w*|долил\w*|посадил\w*|вернул\w*|собрал\w*|приобрел\w*|приобрёл\w*)\b"
 )
+_STORY_GAVE_VERB_RT_RE = _re.compile(r"(?i)\b(?:дал|дала|дали|дало)\b")
 _STORY_ORDINAL_ONE_RT_RE = _re.compile(
     r"(?i)\b(?:втор(?:ой|ое|ую)|треть(?:ий|е|ю)|четверт(?:ый|ое|ую)|пят(?:ый|ое|ую)|последн(?:ий|ее|юю))\b"
     r"(?!\s+(?:мест\w*|дн\w*|день|час\w*|год\w*|раз\w*|класс\w*|этаж\w*|ряд\w*))"
 )
+
+
+def _classify_story_gave_polarity_rt(ctx: str, init_clause: str) -> str | None:
+    m_g = _STORY_GAVE_VERB_RT_RE.search(ctx)
+    if not m_g:
+        return None
+    if _re.search(r"\b(?:ему|ей|им|мне|нам)\b", ctx):
+        return "add"
+    m_own = _re.search(r"\bу\s+([а-яё]{3,})\b", init_clause)
+    owner_stem = m_own.group(1)[:-1] if m_own else ""
+    if owner_stem and len(owner_stem) >= 3 and _re.search(rf"\b{_re.escape(owner_stem)}[еу]\b", ctx):
+        return "add"
+    before_v = ctx[: m_g.start()]
+    after_v = ctx[m_g.end() :]
+    if (
+        _re.search(r"\b(?:мама|папа|бабушка|дедушка|отец|мать|родители|учитель\w*|продавец)\b", before_v)
+        and not (owner_stem and owner_stem in before_v)
+        and not _re.search(r"\b(?:брату|сестре|другу|подруге|соседу|товарищу|коллеге)\b", after_v)
+    ):
+        return "add"
+    return "sub"
 
 
 def _solve_story_arithmetic_runtime(norm_text: str) -> _RuntimeMathCalc | None:
@@ -855,6 +963,7 @@ def _solve_story_arithmetic_runtime(norm_text: str) -> _RuntimeMathCalc | None:
     init_after = premise[first_m.end() : min(len(premise), first_m.end() + 24)]
     if not (_STORY_INIT_CUE_RT_RE.search(init_before) or _STORY_INIT_CUE_RT_RE.search(init_after)):
         return None
+    init_clause = premise[: min(len(premise), first_m.end() + 28)]
 
     expr_parts: list[str] = [first_m.group(0)]
     running_vals: list[str] = []
@@ -866,7 +975,7 @@ def _solve_story_arithmetic_runtime(norm_text: str) -> _RuntimeMathCalc | None:
         raw_between = premise[prev_m.end() : cur_m.start()]
         after_raw = premise[cur_m.end() : min(next_start, cur_m.end() + 26)]
         after_short = _re.split(
-            r"[.,;!?]|\b(?:а\s+потом|затем|после|но|а\s+[а-яё]+\s+(?:принес|положил|поставил|доложил|взял|отдал|купил|съел))\b",
+            r"[.,;!?]|\b(?:а\s+потом|затем|после|но|а\s+[а-яё]+\s+(?:принес|положил|поставил|доложил|взял|отдал|купил|съел|дал|дала))\b",
             after_raw,
         )[0]
         ctx_before = _re.split(r"[.!?;\n]|,\s*(?:а|но|затем|потом|после)\b|,", raw_between)[-1]
@@ -874,10 +983,22 @@ def _solve_story_arithmetic_runtime(norm_text: str) -> _RuntimeMathCalc | None:
         has_sub = bool(_STORY_SUB_CUE_RT_RE.search(ctx))
         has_add = bool(_STORY_ADD_CUE_RT_RE.search(ctx))
         if not has_sub and not has_add:
+            gave_pol = _classify_story_gave_polarity_rt(ctx, init_clause)
+            if gave_pol == "sub":
+                has_sub = True
+            elif gave_pol == "add":
+                has_add = True
+        if not has_sub and not has_add:
             ctx_before = _re.split(r"[.!?;\n]|,\s*(?:а|но|затем|потом|после)\b", raw_between)[-1]
             ctx = f"{ctx_before} {after_short}"
             has_sub = bool(_STORY_SUB_CUE_RT_RE.search(ctx))
             has_add = bool(_STORY_ADD_CUE_RT_RE.search(ctx))
+            if not has_sub and not has_add:
+                gave_pol = _classify_story_gave_polarity_rt(ctx, init_clause)
+                if gave_pol == "sub":
+                    has_sub = True
+                elif gave_pol == "add":
+                    has_add = True
         v_num = float(cur_m.group(0))
         if has_sub and not has_add:
             expr_parts.append(f"- {cur_m.group(0)}")
@@ -1034,7 +1155,387 @@ _OBLIQUE_NAME_TO_NOM_RT: dict[str, str] = {
     "полины": "Полина", "татьяны": "Татьяна", "екатерины": "Екатерина", "светланы": "Светлана",
     "оксаны": "Оксана", "галины": "Галина", "нины": "Нина", "веры": "Вера", "нади": "Надя",
     "сони": "Соня", "ани": "Аня", "даши": "Даша", "юли": "Юля", "оли": "Оля",
+    "лады": "Лада", "клары": "Клара", "алисы": "Алиса", "марты": "Марта", "эммы": "Эмма",
+    "лауры": "Лаура", "милы": "Мила", "норы": "Нора", "розы": "Роза", "стеллы": "Стелла",
+    "беллы": "Белла", "инги": "Инга", "киры": "Кира", "майи": "Майя", "риты": "Рита",
+    "дины": "Дина", "зои": "Зоя", "яны": "Яна", "лизы": "Лиза", "паши": "Паша",
+    "димы": "Дима", "коли": "Коля", "пети": "Петя", "вани": "Ваня", "миши": "Миша",
+    "леши": "Лёша", "саши": "Саша", "васи": "Вася", "жени": "Женя",
 }
+
+
+def _fix_weekday_past_gender_ru(text: str) -> str:
+    if not text or "был" not in text.lower():
+        return text
+    out = _re.sub(
+        r"\b(Был|был)(?:о)?(\s+)(сред[аы]\b|пятниц[аы]\b|суббот[аы]\b)",
+        lambda m: ("Была" if m.group(1)[0].isupper() else "была") + m.group(2) + m.group(3),
+        text,
+    )
+    out = _re.sub(
+        r"\b(Была|была|Было|было)(\s+)(понедельник\b|вторник\b|четверг\b)",
+        lambda m: ("Был" if m.group(1)[0].isupper() else "был") + m.group(2) + m.group(3),
+        out,
+    )
+    out = _re.sub(
+        r"\b(Был|был|Была|была)(\s+)(воскресенье\b)",
+        lambda m: ("Было" if m.group(1)[0].isupper() else "было") + m.group(2) + m.group(3),
+        out,
+    )
+    out = _re.sub(
+        r"\b(Сред[аы]|сред[аы]|Пятниц[аы]|пятниц[аы]|Суббот[аы]|суббот[аы])(\s+)был(?:о)?\b",
+        r"\1\2была",
+        out,
+    )
+    out = _re.sub(
+        r"\b(Понедельник|понедельник|Вторник|вторник|Четверг|четверг)(\s+)(?:была|было)\b",
+        r"\1\2был",
+        out,
+    )
+    out = _re.sub(
+        r"\b(Воскресенье|воскресенье)(\s+)был[а]?\b",
+        r"\1\2было",
+        out,
+    )
+    return out
+
+
+_KNOWN_RU_WORDS_FILENAME = "known_ru_words.txt"
+_KNOWN_RU_WORDS_MEM_CACHE: dict[str, tuple[int, frozenset[str]]] = {}
+_CYR_WORD_SCAN_RE = _re.compile(r"[А-Яа-яЁё]+")
+_VALID_RU_1LETTER_WORDS: frozenset[str] = frozenset({"а", "в", "и", "к", "о", "с", "у", "я"})
+_VALID_RU_2LETTER_WORDS: frozenset[str] = frozenset(
+    {
+        "бы", "во", "вы", "да", "до", "ее", "ей", "же", "за", "из", "им", "их", "кг", "км", "ко",
+        "ли", "мг", "ми", "мм", "мы", "на", "не", "ни", "но", "ну", "об", "он", "от", "пк", "по",
+        "ре", "рб", "рф", "си", "см", "со", "те", "то", "ты", "уж", "ум", "ух", "фа", "эй", "юг", "яд", "ям", "яр",
+    }
+)
+_VALID_RU_VOWELLESS_WORDS: frozenset[str] = frozenset(
+    {"кг", "км", "мм", "см", "дм", "мг", "млн", "млрд", "пк", "рф", "рб", "гц"}
+)
+_IMPOSSIBLE_RU_HIATUS_SUBS: tuple[str, ...] = (
+    "еов", "яов", "оов", "уов", "ыов", "иов", "ьов", "ъов", "аов", "эов", "юов",
+)
+_PROMPT_GROUNDING_STOPWORDS_RT: frozenset[str] = frozenset(
+    {
+        "а", "и", "в", "во", "на", "по", "за", "из", "из-за", "от", "до", "для", "про", "при", "под", "над", "об", "обо",
+        "но", "да", "или", "либо", "что", "чтобы", "как", "так", "будто", "если", "когда", "пока", "хотя", "чем", "где",
+        "куда", "откуда", "зачем", "почему", "сколько", "какой", "какая", "какое", "какие", "какого", "какому", "каком",
+        "какую", "какой-то", "кто", "кого", "кому", "кем", "чей", "чья", "чье", "чьи", "это", "этот", "эта", "эти", "этого",
+        "этой", "этом", "эту", "тот", "та", "те", "того", "той", "том", "ту", "он", "она", "оно", "они", "его", "ее", "их",
+        "ему", "ей", "им", "ним", "ней", "них", "я", "меня", "мне", "мной", "мы", "нас", "нам", "нами", "ты", "тебя", "тебе",
+        "вы", "вас", "вам", "вами", "мой", "моя", "мое", "мои", "моим", "моем", "твой", "твоя", "твои", "наш", "наша", "наши",
+        "ваш", "ваша", "ваши", "свой", "своя", "свои", "себя", "себе", "сам", "сама", "сами", "самый", "самая", "самое", "самые",
+        "весь", "вся", "все", "всех", "всем", "всего", "бы", "же", "ли", "не", "ни", "уже", "еще", "тоже", "также", "очень",
+        "только", "прямо", "сейчас", "теперь", "потом", "затем", "тогда", "вчера", "сегодня", "завтра", "утром", "днем", "вечером",
+        "ночью", "потому", "поэтому", "слишком", "через", "между", "после", "перед", "около", "вокруг", "внутри", "без", "против",
+        "есть", "быть", "был", "была", "было", "были", "будет", "будут", "стал", "стала", "стало", "стали",
+        "продолжи", "фразу", "закончи", "напиши", "опиши", "расскажи", "объясни", "скажи", "подскажи", "ответь", "перескажи",
+        "сократи", "назови", "перечисли", "выведи", "составь", "приведи", "представь", "случится", "произойдет",
+        "короткое", "коротким", "коротко", "предложение", "предложением", "предложения", "одним", "одной", "одного",
+        "один", "одна", "одно", "два", "две", "двух", "три", "трех", "четыре", "четырех", "пять", "пяти", "пятую", "пятой",
+        "пятая", "пятый", "пятого", "шесть", "семь", "восемь", "девять", "десять", "ровно", "любых", "любой", "любую",
+        "слово", "слова", "слов", "используй", "используя", "простую", "простыми", "словами", "строго", "запятую", "точек",
+        "номеров", "лишних", "нумерованный", "список", "такое", "зовут", "звать", "имени", "имя", "лица", "персонажа",
+    }
+)
+
+
+def _expand_known_ru_wordforms_rt(raw_words: set[str]) -> frozenset[str]:
+    extra_seed_vocab = {
+        "мэри", "ананас", "манго", "киви", "виноград", "банан", "персик", "абрикос",
+        "слива", "груша", "яблоко", "апельсин", "мандарин", "лимон", "гранат", "хурма", "дыня", "арбуз",
+        "погулять", "поскакать", "поиграть", "лужайку", "лужайке", "полянку", "полянке", "зайка", "зайчик", "зайчика",
+        "оруженосец", "милорд", "сударь", "доспехи", "доспехах", "латы", "латах", "копье", "копьем",
+        "скакун", "скакуна", "крепость", "крепости", "салага", "салаги", "матрос", "матросы",
+        "штурвал", "якорь", "палуба", "палубе", "паруса", "трюм", "трюме", "борт", "борту", "канат", "канаты",
+        "качать", "качал", "качала", "качали", "зажглись", "зажглась", "зажегся",
+        "зато", "независимо", "поровну", "логикой", "подсказками", "языком", "назад", "также", "против", "чуть",
+        "вами", "ваша", "наша", "наши", "мое", "свои", "сами", "того", "той", "тот", "кому", "ней", "ним",
+        "чей", "чья", "чье", "чьи", "обо", "готов", "рад", "должен", "должна", "уверен", "согласен", "способен",
+        "обязан", "обязана", "провел", "провела", "нашла", "запомнил", "забыл", "забыла", "понял", "изучил",
+        "уточнил", "уточнила", "помогла", "смог", "смогла", "мог", "могла", "освоил", "попробовал", "попробовала",
+        "постаралась", "постарался", "ошиблась", "ошибся", "убедилась", "убедился", "убежден", "сосредоточен",
+        "свободен", "внимателен", "привык", "знал", "знала", "думал", "думала", "хотел", "хотела", "интеллектуальный",
+        "младше", "моложе", "короче", "дороже", "дешевле", "медленнее", "дорогой", "дешевый", "бронза", "сталь",
+        "ртуть", "мышь", "пух", "варианты", "формы", "рождение", "усвоено", "грамм", "грамма", "тонна", "тонны",
+        "центнер", "единица", "единицы", "процент", "миллион", "миллиард", "двести", "триста", "четыреста",
+        "пятьсот", "шестьсот", "семьсот", "восемьсот", "девятьсот", "восемьдесят", "двум", "двумя", "трем", "тремя",
+        "четырем", "четырьмя", "пятью", "шести", "шестью", "семи", "восьми", "восьмью", "девятью", "десятью",
+    }
+    banned_stubs = {"осв", "вс", "рт", "ст", "обс", "бль"}
+    expanded = {w for w in (raw_words | extra_seed_vocab) - banned_stubs if len(w) >= 3}
+    for w in list(expanded):
+        n = len(w)
+        if n >= 5 and w.endswith(("ый", "ая", "ое", "ые", "ого", "ому", "ую")):
+            st = w[:-3] if w.endswith(("ого", "ому")) else w[:-2]
+            for suf in ("ый", "ая", "ое", "ые", "ого", "ому", "ым", "ом", "ую", "ой", "ых", "ыми"):
+                expanded.add(st + suf)
+        elif n >= 5 and w.endswith(("ий", "яя", "ее", "ие", "его", "ему", "юю")):
+            st = w[:-3] if w.endswith(("его", "ему")) else w[:-2]
+            for suf in ("ий", "яя", "ее", "ие", "его", "ему", "им", "ем", "юю", "ей", "их", "ими"):
+                expanded.add(st + suf)
+        elif n >= 5 and w[-1] in "бвгджзклмнпрстфхцчшщ":
+            for suf in ("а", "у", "ом", "е", "ы", "и", "ов", "ам", "ами", "ах"):
+                expanded.add(w + suf)
+        elif n >= 5 and w.endswith("а") and w[-2] in "бвгджзклмнпрстфхцчшщ":
+            st = w[:-1]
+            for suf in ("а", "ы", "и", "е", "у", "ой", "ам", "ами", "ах"):
+                expanded.add(st + suf)
+        elif n >= 5 and w.endswith("о") and w[-2] in "бвгдзклмнпрстфх":
+            st = w[:-1]
+            for suf in ("о", "а", "у", "ом", "е", "ам", "ами", "ах"):
+                expanded.add(st + suf)
+        elif n >= 6 and w.endswith(("ать", "ает", "ают", "ала", "али")) and w[-4] in "бвгджзклмнпрстфхцчшщ":
+            st = w[:-3]
+            for suf in ("ать", "аю", "аешь", "ает", "аем", "ают", "ал", "ала", "ало", "али", "ался", "алась", "алось", "ались", "ается", "аются"):
+                expanded.add(st + suf)
+        elif n >= 6 and w.endswith(("ить", "ила", "или")) and w[-4] in "бвгджзклмнпрстфхцчшщ":
+            st = w[:-3]
+            for suf in ("ить", "ит", "ат", "ят", "ил", "ила", "ило", "или", "ился", "илась", "илось", "ились"):
+                expanded.add(st + suf)
+    return frozenset(expanded | _VALID_RU_1LETTER_WORDS | _VALID_RU_2LETTER_WORDS)
+
+
+def _load_known_ru_words_rt(seed_dir: Path) -> frozenset[str]:
+    """Load valid lowercase Cyrillic wordforms (`ё -> е`) in `< 20 ms` (`~3 ms` from `known_ru_words.txt`)."""
+    lex_candidates = [
+        seed_dir / _KNOWN_RU_WORDS_FILENAME,
+        seed_dir.parent / "skynet-seed-v0.1" / _KNOWN_RU_WORDS_FILENAME,
+    ]
+    base_fs: frozenset[str] | None = None
+    for lp in lex_candidates:
+        if lp.is_file():
+            try:
+                st = lp.stat()
+                if st.st_size > 64:
+                    ckey = str(lp)
+                    hit = _KNOWN_RU_WORDS_MEM_CACHE.get(ckey)
+                    if hit is not None and hit[0] == st.st_mtime_ns:
+                        base_fs = hit[1]
+                    else:
+                        base_fs = frozenset(w for w in lp.read_text(encoding="utf-8").splitlines() if w)
+                        _KNOWN_RU_WORDS_MEM_CACHE[ckey] = (st.st_mtime_ns, base_fs)
+                    break
+            except OSError:
+                continue
+
+    if base_fs is None:
+        curr_candidates = [
+            seed_dir / "curriculum_cache.jsonl",
+            seed_dir.parent / "skynet-seed-v0.1" / "curriculum_cache.jsonl",
+        ]
+        for cp in curr_candidates:
+            if cp.is_file():
+                try:
+                    st_c = cp.stat()
+                    if st_c.st_size > 64:
+                        ckey_c = str(cp)
+                        hit_c = _KNOWN_RU_WORDS_MEM_CACHE.get(ckey_c)
+                        if hit_c is not None and hit_c[0] == st_c.st_mtime_ns:
+                            base_fs = hit_c[1]
+                        else:
+                            uniq_raw = set(_CYR_WORD_SCAN_RE.findall(cp.read_text(encoding="utf-8")))
+                            base_fs = _expand_known_ru_wordforms_rt({w.lower().replace("ё", "е") for w in uniq_raw})
+                            _KNOWN_RU_WORDS_MEM_CACHE[ckey_c] = (st_c.st_mtime_ns, base_fs)
+                            try:
+                                out_lp = seed_dir / _KNOWN_RU_WORDS_FILENAME
+                                tmp_lp = out_lp.with_name(f".{out_lp.name}.{os.getpid()}.tmp")
+                                tmp_lp.write_bytes(("\n".join(sorted(base_fs)) + "\n").encode("utf-8"))
+                                os.replace(tmp_lp, out_lp)
+                            except OSError:
+                                pass
+                        break
+                except OSError:
+                    continue
+
+    if base_fs is None:
+        return frozenset()
+
+    teacher_p = seed_dir / "teacher_lessons.jsonl"
+    if teacher_p.is_file():
+        try:
+            if teacher_p.stat().st_size > 8:
+                t_raw = {w.lower().replace("ё", "е") for w in _CYR_WORD_SCAN_RE.findall(teacher_p.read_text(encoding="utf-8"))}
+                if t_raw - base_fs:
+                    return base_fs | _expand_known_ru_wordforms_rt(t_raw)
+        except OSError:
+            pass
+    return base_fs
+
+
+def _extract_prompt_known_words_rt(clean_prompt: str) -> frozenset[str]:
+    if not clean_prompt:
+        return frozenset()
+    raw = {w.lower().replace("ё", "е") for w in _CYR_WORD_SCAN_RE.findall(clean_prompt)}
+    out = set(raw)
+    for w in raw:
+        if len(w) >= 4:
+            if w[-1] in "аеиоуыэюяйь":
+                st = w[:-2] if (len(w) >= 6 and w.endswith(("ой", "ей", "ую", "юю", "ом", "ем", "ых", "их"))) else w[:-1]
+                if len(st) >= 3:
+                    out.add(st)
+                    for suf in ("а", "я", "е", "и", "ы", "у", "ю", "ой", "ей", "ом", "ем", "ую", "юю"):
+                        out.add(st + suf)
+            else:
+                for suf in ("а", "е", "у", "ом", "ы", "и", "ов"):
+                    out.add(w + suf)
+    return frozenset(out)
+
+
+def _is_valid_ru_wordform_rt(
+    w_orig: str,
+    *,
+    next_char: str,
+    prev_is_digit: bool,
+    known_words: frozenset[str],
+    prompt_words: frozenset[str],
+) -> bool:
+    w_low = w_orig.lower().replace("ё", "е")
+    n = len(w_low)
+    if n == 0:
+        return True
+    if w_low in prompt_words:
+        return True
+    if w_low[0] in "ьъы":
+        return False
+    if any(h in w_low for h in _IMPOSSIBLE_RU_HIATUS_SUBS):
+        return False
+    if n >= 3 and any(w_low[i] == w_low[i + 1] == w_low[i + 2] for i in range(n - 2)):
+        return False
+    if n == 1:
+        if w_low in _VALID_RU_1LETTER_WORDS:
+            return True
+        if w_orig.isupper() and next_char == ".":
+            return True
+        if prev_is_digit and w_low in ("м", "ч", "г", "л", "с"):
+            return True
+        return False
+    if not any(ch in "аеиоуыэюя" for ch in w_low):
+        return w_low in _VALID_RU_VOWELLESS_WORDS
+    if n == 2:
+        return w_low in _VALID_RU_2LETTER_WORDS
+    if not known_words:
+        return True
+    return w_low in known_words
+
+
+def _find_first_oov_mutant_span_rt(
+    text: str,
+    *,
+    check_trailing_word: bool,
+    known_words: frozenset[str],
+    prompt_words: frozenset[str],
+) -> tuple[int, str] | None:
+    if not text or not known_words:
+        return None
+    # Blank out fenced ```...``` and inline `...` code spans preserving exact char indices
+    masked = _re.sub(
+        r"```[\s\S]*?```|`[^`\n]*`",
+        lambda m: " " * (m.end() - m.start()),
+        text,
+    )
+    matches = list(_CYR_WORD_SCAN_RE.finditer(masked))
+    if not matches:
+        return None
+    text_len = len(masked)
+    for idx_m, m in enumerate(matches):
+        end_i = m.end()
+        if (not check_trailing_word) and idx_m == len(matches) - 1 and end_i == text_len:
+            # Final word at the very end of current draft may still receive continuation subtokens
+            continue
+        w_orig = m.group(0)
+        next_ch = masked[end_i] if end_i < text_len else ""
+        prev_slice = masked[max(0, m.start() - 3) : m.start()].strip()
+        prev_is_digit = bool(prev_slice and prev_slice[-1].isdigit())
+        if not _is_valid_ru_wordform_rt(
+            w_orig,
+            next_char=next_ch,
+            prev_is_digit=prev_is_digit,
+            known_words=known_words,
+            prompt_words=prompt_words,
+        ):
+            return (m.start(), w_orig)
+    return None
+
+
+def _extract_prompt_grounding_rt(clean_prompt: str) -> dict[str, object] | None:
+    """Extract substantive nouns / proper names (`>= 4` Cyrillic letters) actually present in `<|user|>` for soft `<= +1.4` logit boost (`0` regex answer templates!)."""
+    s = " ".join(str(clean_prompt or "").split())
+    if not s:
+        return None
+    neg_stems_local = _extract_negative_stems_runtime(s)
+    seen_low: set[str] = set()
+    boost_words: list[str] = []
+    for idx_w, m_w in enumerate(_CYR_WORD_SCAN_RE.finditer(s)):
+        w_raw = m_w.group(0)
+        if len(w_raw) < 4:
+            continue
+        w_low = w_raw.lower().replace("ё", "е")
+        if w_low in _PROMPT_GROUNDING_STOPWORDS_RT:
+            continue
+        if neg_stems_local and any(st in w_low for st in neg_stems_local):
+            continue
+        # Prioritize proper names (capitalized mid-sentence) and substantive content nouns
+        if w_low not in seen_low:
+            seen_low.add(w_low)
+            boost_words.append(w_raw)
+            if idx_w > 0 and w_raw[0].isupper():
+                pass
+            elif w_raw[0].isupper():
+                boost_words.append(w_raw.lower())
+        if len(boost_words) >= 18:
+            break
+    if not boost_words:
+        return None
+    boost_strings = tuple(dict.fromkeys([*(f" {w}" for w in boost_words), *boost_words]))
+    return {
+        "kind": "lexical_entity_boost",
+        "boost_strings": boost_strings,
+        "boost_weight": 1.25,
+    }
+
+
+def _extract_valid_completed_sentences_rt(
+    draft_text: str,
+    known_words: frozenset[str] | None = None,
+    prompt_words: frozenset[str] | None = None,
+) -> str:
+    s = str(draft_text or "").strip()
+    if not s:
+        return ""
+    if known_words:
+        mut = _find_first_oov_mutant_span_rt(
+            s,
+            check_trailing_word=True,
+            known_words=known_words,
+            prompt_words=prompt_words or frozenset(),
+        )
+        if mut is not None:
+            s = s[: mut[0]].strip()
+            if not s:
+                return ""
+    last_end = -1
+    for m in _re.finditer(r"[.!?]+(?=\s|$|[»\"'])", s):
+        end_pos = m.end()
+        while end_pos < len(s) and s[end_pos] in "»\"')":
+            end_pos += 1
+        last_end = end_pos
+    if last_end <= 0:
+        return ""
+    prefix = s[:last_end].strip()
+    words = _re.findall(r"[А-Яа-яЁёA-Za-z0-9]+", prefix)
+    if len(words) < 6:
+        return ""
+    if prefix.count("(") != prefix.count(")") or prefix.count("«") != prefix.count("»"):
+        return ""
+    if _re.search(r"(?:[0-9][А-Яа-яЁё]|[А-Яа-яЁё][0-9]|[A-Za-z][А-Яа-яЁё]|[А-Яа-яЁё][A-Za-z])", prefix):
+        return ""
+    last_w = words[-1].lower().replace("ё", "е")
+    if last_w in ("и", "а", "но", "или", "что", "как", "в", "во", "на", "по", "за", "из", "от", "до", "для", "ни", "не", "к", "у", "о"):
+        return ""
+    return prefix
 _MALE_A_NAMES_RT: frozenset[str] = frozenset(
     {"Илья", "Никита", "Лука", "Фома", "Кузьма", "Саша", "Петя", "Ваня", "Коля", "Миша", "Дима", "Паша", "Лёша"}
 )
@@ -1594,8 +2095,27 @@ def _decline_ru_unit(n: int, unit_kind: str) -> str:
     return ""
 
 
+_TIMER_ACTION_CUE_RT_RE = _re.compile(
+    r"(?i)\b(?:таймер\w*|будильник\w*|напомн\w*|засек\w*|засечь|"
+    r"(?:постав\w*|завед\w*|включ\w*)\s+(?:мне\s+|пожалуйста\s+)?(?:таймер\w*|будильник\w*|на\s+\d))\b"
+)
+_COGNITIVE_DURATION_QUESTION_RT_RE = _re.compile(
+    r"(?i)\b(?:сколько\s+(?:минут\w*|секунд\w*|час\w*)|за\s+сколько\s+(?:минут\w*|секунд\w*|час\w*|времен\w*)|"
+    r"как\s+долго\s+(?:вар\w*|сохн\w*|печ\w*|длит\w*|жар\w*|остыва\w*))\b"
+)
+
+
+def _is_timer_or_reminder_action_prompt_rt(low_prompt: str) -> bool:
+    has_explicit_timer_noun = any(k in low_prompt for k in ("таймер", "будильн", "напомн", "засек", "засечь"))
+    if _COGNITIVE_DURATION_QUESTION_RT_RE.search(low_prompt) and not has_explicit_timer_noun:
+        return False
+    return bool(_TIMER_ACTION_CUE_RT_RE.search(low_prompt))
+
+
 def _extract_prompt_timer_slot(clean_prompt: str) -> tuple[int, str] | None:
     norm = _replace_ru_num_spans(clean_prompt).lower().replace("ё", "е")
+    if not _is_timer_or_reminder_action_prompt_rt(norm):
+        return None
     m = _re.search(r"(?<![:\d])\b(\d{1,4})\s*(секунд\w*|сек\b|минут\w*|мин\b|час\w*)\b", norm)
     if m:
         val = int(m.group(1))
@@ -1615,6 +2135,8 @@ def _extract_prompt_timer_slot(clean_prompt: str) -> tuple[int, str] | None:
 
 def _extract_prompt_volume_pct(clean_prompt: str) -> int | None:
     norm = _replace_ru_num_spans(clean_prompt).lower().replace("ё", "е")
+    if not any(k in norm for k in ("громкост", "звук", "потише", "погромче", "убав", "прибав")):
+        return None
     m = _re.search(r"\b(\d{1,3})\s*(?:%|процент\w*)", norm)
     if m:
         val = int(m.group(1))
@@ -1624,13 +2146,10 @@ def _extract_prompt_volume_pct(clean_prompt: str) -> int | None:
 
 
 def _has_action_hint_numeric_slot(clean_prompt: str) -> bool:
-    low = clean_prompt.lower().replace("ё", "е")
-    if any(k in low for k in ("таймер", "засек", "будильн", "напомн", "минут", "секунд", "час")):
-        if _extract_prompt_timer_slot(clean_prompt) is not None:
-            return True
-    if any(k in low for k in ("громкост", "звук", "процент", "%")):
-        if _extract_prompt_volume_pct(clean_prompt) is not None:
-            return True
+    if _extract_prompt_timer_slot(clean_prompt) is not None:
+        return True
+    if _extract_prompt_volume_pct(clean_prompt) is not None:
+        return True
     return False
 
 
@@ -1776,14 +2295,21 @@ class _RuntimeBpeTokenizer:
         nospace_cyr_start: list[int] = []
         nospace_digit_start: list[int] = []
         nospace_alpha_start: list[int] = []
+        space_lower_cyr_start: list[int] = []
+        nospace_lower_cyr_start: list[int] = []
+        word_boundary_ids: list[int] = [EOS_ID]
+        content_token_ids: set[int] = set()
         punct_alpha_re = _re.compile(r"[.!?,;:][А-Яа-яЁёA-Za-z]")
         alpha_char_re = _re.compile(r"[А-Яа-яЁёA-Za-z]")
+        alnum_char_re = _re.compile(r"[А-Яа-яЁёA-Za-z0-9]")
         for tid in range(offset, len(token_bytes)):
             tb = token_bytes[tid]
             s_dec = tb.decode("utf-8", errors="ignore")
             low_strs.append(s_dec.lower().replace("ё", "е"))
             if not s_dec:
                 continue
+            if alnum_char_re.search(s_dec):
+                content_token_ids.add(tid)
             s_nosp = s_dec.strip()
             if s_nosp and (" " not in s_nosp) and _DIGIT_CHAR_RE.search(s_nosp) and _CYR_CHAR_RE.search(s_nosp):
                 mixed_dc.append(tid)
@@ -1797,9 +2323,15 @@ class _RuntimeBpeTokenizer:
             elif last_ch in ".!?,;:":
                 ends_punct.add(tid)
             first_ch = s_dec[0]
+            if first_ch.isspace() or first_ch in ".!?,;:—–-)»\"'":
+                word_boundary_ids.append(tid)
+            if first_ch == " " and len(s_dec) >= 2 and ("а" <= s_dec[1] <= "я" or s_dec[1] == "ё"):
+                space_lower_cyr_start.append(tid)
             if _CYR_CHAR_RE.match(first_ch):
                 nospace_cyr_start.append(tid)
                 nospace_alpha_start.append(tid)
+                if "а" <= first_ch <= "я" or first_ch == "ё":
+                    nospace_lower_cyr_start.append(tid)
             elif alpha_char_re.match(first_ch):
                 nospace_alpha_start.append(tid)
             elif "0" <= first_ch <= "9":
@@ -1814,6 +2346,10 @@ class _RuntimeBpeTokenizer:
         self._nospace_cyr_start_ids: tuple[int, ...] = tuple(nospace_cyr_start)
         self._nospace_digit_start_ids: tuple[int, ...] = tuple(nospace_digit_start)
         self._nospace_alpha_start_ids: tuple[int, ...] = tuple(nospace_alpha_start)
+        self._space_lower_cyr_start_ids: tuple[int, ...] = tuple(space_lower_cyr_start)
+        self._nospace_lower_cyr_start_ids: tuple[int, ...] = tuple(nospace_lower_cyr_start)
+        self._word_boundary_ids: tuple[int, ...] = tuple(word_boundary_ids)
+        self._content_token_ids: frozenset[int] = frozenset(content_token_ids)
 
     @classmethod
     def load(cls, path: Path) -> "_RuntimeBpeTokenizer":
@@ -2442,6 +2978,20 @@ def _expand_lesson_rows_runtime(lessons: list[dict]) -> list[dict]:
                     }
                 )
                 continue
+            calc_fmt = _solve_neuro_symbolic_math_ru(u)
+            if calc_fmt is not None and calc_fmt.ok and calc_fmt.kind in ("mass_equal", "mass_diff", "process_parallel", "process_sequential"):
+                ctag = calc_fmt.format_calc_tag()
+                mod3 = h_byte % 3
+                sys_calc = f"голос:ж {ctag}" if mod3 == 0 else (f"голос:м {ctag}" if mod3 == 1 else ctag)
+                expanded.append(
+                    {
+                        "user_text": u,
+                        "intent_tag": it,
+                        "assistant_text": a,
+                        "system_tag": sys_calc,
+                    }
+                )
+                continue
         elif it == "reasoning.context_memory":
             tr_res = _solve_transitive_chain_ru(u)
             if tr_res is not None and tr_res.get("ok"):
@@ -2629,6 +3179,7 @@ class _SeedRuntimeEngine:
         self.ram_ws_before_mib: float | None = None
         self.ram_ws_after_mib: float | None = None
         self.vram_mib: float = 0.0
+        self._known_ru_words: frozenset[str] = _load_known_ru_words_rt(self.seed_dir)
 
         if (self.seed_dir / "tokenizer.json").is_file():
             if weights_override is not None and weights_override.is_file():
@@ -2689,6 +3240,7 @@ class _SeedRuntimeEngine:
                 mdoc = {}
 
         self.tokenizer = _RuntimeBpeTokenizer.load(tok_path)
+        self._known_ru_words = _load_known_ru_words_rt(self.seed_dir)
         self.auto_healed_step0 = False
         ckpt = torch.load(str(w_path), map_location="cpu", weights_only=True)
         raw_cfg = ckpt.get("config") if isinstance(ckpt, dict) else None
@@ -2863,6 +3415,7 @@ class _SeedRuntimeEngine:
         no_repeat_ngram_size: int = 6,
         voice_gender: str = "",
         allow_calc: bool = True,
+        allow_shield: bool = True,
         on_delta=None,
         on_intent=None,
         on_think=None,
@@ -2888,11 +3441,76 @@ class _SeedRuntimeEngine:
             if (allow_calc and self.step > 0 and not calc_used and wd_res is None)
             else None
         )
+        grounding = (
+            _extract_prompt_grounding_rt(clean_prompt)
+            if (self.step > 0 and not calc_used and wd_res is None and tr_res is None)
+            else None
+        )
+        neg_stems = _extract_negative_stems_runtime(clean_prompt) if self.step > 0 else ()
+        tok_lows_all = self.tokenizer._token_low_str
+        grounding_boost_t: torch.Tensor | None = None
+        grounding_boost_val: float = 1.30
+        if grounding is not None:
+            grounding_boost_val = min(1.4, max(0.0, float(grounding.get("boost_weight") or 1.30)))  # type: ignore[arg-type]
+            boost_ids_set: set[int] = set()
+            stem_prefixes: list[str] = []
+            for bs in grounding.get("boost_strings") or ():  # type: ignore[union-attr]
+                w_bs = str(bs).strip().lower().replace("ё", "е")
+                if len(w_bs) >= 4 and w_bs not in _PROMPT_GROUNDING_STOPWORDS_RT:
+                    st_p = (
+                        w_bs[:-2]
+                        if (len(w_bs) >= 6 and w_bs.endswith(("ой", "ей", "ую", "юю", "ом", "ем", "ых", "их")))
+                        else (w_bs[:-1] if w_bs[-1] in "аеиоуыэюяйь" else w_bs)
+                    )
+                    if len(st_p) >= 3:
+                        stem_prefixes.append(" " + st_p)
+                for bid in self.tokenizer.encode(str(bs)):
+                    if bid >= self.tokenizer.byte_token_offset:
+                        t_clean = tok_lows_all[int(bid)].strip()
+                        if (
+                            len(_CYR_CHAR_RE.findall(t_clean)) >= 4
+                            and t_clean not in _PROMPT_GROUNDING_STOPWORDS_RT
+                            and not (neg_stems and any(ns in t_clean for ns in neg_stems))
+                        ):
+                            boost_ids_set.add(int(bid))
+            if stem_prefixes:
+                stem_tup = tuple(dict.fromkeys(stem_prefixes))
+                cap_stem_tup = tuple(dict.fromkeys(sp.lstrip() for sp in stem_prefixes if sp.lstrip()))
+                tok_bytes_all = self.tokenizer._token_bytes
+                for tid_v in range(self.tokenizer.byte_token_offset, len(tok_lows_all)):
+                    tl_v = tok_lows_all[tid_v]
+                    matched_stem = tl_v.startswith(stem_tup) or (
+                        bool(cap_stem_tup)
+                        and tl_v.startswith(cap_stem_tup)
+                        and tok_bytes_all[tid_v].decode("utf-8", errors="ignore")[:1].isupper()
+                    )
+                    if matched_stem:
+                        tc_v = tl_v.strip()
+                        if (
+                            len(_CYR_CHAR_RE.findall(tc_v)) >= 4
+                            and tc_v.isalpha()
+                            and tc_v not in _PROMPT_GROUNDING_STOPWORDS_RT
+                            and not (neg_stems and any(ns in tc_v for ns in neg_stems))
+                        ):
+                            boost_ids_set.add(tid_v)
+            if boost_ids_set:
+                grounding_boost_t = torch.tensor(sorted(boost_ids_set), dtype=torch.long, device=self.device)
+        prompt_user_token_ids: set[int] = (
+            {
+                int(tid)
+                for tid in (*self.tokenizer.encode(clean_prompt), *self.tokenizer.encode(" " + clean_prompt))
+                if int(tid) >= self.tokenizer.byte_token_offset
+                and len(_CYR_CHAR_RE.findall(tok_lows_all[int(tid)].strip())) >= 4
+                and tok_lows_all[int(tid)].strip() not in _PROMPT_GROUNDING_STOPWORDS_RT
+            }
+            if clean_prompt
+            else set()
+        )
+        prompt_known_words: frozenset[str] = _extract_prompt_known_words_rt(clean_prompt)
         symbolic_used = bool(calc_used or (wd_res is not None) or (tr_res is not None))
         has_num_slot = bool(self.step > 0 and (not symbolic_used) and _has_action_hint_numeric_slot(clean_prompt))
 
         # Multi-Word Negative Constraint Masking (`1..8` banned words -> root stems + consonant alternations -> `-1e9`)
-        neg_stems = _extract_negative_stems_runtime(clean_prompt) if self.step > 0 else ()
         static_neg_idx_t: torch.Tensor | None = None
         if neg_stems:
             tok_lows = self.tokenizer._token_low_str
@@ -2930,6 +3548,21 @@ class _SeedRuntimeEngine:
             if (self.step > 0 and self.tokenizer._nospace_alpha_start_ids)
             else None
         )
+        space_low_cyr_t = (
+            torch.tensor(self.tokenizer._space_lower_cyr_start_ids, dtype=torch.long, device=self.device)
+            if (self.step > 0 and self.tokenizer._space_lower_cyr_start_ids)
+            else None
+        )
+        nospace_low_cyr_t = (
+            torch.tensor(self.tokenizer._nospace_lower_cyr_start_ids, dtype=torch.long, device=self.device)
+            if (self.step > 0 and self.tokenizer._nospace_lower_cyr_start_ids)
+            else None
+        )
+        boundary_ids_t = (
+            torch.tensor(self.tokenizer._word_boundary_ids, dtype=torch.long, device=self.device)
+            if (self.step > 0 and self.tokenizer._word_boundary_ids)
+            else None
+        )
 
         # Build prefix conditioning (`<|system|>голос:ж/м` + `<|calc|>...<|/calc|>` on dual-gender/0.9.45+ models;
         # keep pure `<|bos|><|user|>...` on legacy 0.9.44 checkpoints so 0.9.44 checkpoints keep 100% compatibility!)
@@ -2961,26 +3594,49 @@ class _SeedRuntimeEngine:
         generated_ids: list[int] = []
         ans_content_ids: list[int] = []
         vis_raw_bytes = bytearray()
-        vis_probs: list[float] = []
-        vis_entropies: list[float] = []
+        content_step_metrics: list[tuple[float, float, int]] = []
         saw_assistant = False
         in_code_block = False
         shield_triggered = False
-        shield_checked = False
-        has_strict_fmt = bool(
+        truncated_by_shield = False
+        think_tok_count = 0
+        think_closed_once = False
+        is_numbered_list_req = bool(self.step > 0 and "нумерованный список" in clean_prompt.lower())
+        has_strict_comma_or_compress = bool(
             self.step > 0
             and (
                 ("через запятую" in clean_prompt.lower())
                 or bool(_COMPRESS_LIMIT_RE.search(clean_prompt))
             )
         )
-        shield_gate_active = bool(self.step >= 200 and (not symbolic_used) and (not has_num_slot) and (not has_strict_fmt))
+        has_strict_fmt = bool(has_strict_comma_or_compress or is_numbered_list_req)
+        shield_gate_active = bool(
+            allow_shield
+            and self.step >= 200
+            and (not symbolic_used)
+            and (not has_num_slot)
+            and (not has_strict_comma_or_compress)
+        )
+        lexical_oov_shield_active = bool(
+            allow_shield
+            and self.step >= 200
+            and (not symbolic_used)
+            and len(self._known_ru_words) >= 500
+        )
         vis_parts: list[str] = []
-        pending_shield_deltas: list[str] = []
+        emitted_stream_len: int = 0
         cancelled = False
-        defer_deltas = bool(symbolic_used or has_num_slot or has_strict_fmt or (is_male_req and not self.trained_dual_gender))
+        defer_deltas = bool(
+            symbolic_used
+            or has_num_slot
+            or has_strict_fmt
+            or (grounding is not None)
+            or (is_male_req and not self.trained_dual_gender)
+        )
         ngram_n = max(0, int(no_repeat_ngram_size))
         byte_offset = self.tokenizer.byte_token_offset
+        think_open_id = self.tokenizer.think_open_id
+        think_close_id = self.tokenizer.think_close_id
 
         cur_input = torch.tensor([prompt_ids], dtype=torch.long, device=self.device)
         past_kvs = None
@@ -3010,12 +3666,49 @@ class _SeedRuntimeEngine:
                 raw_next_logits = logits[0, -1, : self.cfg.vocab_size].float()
                 next_logits = raw_next_logits.clone()
 
-                # Compute unpenalized probability distribution for Confidence / Entropy Shield when monitoring first 10 visible tokens
+                # `<|think|>` Zero-Empty-Response Armor:
+                # 1) Never allow EOS inside `<|think|>` or before at least 1 visible token is emitted;
+                # 2) Force `<|/think|>` if thought reaches 48 tokens without closing;
+                # 3) Mask re-opening `<|think|>` after `<|/think|>` has closed once.
+                if filt.in_think:
+                    next_logits[EOS_ID] = -1e9
+                elif (not saw_assistant) or (len(ans_content_ids) == 0 and _step_i < eff_max - 2):
+                    next_logits[EOS_ID] = -1e9
+                elif is_numbered_list_req and len(ans_content_ids) < 26 and ("3." not in "".join(vis_parts)):
+                    next_logits[EOS_ID] = -1e9
+                if think_closed_once and think_open_id is not None and 0 <= think_open_id < next_logits.shape[0]:
+                    next_logits[think_open_id] = -1e9
+
+                if filt.in_think and think_tok_count >= 48 and think_close_id is not None:
+                    next_id = int(think_close_id)
+                    think_closed_once = True
+                    now_t = time.perf_counter()
+                    if first_any_t is None:
+                        first_any_t = now_t
+                    generated_ids.append(next_id)
+                    _ni, _vd, th_forced = filt.feed(next_id)
+                    if th_forced and on_think is not None:
+                        on_think(th_forced)
+                    cur_input = torch.tensor([[next_id]], dtype=torch.long, device=self.device)
+                    continue
+
+                # Compute unpenalized probability distribution over allowed tokens on every visible step (outside `<|think|>` & `<|code|>`)
                 raw_probs: torch.Tensor | None = None
                 step_entropy: float = 0.0
-                if shield_gate_active and (not shield_checked) and saw_assistant and (not filt.in_think):
-                    raw_probs = F.softmax(raw_next_logits, dim=-1)
+                if self.step > 0 and saw_assistant and (not filt.in_think) and (not in_code_block):
+                    eval_logits = raw_next_logits.clone()
+                    eval_logits[PAD_ID] = -1e9
+                    eval_logits[BOS_ID] = -1e9
+                    eval_logits[SYSTEM_ID] = -1e9
+                    eval_logits[USER_ID] = -1e9
+                    if neg_stems and static_neg_idx_t is not None:
+                        eval_logits[static_neg_idx_t] = -1e9
+                    raw_probs = F.softmax(eval_logits, dim=-1)
                     step_entropy = float(-(raw_probs * raw_probs.clamp_min(1e-12).log()).sum().item())
+
+                # Prompt Entity Grounding soft contextual boost (`<= +1.4`) for `>= 4`-letter entities from `<|user|>` (active in `<|think|>` & first 28 answer tokens)
+                if grounding_boost_t is not None and saw_assistant and (not in_code_block) and len(ans_content_ids) < 28:
+                    next_logits[grounding_boost_t] = next_logits[grounding_boost_t] + grounding_boost_val
 
                 # 1. Mild repetition penalty over recent lexical content tokens (never penalizing spaces or code punctuation!)
                 if repeat_penalty > 1.001 and ans_content_ids:
@@ -3059,9 +3752,22 @@ class _SeedRuntimeEngine:
                         ts = tb.decode("utf-8", errors="ignore").strip()
                         if ts and any(ch.isalpha() for ch in ts):
                             next_logits[ans_content_ids[-1]] = -1e9
+                # Subword prefix stutter guard (`" сна"` followed by `" снасти"` -> `"сна снасти"`)
+                if self.step > 0 and saw_assistant and (not filt.in_think) and (not in_code_block) and ans_content_ids:
+                    prev_s_raw = self.tokenizer.token_to_bytes(ans_content_ids[-1]).decode("utf-8", errors="ignore")
+                    if prev_s_raw.startswith(" ") and len(prev_s_raw.strip()) >= 2 and prev_s_raw.strip().isalpha():
+                        prev_low_p = prev_s_raw.lower().replace("ё", "е")
+                        tok_lows_st = self.tokenizer._token_low_str
+                        for cand_st_id in torch.topk(next_logits, k=min(16, int(next_logits.shape[0]))).indices.tolist():
+                            if cand_st_id >= byte_offset and tok_lows_st[cand_st_id].startswith(prev_low_p):
+                                next_logits[cand_st_id] = -1e9
 
-                # 3. Mid-word Digit+Cyrillic glue shield (`15орный`, `72и`) & `.Слово` Punctuation+Letter no-space ban outside `<|code|>`
-                if self.step > 0 and saw_assistant and (not in_code_block):
+                # 3. Mid-word Digit+Cyrillic glue shield, `.Слово` no-space ban & Continuous Subword-Splice Centaur Ban (`долго`+`ик`, `пробе`+`большая`, `не`+`спти`)
+                in_inline_code_span = bool(
+                    in_code_block
+                    or (filt.predicted_intent == "coding.python_basics")
+                )
+                if self.step > 0 and saw_assistant and (not in_inline_code_span):
                     if mixed_dc_t is not None:
                         next_logits[mixed_dc_t] = -1e9
                     if (not filt.in_think) and internal_pa_t is not None:
@@ -3070,10 +3776,65 @@ class _SeedRuntimeEngine:
                         prev_tid = ans_content_ids[-1]
                         if prev_tid in self.tokenizer._ends_with_digit_ids and nospace_cyr_t is not None:
                             next_logits[nospace_cyr_t] = -1e9
-                        elif prev_tid in self.tokenizer._ends_with_cyr_ids and nospace_dig_t is not None:
-                            next_logits[nospace_dig_t] = -1e9
-                        if prev_tid in self.tokenizer._ends_with_punct_ids and nospace_alpha_t is not None:
-                            next_logits[nospace_alpha_t] = -1e9
+                        elif prev_tid in self.tokenizer._ends_with_cyr_ids:
+                            if nospace_dig_t is not None:
+                                next_logits[nospace_dig_t] = -1e9
+                            if raw_probs is not None and nospace_cyr_t is not None:
+                                sub_p = raw_probs[nospace_cyr_t]
+                                best_bound_p = (
+                                    float(raw_probs[boundary_ids_t].max().item())
+                                    if (boundary_ids_t is not None and boundary_ids_t.numel() > 0)
+                                    else 0.0
+                                )
+                                cur_tail_s = bytes(vis_raw_bytes[-28:]).decode("utf-8", errors="ignore") if vis_raw_bytes else ""
+                                m_wstem = _re.search(r"([А-Яа-яЁё]+)$", cur_tail_s)
+                                cur_w_low = m_wstem.group(1).lower().replace("ё", "е") if m_wstem else ""
+                                stem_has_vowel = bool(cur_w_low and any(ch in "аеиоуыэюя" for ch in cur_w_low))
+                                stem_is_complete_word = bool(
+                                    len(cur_w_low) >= 3
+                                    and (cur_w_low in self._known_ru_words or cur_w_low in prompt_known_words)
+                                )
+                                cand_sub_mask = sub_p >= 0.002
+                                for cand_cid, cand_p_val in zip(
+                                    nospace_cyr_t[cand_sub_mask].tolist(),
+                                    sub_p[cand_sub_mask].tolist(),
+                                ):
+                                    cs_l = tok_lows_all[cand_cid]
+                                    if not cs_l:
+                                        continue
+                                    joined_l = cur_w_low + cs_l
+                                    # 1) Never allow impossible Russian vowel/sign + `ов` hiatus splices (`Самое`+`ов`, `друзья`+`ов`)
+                                    if any(h in joined_l for h in _IMPOSSIBLE_RU_HIATUS_SUBS) and joined_l not in prompt_known_words:
+                                        next_logits[cand_cid] = -1e9
+                                        continue
+                                    # 2) Never allow vowel-less consonant + soft/hard sign centaur fragments (`Б`+`ль` -> `Бль!`)
+                                    if (not stem_has_vowel) and ("ь" in cs_l or "ъ" in cs_l) and not any(v in cs_l for v in "аеиоуыэюя"):
+                                        next_logits[cand_cid] = -1e9
+                                        continue
+                                    # 3) If current word is ALREADY a complete valid Russian word (`долго`) and boundary is likely,
+                                    #    mask low-prob OOV tail splices (`долго`+`ик` -> `долгоик`) WITHOUT truncating incomplete roots (`осв`)!
+                                    if (
+                                        stem_is_complete_word
+                                        and best_bound_p >= 0.22
+                                        and float(cand_p_val) < 0.14
+                                        and (not self._known_ru_words or joined_l not in self._known_ru_words)
+                                        and joined_l not in prompt_known_words
+                                    ):
+                                        next_logits[cand_cid] = -1e9
+                        if prev_tid in self.tokenizer._ends_with_punct_ids:
+                            if nospace_alpha_t is not None:
+                                next_logits[nospace_alpha_t] = -1e9
+                            if vis_raw_bytes and nospace_dig_t is not None:
+                                tail_pd_s = bytes(vis_raw_bytes[-12:]).decode("utf-8", errors="ignore")
+                                if _re.search(r"[А-Яа-яЁё][.!?,;:]$", tail_pd_s):
+                                    next_logits[nospace_dig_t] = -1e9
+                        # Enforce uppercase start of a new Russian sentence after `[а-яё]{3,}[.!?]` (blocks `. осьминог`)
+                        if vis_raw_bytes and not is_numbered_list_req and not has_strict_comma_or_compress:
+                            tail_sent_s = bytes(vis_raw_bytes[-20:]).decode("utf-8", errors="ignore")
+                            if _re.search(r"[а-яё]{3,}[.!?]$", tail_sent_s) and space_low_cyr_t is not None:
+                                next_logits[space_low_cyr_t] = -1e9
+                            elif _re.search(r"[а-яё]{3,}[.!?] $", tail_sent_s) and nospace_low_cyr_t is not None:
+                                next_logits[nospace_low_cyr_t] = -1e9
 
                 # 4. Multi-Word Negative Constraint Masking (`-1e9` on single-token & cross-token subword stem formations)
                 if neg_stems and saw_assistant and (not filt.in_think):
@@ -3129,32 +3890,22 @@ class _SeedRuntimeEngine:
 
                 was_in_think = filt.in_think
                 generated_ids.append(next_id)
+                if think_close_id is not None and next_id == think_close_id:
+                    think_closed_once = True
                 if next_id == CODE_OPEN_ID:
                     in_code_block = True
                 elif next_id == CODE_CLOSE_ID:
                     in_code_block = False
 
+                vis_idx_before = len(vis_parts)
                 new_intent, vis_delta, think_delta = filt.feed(next_id)
+                if filt.in_think:
+                    think_tok_count += 1
+                if new_intent and new_intent == "coding.python_basics":
+                    shield_gate_active = False
+
                 if next_id == ASSISTANT_ID:
                     saw_assistant = True
-                elif saw_assistant and (not was_in_think) and (not filt.in_think) and next_id >= byte_offset:
-                    ans_content_ids.append(next_id)
-                    vis_raw_bytes.extend(self.tokenizer.token_to_bytes(next_id))
-                    if raw_probs is not None and (not shield_checked):
-                        vis_probs.append(float(raw_probs[next_id].item()))
-                        vis_entropies.append(step_entropy)
-                        if len(vis_probs) >= 10:
-                            shield_checked = True
-                            mean_p = sum(vis_probs[:10]) / 10.0
-                            mean_h = sum(vis_entropies[:10]) / 10.0
-                            if mean_p < 0.105 or (mean_p < 0.145 and mean_h > 4.65):
-                                shield_triggered = True
-                                break
-                            if (not defer_deltas) and on_delta is not None and pending_shield_deltas:
-                                for pd in pending_shield_deltas:
-                                    on_delta(pd)
-                                pending_shield_deltas.clear()
-
                 if new_intent and on_intent is not None:
                     eff_it = "reasoning.basic_math_logic" if calc_used else new_intent
                     on_intent(eff_it)
@@ -3164,69 +3915,236 @@ class _SeedRuntimeEngine:
                     if first_vis_t is None:
                         first_vis_t = now_t
                     vis_parts.append(vis_delta)
-                    if not defer_deltas and on_delta is not None:
-                        if shield_gate_active and not shield_checked:
-                            pending_shield_deltas.append(vis_delta)
-                        else:
-                            on_delta(vis_delta)
+
+                if saw_assistant and (not was_in_think) and (not filt.in_think) and next_id >= byte_offset:
+                    ans_content_ids.append(next_id)
+                    vis_raw_bytes.extend(self.tokenizer.token_to_bytes(next_id))
+                    # Lexical OOV-Mutant Shield on every finished word boundary (including `is_numbered_list_req`!)
+                    if (
+                        lexical_oov_shield_active
+                        and (not in_code_block)
+                        and filt.predicted_intent != "coding.python_basics"
+                        and vis_parts
+                    ):
+                        cur_vis_check = "".join(vis_parts)
+                        mut_hit = _find_first_oov_mutant_span_rt(
+                            cur_vis_check,
+                            check_trailing_word=False,
+                            known_words=self._known_ru_words,
+                            prompt_words=prompt_known_words,
+                        )
+                        if mut_hit is not None:
+                            draft_before_mut = cur_vis_check[: mut_hit[0]].strip()
+                            safe_completed_mut = (
+                                ""
+                                if is_numbered_list_req
+                                else _extract_valid_completed_sentences_rt(
+                                    draft_before_mut,
+                                    self._known_ru_words,
+                                    prompt_known_words,
+                                )
+                            )
+                            if safe_completed_mut:
+                                truncated_by_shield = True
+                                vis_parts = [safe_completed_mut]
+                            else:
+                                shield_triggered = True
+                            break
+
+                    if shield_gate_active and (not in_code_block) and raw_probs is not None and (next_id in self.tokenizer._content_token_ids):
+                        raw_tok_p = float(raw_probs[next_id].item())
+                        eff_tok_p = max(raw_tok_p, 0.45) if (next_id in prompt_user_token_ids) else raw_tok_p
+                        content_step_metrics.append((eff_tok_p, step_entropy, vis_idx_before))
+                        streak3_bad = (
+                            len(content_step_metrics) >= 3
+                            and all(p < 0.12 and h > 4.2 for p, h, _ in content_step_metrics[-3:])
+                        )
+                        win6_bad = False
+                        if len(content_step_metrics) >= 6:
+                            w6 = content_step_metrics[-6:]
+                            mean_p6 = sum(x[0] for x in w6) / 6.0
+                            mean_h6 = sum(x[1] for x in w6) / 6.0
+                            win6_bad = (mean_p6 < 0.21) or (mean_p6 < 0.27 and mean_h6 > 3.70)
+                        if win6_bad or streak3_bad:
+                            bad_vis_idx = content_step_metrics[-6][2] if win6_bad else content_step_metrics[-3][2]
+                            draft_before = "".join(vis_parts[:bad_vis_idx]).strip()
+                            safe_completed = (
+                                ""
+                                if is_numbered_list_req
+                                else _extract_valid_completed_sentences_rt(
+                                    draft_before,
+                                    self._known_ru_words if lexical_oov_shield_active else None,
+                                    prompt_known_words,
+                                )
+                            )
+                            if safe_completed:
+                                truncated_by_shield = True
+                                vis_parts = [safe_completed]
+                            else:
+                                shield_triggered = True
+                            break
+
+                # Stream out any completed `>= 6`-word sentence safely behind the 6-token sliding shield window
+                if (not defer_deltas) and on_delta is not None and vis_parts:
+                    if (not shield_gate_active) and (not lexical_oov_shield_active):
+                        cur_full = "".join(vis_parts)
+                        if len(cur_full) > emitted_stream_len:
+                            on_delta(cur_full[emitted_stream_len:])
+                            emitted_stream_len = len(cur_full)
+                    elif len(content_step_metrics) >= 7:
+                        safe_vis_cut = content_step_metrics[-6][2]
+                        safe_ready = _extract_valid_completed_sentences_rt(
+                            "".join(vis_parts[:safe_vis_cut]),
+                            self._known_ru_words if lexical_oov_shield_active else None,
+                            prompt_known_words,
+                        )
+                        if len(safe_ready) > emitted_stream_len:
+                            on_delta(safe_ready[emitted_stream_len:])
+                            emitted_stream_len = len(safe_ready)
 
                 cur_input = torch.tensor([[next_id]], dtype=torch.long, device=self.device)
         finally:
             if was_training:
                 self.model.train()
 
-        # Check Confidence Shield if EOS arrived at 6..9 tokens with collapsed probability on alien prompt
+        # Final word-boundary Lexical OOV-Mutant check at EOS (catches trailing OOV word even without trailing space/punct!)
+        if (
+            (not cancelled)
+            and lexical_oov_shield_active
+            and (not shield_triggered)
+            and filt.predicted_intent != "coding.python_basics"
+        ):
+            eos_draft = ("".join(vis_parts) + ("" if truncated_by_shield else filt.flush())).strip()
+            truncated_by_shield = True  # `filt.flush()` already consumed into `eos_draft`
+            vis_parts = [eos_draft] if eos_draft else []
+            if eos_draft:
+                mut_eos = _find_first_oov_mutant_span_rt(
+                    eos_draft,
+                    check_trailing_word=True,
+                    known_words=self._known_ru_words,
+                    prompt_words=prompt_known_words,
+                )
+                if mut_eos is not None:
+                    draft_before_eos = eos_draft[: mut_eos[0]].strip()
+                    safe_eos = (
+                        ""
+                        if is_numbered_list_req
+                        else _extract_valid_completed_sentences_rt(
+                            draft_before_eos,
+                            self._known_ru_words,
+                            prompt_known_words,
+                        )
+                    )
+                    if safe_eos:
+                        vis_parts = [safe_eos]
+                    else:
+                        shield_triggered = True
+
+        # Check Confidence Shield if EOS arrived early (`1..5` content tokens or `< 2`-char fragment) with collapsed probability
         if (
             (not cancelled)
             and shield_gate_active
             and (not shield_triggered)
-            and (not shield_checked)
-            and len(vis_probs) >= 6
+            and (not truncated_by_shield)
         ):
-            mean_p = sum(vis_probs) / float(len(vis_probs))
-            mean_h = sum(vis_entropies) / float(len(vis_entropies))
-            if mean_p < 0.105 or (mean_p < 0.145 and mean_h > 4.65):
+            if 1 <= len(content_step_metrics) < 6:
+                mean_p_short = sum(x[0] for x in content_step_metrics) / float(len(content_step_metrics))
+                mean_h_short = sum(x[1] for x in content_step_metrics) / float(len(content_step_metrics))
+                if mean_p_short < 0.15 or (mean_p_short < 0.20 and mean_h_short > 4.0):
+                    shield_triggered = True
+            vis_draft_short = "".join(vis_parts).strip()
+            if len(vis_draft_short) < 2 and not vis_draft_short.isdigit():
                 shield_triggered = True
 
-        if shield_triggered:
-            pending_shield_deltas.clear()
-            vis_parts.clear()
-            pred_intent = "dialogue.honest_unknown_growing"
-            final_text = (
+        def _honest_shield_reply_text() -> str:
+            return (
                 "Пока я ещё не изучал эту узкую тему в своей локальной памяти и не хочу угадывать наугад — "
                 "зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет."
                 if is_male_req
                 else "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — "
                 "зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет."
             )
+
+        if shield_triggered:
+            vis_parts.clear()
+            pred_intent = "dialogue.honest_unknown_growing"
+            final_text = _honest_shield_reply_text()
             if first_vis_t is None:
                 first_vis_t = time.perf_counter()
             if on_delta is not None:
                 on_delta(final_text)
+                emitted_stream_len = len(final_text)
         else:
-            if (not cancelled) and (not defer_deltas) and on_delta is not None and pending_shield_deltas:
-                for pd in pending_shield_deltas:
-                    on_delta(pd)
-                pending_shield_deltas.clear()
-            if not cancelled:
+            if (not cancelled) and (not truncated_by_shield):
                 tail = filt.flush()
                 if tail:
                     if first_vis_t is None:
                         first_vis_t = time.perf_counter()
                     vis_parts.append(tail)
-                    if (not defer_deltas) and on_delta is not None:
-                        on_delta(tail)
             final_text = "".join(vis_parts).strip()
             pred_intent = filt.predicted_intent
+            if (not cancelled) and (not defer_deltas) and on_delta is not None and len(final_text) > emitted_stream_len:
+                on_delta(final_text[emitted_stream_len:])
+                emitted_stream_len = len(final_text)
+
+        def _symbolic_draft_corrupt(txt: str) -> bool:
+            if not txt or len(txt) < 4 or "`" in txt or txt.count("(") != txt.count(")"):
+                return True
+            if self._known_ru_words and _find_first_oov_mutant_span_rt(
+                txt,
+                check_trailing_word=True,
+                known_words=self._known_ru_words,
+                prompt_words=prompt_known_words,
+            ) is not None:
+                return True
+            return False
 
         # Neuro-Symbolic AST `<|calc|>` Exactness Verification & Completion (arithmetic, story math, mass comparison!)
         if (not cancelled) and (not shield_triggered) and calc_used and calc_res is not None:
             pred_intent = "reasoning.basic_math_logic"
-            if not calc_res.ok:
+            if (not calc_res.ok) or _symbolic_draft_corrupt(final_text):
                 final_text = calc_res.russian_summary
             elif calc_res.kind == "mass_equal":
                 low_ft = final_text.lower().replace("ё", "е")
-                if not any(k in low_ft for k in ("одинаков", "равн", "поровну")):
+                m1_l = calc_res.mat1.lower().replace("ё", "е")
+                m2_l = calc_res.mat2.lower().replace("ё", "е")
+                has_eq = any(k in low_ft for k in ("одинаков", "равн", "поровну"))
+                has_both_mats = (not m1_l or m1_l in low_ft) and (not m2_l or m2_l in low_ft)
+                if (not has_eq) or (not has_both_mats):
+                    final_text = calc_res.russian_summary
+            elif calc_res.kind == "mass_diff":
+                low_ft = final_text.lower().replace("ё", "е")
+                win_mat_l = calc_res.mat1.lower().replace("ё", "е")
+                lose_mat_l = calc_res.mat2.lower().replace("ё", "е")
+                text_nums = _re.findall(r"(?<![A-Za-zА-Яа-яЁё_])-?\d+(?:\.\d+)?", final_text)
+                claims_equal = any(k in low_ft for k in ("одинаков", "равн", "поровну"))
+                has_both_mats = (not win_mat_l or win_mat_l in low_ft) and (not lose_mat_l or lose_mat_l in low_ft)
+                if claims_equal or (not has_both_mats) or (calc_res.result_str not in text_nums):
+                    final_text = calc_res.russian_summary
+            elif calc_res.kind in ("process_parallel", "process_sequential"):
+                low_ft = _replace_ru_num_spans(final_text).lower().replace("ё", "е")
+                low_pq = clean_prompt.lower().replace("ё", "е")
+                text_nums = _re.findall(r"(?<![A-Za-zА-Яа-яЁё_])-?\d+(?:\.\d+)?", low_ft)
+                has_ans_num = calc_res.result_str in text_nums
+                has_ans_unit = bool(
+                    _re.search(rf"\b{_re.escape(calc_res.result_str)}\s+(?:минут\w*|секунд\w*|час\w*)\b", low_ft)
+                )
+                has_alien_proc_obj = any(
+                    st in low_ft and st not in low_pq
+                    for st in (
+                        "котлет", "рубаш", "полотен", "простын", "шарф", "картофел", "кукуруз",
+                        "свекл", "пельмен", "морков", "булоч", "печен", "пирож", "формоч",
+                    )
+                )
+                naive_mult = calc_res.sub_results[0] if calc_res.sub_results else ""
+                claims_naive_trap = (
+                    calc_res.kind == "process_parallel"
+                    and bool(naive_mult)
+                    and naive_mult != calc_res.result_str
+                    and (naive_mult in text_nums)
+                    and not bool(_re.search(rf"\bне\s+{_re.escape(naive_mult)}\b", low_ft))
+                )
+                if (not has_ans_num) or (not has_ans_unit) or has_alien_proc_obj or claims_naive_trap or len(final_text) < 4:
                     final_text = calc_res.russian_summary
             elif calc_res.kind == "story_math":
                 norm_p = _replace_ru_num_spans(_re.sub(r"(?<=\d),(?=\d)", ".", clean_prompt))
@@ -3255,7 +4173,7 @@ class _SeedRuntimeEngine:
                     r"(?:итого(?:\s+стало|\s+осталось)?|стало|осталось|всего|ответ:?)\s*:?\s*(-?\d+(?:\.\d+)?)",
                     final_text.lower(),
                 )
-                wrong_final = bool(stated_finals and stated_finals[-1] != calc_res.result_str)
+                wrong_final = bool((not stated_finals and "=" not in final_text) or (stated_finals and stated_finals[-1] != calc_res.result_str))
                 bad_ru_plural = bool(
                     _re.search(r"\b[1234]\s+(?:яблок|книг|груш|слив|машин|птиц|конфет|тетрадей|карандашей)\b", final_text.lower())
                 )
@@ -3348,7 +4266,7 @@ class _SeedRuntimeEngine:
                 or (tgt_off == 2 and ("послезавтра" not in last_clause or "завтра" in last_clause.replace("послезавтра", "")))
                 or (tgt_off == 1 and "послезавтра" in last_clause)
             )
-            if (ans_stem not in low_ft) or wrong_tail_day or wrong_target_anchor or len(final_text) < 4:
+            if _symbolic_draft_corrupt(final_text) or (ans_stem not in low_ft) or wrong_tail_day or wrong_target_anchor or len(final_text) < 4:
                 final_text = str(wd_res["russian_summary"])
 
         # Transitive chain exactness verification (`self.step > 0`)
@@ -3357,7 +4275,7 @@ class _SeedRuntimeEngine:
             e_min = str(tr_res["min_entity"])
             need_min = bool(tr_res["ask_min"])
             need_max = bool(tr_res["ask_max"])
-            ok_tr = True
+            ok_tr = not _symbolic_draft_corrupt(final_text)
             if need_min and e_min.lower().replace("ё", "е") not in final_text.lower().replace("ё", "е"):
                 ok_tr = False
             if need_max and e_max.lower().replace("ё", "е") not in final_text.lower().replace("ё", "е"):
@@ -3387,11 +4305,27 @@ class _SeedRuntimeEngine:
         ):
             final_text = _adapt_fem_to_masc_ru(final_text)
 
+        # Enforce Russian past-tense gender agreement on weekdays (`была среда / пятница / суббота`, `было воскресенье`, `0` `был среда`)
+        if (not cancelled) and final_text:
+            final_text = _fix_weekday_past_gender_ru(final_text)
+
         # Clean up any orphan closing `»` or trailing unmatched `«`
         if (not cancelled) and final_text:
             final_text = _fix_orphan_guillemets(final_text)
 
-        if (not cancelled) and (not shield_triggered) and defer_deltas and on_delta is not None and final_text:
+        # Final Zero-Empty-Response guarantee: NEVER return `text=""` when `not cancelled`!
+        if (not cancelled) and (not final_text.strip()):
+            if self.step > 0:
+                shield_triggered = True
+                pred_intent = "dialogue.honest_unknown_growing"
+                final_text = _honest_shield_reply_text()
+            else:
+                final_text = "…"
+            if first_vis_t is None:
+                first_vis_t = time.perf_counter()
+            if on_delta is not None:
+                on_delta(final_text)
+        elif (not cancelled) and (not shield_triggered) and defer_deltas and on_delta is not None and final_text:
             on_delta(final_text)
 
         elapsed_s = max(1e-4, time.perf_counter() - t0)
@@ -3433,6 +4367,7 @@ class _SeedRuntimeEngine:
                 no_repeat_ngram_size=0 if random_babble else 6,
                 voice_gender="" if random_babble else "f",
                 allow_calc=not random_babble,
+                allow_shield=False,
             )
             ans_preview = res["text"][:220]
             samples.append(
@@ -3556,6 +4491,7 @@ class _SeedRuntimeEngine:
         if not tok_path.is_file():
             raise FileNotFoundError(f"tokenizer_missing: {tok_path}")
         self.tokenizer = _RuntimeBpeTokenizer.load(tok_path)
+        self._known_ru_words = _load_known_ru_words_rt(self.seed_dir)
         self.cfg = _make_seed_config_for_vocab(self.tokenizer.vocab_size)
         model = SkynetSeedTransformerV1(self.cfg)
         model.init_from_scratch(seed=int(random_seed))

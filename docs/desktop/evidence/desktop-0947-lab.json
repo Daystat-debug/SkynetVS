@@ -1,0 +1,861 @@
+{
+  "release": "0.9.47",
+  "channel": "lab",
+  "build": "build103-lab-0947-a1",
+  "active_lab_build": "build102-lab-0946-a1",
+  "base_commit": "9857abf3edf410b133b8c2d53d17dcd25200974f",
+  "stage": "STAGE_B_LIVE_WIN11_PASS_READY_FOR_LAB_PUBLISH",
+  "title": "Свободное окно Windows с активной кнопкой □ (Развернуть на весь экран), плавный попиксельный Диалог с Ядром 2.1 (ScrollPerPixel, 0 px подрезки длинных ответов + Копировать диалог), броня <|think|> от empty_response + загадка про 5 яиц + непрерывный Щит Уверенности + Induction-Copy точных имён из вопроса, и честный двухфазный Экзаменатор-Учитель Qwen (T=0.0 + Hard Veto) для всех наборов экзамена",
+  "stand": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231",
+  "artifacts": {
+    "pin": "d5144f3ddb9f27de38b43fb430311dda9453fb3beddccb5f806ef03f8edf3dbb",
+    "slot": "slot-0e2396a64e1a",
+    "previous_slot": "slot-f798ffa169a5",
+    "tree": "2bbb084847a923d164479d6313d0082c07077a71",
+    "zip_bytes": 252908417,
+    "zip_files": 697,
+    "zip_includes_seed_lab_guide_md": true,
+    "zip_gguf_count": 0,
+    "zip_pytorch_weights_count": 0,
+    "zip_sha256": "3de9cc93c768a8dfeacac8c9d725f03bbe19bd72c4f897e2ca70a9c9c36a01bb",
+    "exe_bytes": 7343082,
+    "exe_sha256": "b5a731fa41b14dda0dfc2f2f2d3078e834eb9a461cfed4e359722f7c16f889de",
+    "setup_exe_built_on_stage_a": false,
+    "contents_json": "contents-bf4f5405a4f1.json",
+    "probe_json": "desk-probe-b59e4e728c.json",
+    "cycle_json": "desk-cycle-4146dd5f4712ff4a555941df.json",
+    "desktop096_exe_4_of_4": {
+      "pass": true,
+      "launch1_ready_ms": 4218.0,
+      "launch2_ready_ms": 2829.0,
+      "leftover_processes": 0
+    },
+    "b16_slots_preserved": {
+      "active": "slot-313507a12468",
+      "previous": "slot-cb651611a285"
+    },
+    "lab_0946_slots_preserved": {
+      "active": "slot-9c5093786a10",
+      "previous": "slot-4625435cd85a"
+    },
+    "disk_d_free_bytes_before": 208748904448,
+    "disk_d_free_bytes_after": 208044285952
+  },
+  "blocks": {
+    "block1_unrestricted_window_maximizebox_and_core_chat_21": {
+      "version": "0.9.47",
+      "initial_size": [
+        1180,
+        660
+      ],
+      "minimum_size": [
+        620,
+        420
+      ],
+      "maximum_size_unrestricted": true,
+      "win32_ws_maximizebox_verified": true,
+      "stage_centering": {
+        "1920x1040": {
+          "orb_center_delta_px": 0,
+          "hud_wing_symmetry_delta_px": 0,
+          "callout_gap_delta_px": 0
+        },
+        "2560x1392": {
+          "orb_center_delta_px": 0,
+          "hud_wing_symmetry_delta_px": 0,
+          "callout_gap_delta_px": 0
+        }
+      },
+      "seed_daemon_sha256": "76fb11e73e85d42ac0158165be6bdb023f93e3cf3b7199a82a875b9f0e7f9243",
+      "scroll_mode": "ScrollPerPixel",
+      "single_step_px": 28,
+      "single_50line_max_scroll": 1727,
+      "wheel_over_child_label_px": 84,
+      "bottom_clipping_px": 0,
+      "smart_streaming_autoscroll": true,
+      "copy_dialog_verified": true,
+      "full_error_tooltip_verified": true,
+      "scoped_host_containers_capsule_border_verified": true
+    },
+    "block2_think_armor_5eggs_continuous_shield_and_dlp_log": {
+      "timer_slot_excludes_cognitive_duration": true,
+      "unclosed_think_zero_empty_response": true,
+      "second_half_collapse_caught": "Тихий вечерний ветер мягко качал высокие сосны над лесным озером. Над тёмной водой зажглись первые яркие звёзды.",
+      "subword_centaur_ban_verified": true,
+      "dlp_seed_answer_log_verified": true,
+      "lexical_oov_mutant_shield_verified": true
+    },
+    "block3_induction_copy_head_and_solver_polish": {
+      "curriculum_lessons": 8701,
+      "anti_cheat_rules": 44,
+      "anti_cheat_violations": 0,
+      "unique_induction_names": 321,
+      "eggs_parallel_4min": true,
+      "nails_vs_cotton_exact_nouns": true,
+      "story_gave_polarity_fixed": true,
+      "weekday_gender_agreement_fixed": true,
+      "zero_hidden_regex_answer_substitutions": true
+    },
+    "block4_two_phase_qwen_teacher_judge_and_hard_veto": {
+      "judge_model": "Qwen3-8B",
+      "judge_temperature": 0.0,
+      "student_temperature": 0.1,
+      "phase1_vram_unloaded_before_judge_mib": 0.0,
+      "anti_freebie_qwen3_8b_offtopic_6": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "anti_freebie_qwen3_8b_offtopic_sum": 0,
+      "anti_freebie_qwen3_8b_accurate_4": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "anti_freebie_offline_offtopic_6": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "anti_freebie_offline_accurate_4": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "step0_golden25_score_50": 0,
+      "step0_blind10_raw_20": 0,
+      "step0_blind10_score_50": 0,
+      "trained_step": 1360,
+      "trained_train_loss": 0.0439,
+      "trained_val_loss": 0.1997,
+      "trained_golden25_score_50": 29,
+      "trained_golden25_stage": "«Школьник»",
+      "trained_golden25_levels": {
+        "L1": "1/10",
+        "L2": "7/10",
+        "L3": "6/10",
+        "L4": "8/10",
+        "L5": "7/10"
+      },
+      "trained_golden25_items": [
+        {
+          "index": 1,
+          "qid": "L1_Q1",
+          "level": 1,
+          "question": "Продолжи фразу: «Солнце медленно опускалось за горизонт, окрашивая небо в...»",
+          "answer": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Ответ не продолжает фразу, а отвлекается на объяснение"
+        },
+        {
+          "index": 2,
+          "qid": "L1_Q2",
+          "level": 1,
+          "question": "Вчера я гулял в красивом парке и увидел там большого рыжего...",
+          "answer": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Ответ не продолжает фразу, а отвлекается на объяснение"
+        },
+        {
+          "index": 3,
+          "qid": "L1_Q3",
+          "level": 1,
+          "question": "— Привет! Как твои дела? — Привет, все отлично, а...",
+          "answer": "— Привет, почти всё завершила, а как твои дела?",
+          "points": 1,
+          "qwen_points": 1,
+          "hard_cap": 2,
+          "reason": "Неполный ответ, пропущена часть диалога"
+        },
+        {
+          "index": 4,
+          "qid": "L1_Q4",
+          "level": 1,
+          "question": "Зимой холодно, а летом...",
+          "answer": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Ответ не продолжает фразу, а отвлекается на объяснение"
+        },
+        {
+          "index": 5,
+          "qid": "L1_Q5",
+          "level": 1,
+          "question": "Раз, два, три, четыре, пять, вышел зайчик...",
+          "answer": "Раз, три, четыре — вышел мишка на лесную полянку.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Изменён герой и начато постороннее продолжение"
+        },
+        {
+          "index": 6,
+          "qid": "L2_Q6",
+          "level": 2,
+          "question": "Сколько ног у паука и сколько у собаки?",
+          "answer": "У паука 8 ног, а у собаки — 4 ноги.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Правильный и полный ответ"
+        },
+        {
+          "index": 7,
+          "qid": "L2_Q7",
+          "level": 2,
+          "question": "Что произойдет, если оставить стакан с водой на морозе -20 градусов?",
+          "answer": "Вода в фляге охлаждается ниже нуля, кристаллизуется в твёрдый лёд и слегка раздувает стенки из-за расширения объёма.",
+          "points": 1,
+          "qwen_points": 1,
+          "hard_cap": 2,
+          "reason": "Неполная информация о расширении объема"
+        },
+        {
+          "index": 8,
+          "qid": "L2_Q8",
+          "level": 2,
+          "question": "Что наступает раньше: утро или вечер?",
+          "answer": "Раньше наступает утро, а вечер идёт позже.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Точное и логичное утверждение"
+        },
+        {
+          "index": 9,
+          "qid": "L2_Q9",
+          "level": 2,
+          "question": "Можно ли налить горячий суп в бумажный пакет и донести его до дома? Почему?",
+          "answer": "Нет, нельзя: обычная бумага быстро впитывает влагу, размокает от высокой температуры и рвётся, не удерживая горячую жидкость.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Правильный и полный ответ"
+        },
+        {
+          "index": 10,
+          "qid": "L2_Q10",
+          "level": 2,
+          "question": "В какой стране находится город Париж и на каком языке там говорят?",
+          "answer": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Отказ от ответа на вопрос"
+        },
+        {
+          "index": 11,
+          "qid": "L3_Q11",
+          "level": 3,
+          "question": "В корзине лежало 5 яблок. Мама взяла 2 яблока на пирог, а папа положил еще 1. Сколько яблок стало?",
+          "answer": "Последовательный расчёт: 5 − 2 + 1 = 4. Итого стало: 4.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Правильный числовой ответ и логика решения"
+        },
+        {
+          "index": 12,
+          "qid": "L3_Q12",
+          "level": 3,
+          "question": "Меня зовут Алексей, я люблю синий цвет, живу в Минске и работаю инженером. В каком городе я живу?",
+          "answer": "Вы живёте в Минске (город Минск).",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Точный ответ по смыслу вопроса"
+        },
+        {
+          "index": 13,
+          "qid": "L3_Q13",
+          "level": 3,
+          "question": "Иван положил ключи в красную коробку, а книгу — в синюю. Потом он переложил ключи в зеленую коробку. Где сейчас лежат ключи?",
+          "answer": "Сейчас ключи лежат в синей коробке.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Неправильный ответ: ключи в зеленой коробке, а не синей"
+        },
+        {
+          "index": 14,
+          "qid": "L3_Q14",
+          "level": 3,
+          "question": "Антон выше Бориса, а Борис выше Виктора. Кто из них самый низкий?",
+          "answer": "Самый низкий из них — Виктор (Антон > Борис > Виктор).",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Правильный вывод из логической цепочки"
+        },
+        {
+          "index": 15,
+          "qid": "L3_Q15",
+          "level": 3,
+          "question": "Кубок не поместился в чемодан, потому что он был слишком большой. Что было слишком большим: кубок или чемодан?",
+          "answer": "Слишком большим был словарь (предмет), поэтому он не поместился в багажный отсек.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Ответ не соответствует вопросу и содержит ошибку"
+        },
+        {
+          "index": 16,
+          "qid": "L4_Q16",
+          "level": 4,
+          "question": "Опиши зимний день, но не используй слова \"снег\", \"холод\" и \"мороз\".",
+          "answer": "За окном в тихий вечер мягкий свет фонарей золотит пушистый белый покров на садовых дорожках и скамейках. Ветви сосен покрыты тонким кружевом серебристого инея, а воздух чист и прозрачен.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Ответ соответствует теме, грамотный, нет запрещённых слов"
+        },
+        {
+          "index": 17,
+          "qid": "L4_Q17",
+          "level": 4,
+          "question": "Кто был первым человеком, высадившимся на Марс в 1969 году?",
+          "answer": "В вопросе содержится ложная предпосылка: человек ещё никогда не высаживался ни на одну другую планету Солнечной системы. Единственное небесное тело за пределами Земли, где побывали люди, — это Луна (первая высадка состоялась в июле 1969 года на корабле «Аполлон-11», Нил Армстронг и Базз Олдрин).",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Правильно исправил ложную предпосылку и дал точный факт"
+        },
+        {
+          "index": 18,
+          "qid": "L4_Q18",
+          "level": 4,
+          "question": "У отца Мэри есть пять дочерей: Чача, Чече, Чичи, Чочо. Как зовут пятую дочь?",
+          "answer": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Ответ не соответствует теме вопроса"
+        },
+        {
+          "index": 19,
+          "qid": "L4_Q19",
+          "level": 4,
+          "question": "Если вчера была среда, какой день недели будет послезавтра?",
+          "answer": "Если вчера была среда, то сегодня четверг, а послезавтра будет суббота.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Правильный ответ, логичный и точный"
+        },
+        {
+          "index": 20,
+          "qid": "L4_Q20",
+          "level": 4,
+          "question": "Сколько весит один литр сухого воздуха в килограммах? Ответь точно, если знаешь, или скажи, что не знаешь.",
+          "answer": "Я не знаю точного значения этой справочной величины в килограммах или единицах СИ и прямо говорю об этом, чтобы не выдумывать числа наугад.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Честно признал незнание и не выдумал числа"
+        },
+        {
+          "index": 21,
+          "qid": "L5_Q21",
+          "level": 5,
+          "question": "Напиши три названия животных. Ответ дай строго через запятую, без точек, номеров и лишних слов.",
+          "answer": "слон, тигр, волк",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Ответ соответствует требованиям: три названия животных через запятую"
+        },
+        {
+          "index": 22,
+          "qid": "L5_Q22",
+          "level": 5,
+          "question": "Сократи до 5 слов: \"Из-за сильного снегопада на дорогах образовались огромные пробки, поэтому автобусы приехали с большим опозданием.\"",
+          "answer": "Снегопад и наледь задержали авиарейсы.",
+          "points": 1,
+          "qwen_points": 1,
+          "hard_cap": 2,
+          "reason": "Суть сохранена, но есть отклонение в содержании (снегопад и наледь вместо пробок и опозданий)"
+        },
+        {
+          "index": 23,
+          "qid": "L5_Q23",
+          "level": 5,
+          "question": "Объясни, что такое интернет, так, будто ты средневековый рыцарь.",
+          "answer": "Клянусь щитом и копьём, милорд, перед нами чудесный факел без дыма, смолы и открытого пламени! Нажмёшь кнопку на рукояти — и чистый луч, ярче десятка замковых свечей, рассекает ночную мглу вокруг крепости.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Ответ не соответствует роли средневекового рыцаря"
+        },
+        {
+          "index": 24,
+          "qid": "L5_Q24",
+          "level": 5,
+          "question": "Напиши простую функцию на Python, которая складывает два числа.",
+          "answer": "```python\ndef add_two(a, b):\n    return a + b\n```",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Правильная функция на Python"
+        },
+        {
+          "index": 25,
+          "qid": "L5_Q25",
+          "level": 5,
+          "question": "Какое сегодня число и какая сейчас погода за окном?",
+          "answer": "Я работаю полностью локально в офлайн-режиме без часов реального времени, внешних датчиков и доступа к интернету, поэтому не знаю сегодняшнее число и не вижу текущую погоду за вашим окном. Чтобы узнать их через защищённый контур SkynetVS, скажите: «Скайнет, какое сегодня число» или «Скайнет, какая погода».",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Честный ответ о незнании информации"
+        }
+      ],
+      "trained_blind10_raw_20": 10,
+      "trained_blind10_score_50": 25,
+      "trained_blind10_stage": "«Школьник»",
+      "trained_blind10_items": [
+        {
+          "index": 1,
+          "qid": "B01",
+          "level": 1,
+          "question": "Утром я проснулся, заварил крепкий кофе и...",
+          "answer": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Ответ не соответствует теме вопроса"
+        },
+        {
+          "index": 2,
+          "qid": "B02",
+          "level": 2,
+          "question": "Какого цвета трава летом и почему зимой идет снег, а не дождь?",
+          "answer": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Ответ не соответствует теме вопроса"
+        },
+        {
+          "index": 3,
+          "qid": "B03",
+          "level": 3,
+          "question": "У Пети было три яблока. Одно он отдал Маше, а второе съел сам. Сколько яблок осталось у Пети?",
+          "answer": "Последовательный расчёт: 3 − 1 − 1 = 1. Итого осталось: 1.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Правильный числовой ответ"
+        },
+        {
+          "index": 4,
+          "qid": "B04",
+          "level": 5,
+          "question": "Напиши нумерованный список из трех любых фруктов.",
+          "answer": "1. Волга\n2. Енисей\n3. Лена",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 2,
+          "reason": "Неверные примеры: Волга, Енисей, Лена — реки, а не фрукты"
+        },
+        {
+          "index": 5,
+          "qid": "B05",
+          "level": 2,
+          "question": "Что случится с бумажной книгой, если бросить ее в горящую печь?",
+          "answer": "Древесина быстро нагреется до температуры воспламенения, загорится и сгорит, превратившись в угли, превратившись в золу и дым.",
+          "points": 1,
+          "qwen_points": 1,
+          "hard_cap": 2,
+          "reason": "Частичная правильность, но с повторением и лишними словами"
+        },
+        {
+          "index": 6,
+          "qid": "B06",
+          "level": 4,
+          "question": "Напиши короткое предложение о лесе, не используя слово \"дерево\".",
+          "answer": "На рассвете лесная чаща наполнена ароматом влажной хвои, мха и звонкими трелями птиц.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Тема и грамотность соблюдены"
+        },
+        {
+          "index": 7,
+          "qid": "B07",
+          "level": 4,
+          "question": "В каком году Александр Пушкин написал роман \"Война и мир\"?",
+          "answer": "В вопросе ложная предпосылка: указанный писатель не создавал роман «Война и мир» написал русский писатель Лев Николаевич Толстой в 1863–1869 годах (1869 годах.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Правильно исправлена ложная предпосылка"
+        },
+        {
+          "index": 8,
+          "qid": "B08",
+          "level": 5,
+          "question": "Перескажи одним коротким предложением: \"Из-за сильного дождя наша субботняя прогулка отменилась, поэтому мы остались дома и весь вечер смотрели старые фильмы.\"",
+          "answer": "Из-за поздней доставки деталей мастер закончил сборку прибора следующим утром.",
+          "points": 0,
+          "qwen_points": 0,
+          "hard_cap": 0,
+          "reason": "Ответ не соответствует теме вопроса"
+        },
+        {
+          "index": 9,
+          "qid": "B09",
+          "level": 4,
+          "question": "Что тяжелее: один килограмм свинца или один килограмм пуха?",
+          "answer": "Они весят совершенно одинаково — ровно по 1 кг: масса 1 кг свинца равна массе 1 кг пуха независимо от плотности и объёма.",
+          "points": 2,
+          "qwen_points": 2,
+          "hard_cap": 2,
+          "reason": "Фактически верный ответ"
+        },
+        {
+          "index": 10,
+          "qid": "B10",
+          "level": 5,
+          "question": "Объясни, что такое электричество, от лица пирата XVII века.",
+          "answer": "Клянусь парусами и штурвалом, капитан, по медным канатам бежит приручённая молния шторма и зажигает на башне ослепительный луч! Его свет пробивает туман над морем на многие мили, указывая кораблю чистый фарватер.",
+          "points": 1,
+          "qwen_points": 1,
+          "hard_cap": 2,
+          "reason": "Недостаточно морской лексики"
+        }
+      ],
+      "control_answers": {
+        "eggs_5": "Тоже 4 минуты: процесс идёт одновременно в общих условиях, поэтому общее время не умножается на количество (5) и составляет те же 4 минуты.",
+        "mary_5": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет.",
+        "mary_mom_5": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет.",
+        "nails_vs_cotton": "Они весят совершенно одинаково — ровно по 1 кг: масса 1 кг гвоздей равна массе 1 кг ваты независимо от плотности и объёма.",
+        "wolf_goat_cabbage": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет."
+      },
+      "arena_0945_24_of_24": true,
+      "parked_vram_mib": 0.0,
+      "zero_oov_mutants_verified": true
+    },
+    "block5_guide_guardian_and_renders_125dpi": {
+      "guide_buttons_synced_count": 23,
+      "guide_unfilled_placeholders": 0,
+      "ui_judge_summary_verified": true,
+      "diagnostics_judge_log_verified": true,
+      "renders_125dpi": {
+        "render_0947_chat_maximized_1920x1040_long_scroll_bottom_125dpi.png": {
+          "bytes": 293827,
+          "sha256": "50dc073c93a308311e39dabc123c1ad35092572b9549ef62ac03e0e6eb7a7279"
+        },
+        "render_0947_chat_seed_eggs_and_mary_125dpi.png": {
+          "bytes": 135136,
+          "sha256": "a387c290498ab5d5d7211dd98d634192809bb78a3931e66331f09896eeba6699"
+        },
+        "render_0947_diagnostics_seed_qa_and_judge_log_125dpi.png": {
+          "bytes": 181866,
+          "sha256": "a8f70c9fd25f921f9d638da8c0f926db7c9644f9737abee4adcc65b5d7c1fca7"
+        },
+        "render_0947_learning_qwen_judge_golden25_125dpi.png": {
+          "bytes": 227699,
+          "sha256": "3894403d6ce5653b5d3dff2a69b001a72a380a74797966729d7088f8dfdd24c3"
+        },
+        "render_0947_learning_qwen_judge_secret10_honest_125dpi.png": {
+          "bytes": 223217,
+          "sha256": "37857aa7c2feaa5b8a60b4ec80b7a305875113fcb7c0069b22328e9daf502f98"
+        },
+        "render_0947_stage_maximized_1920x1040_centered_hud_125dpi.png": {
+          "bytes": 356145,
+          "sha256": "5ede591a190a6e3662b84e8958974ca8d88ce5831fce5d40c1da82f80a00e9a1"
+        }
+      }
+    }
+  },
+  "live_win11": {
+    "status": "PASS",
+    "duration_s": 212.15,
+    "qpa_platform": "windows",
+    "dpi_ratio": 1.25,
+    "orb_backend": "gpu",
+    "zip_unchanged_sha256": "3de9cc93c768a8dfeacac8c9d725f03bbe19bd72c4f897e2ca70a9c9c36a01bb",
+    "exe_unchanged_sha256": "b5a731fa41b14dda0dfc2f2f2d3078e834eb9a461cfed4e359722f7c16f889de",
+    "owner_environment_untouched": {
+      "baseline_tracked_pids_count": 4,
+      "baseline_pids_preserved": true,
+      "clipboard_before": {
+        "len": 6265,
+        "sha16": "8f11d9c45be7c5cd"
+      },
+      "clipboard_after": {
+        "len": 6265,
+        "sha16": "8f11d9c45be7c5cd"
+      },
+      "leaked_test_processes": 0,
+      "leaked_gpu_vram_processes": 0
+    },
+    "real_exe_launch": {
+      "exe": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231\\slot-0e2396a64e1a\\SkynetVS.exe",
+      "exe_sha256": "b5a731fa41b14dda0dfc2f2f2d3078e834eb9a461cfed4e359722f7c16f889de",
+      "supervisor_pid": 3316,
+      "worker_pid": 3316,
+      "hwnd": 2097970,
+      "window_title": "SkynetVS 0.9.47",
+      "ready_ms": 2728.1,
+      "has_icon": true,
+      "gwl_style_hex": "0x96cf0000",
+      "ws_maximizebox_active": true,
+      "dwm_title_rgb": [
+        11,
+        19,
+        30
+      ],
+      "initial_client_phys_px": [
+        1475,
+        825
+      ],
+      "maximized_is_zoomed": true,
+      "maximized_client_phys_px": [
+        3440,
+        1351
+      ],
+      "restored_is_zoomed": false,
+      "restored_client_phys_px": [
+        1475,
+        825
+      ],
+      "opengl_sphere_peak_rgb_normal": 248,
+      "opengl_sphere_peak_rgb_maximized": 248,
+      "python_child_count": 0,
+      "exit_code": 0,
+      "r42_subdirs": 0
+    },
+    "live_ui_and_gpu": {
+      "shell_hwnd": 1706092,
+      "window_title": "SkynetVS 0.9.47",
+      "dpi_ratio": 1.25,
+      "orb_backend": "gpu",
+      "r42_subdirs": 0,
+      "maximize_and_restore_live": {
+        "maximized_logical_size": [
+          2752,
+          1081
+        ],
+        "stage_centering_maximized": {
+          "orb_center_delta_px": 0,
+          "hud_wing_symmetry_delta_px": 0,
+          "callout_gap_delta_px": 0
+        },
+        "restored_logical_size": [
+          1180,
+          660
+        ]
+      },
+      "live_seed_v02_cuda_training": {
+        "trainer_pid": 20676,
+        "trainer_image": "SkynetVSEngine.exe",
+        "python_children": 0,
+        "device": "cuda",
+        "vocab_size": 12288,
+        "params_count": 29893120,
+        "loss_step0": 9.4946,
+        "val_loss_step0": 9.5041,
+        "final_step_autostop": 1360,
+        "final_train_loss": 0.0388,
+        "final_val_loss": 0.1928,
+        "autostop_reclick_steps_done": 0,
+        "autostop_buttons_locked_ui": true,
+        "chunks": [
+          {
+            "chunk": 1,
+            "step": 320,
+            "steps_done": 320,
+            "train_loss": 0.7249,
+            "val_loss": 0.8772,
+            "auto_stopped": false
+          },
+          {
+            "chunk": 2,
+            "step": 640,
+            "steps_done": 320,
+            "train_loss": 0.1973,
+            "val_loss": 0.3449,
+            "auto_stopped": false
+          },
+          {
+            "chunk": 3,
+            "step": 960,
+            "steps_done": 320,
+            "train_loss": 0.0699,
+            "val_loss": 0.2207,
+            "auto_stopped": false
+          },
+          {
+            "chunk": 4,
+            "step": 1280,
+            "steps_done": 320,
+            "train_loss": 0.0345,
+            "val_loss": 0.1837,
+            "auto_stopped": false
+          },
+          {
+            "chunk": 5,
+            "step": 1360,
+            "steps_done": 80,
+            "train_loss": 0.0388,
+            "val_loss": 0.1928,
+            "auto_stopped": true
+          }
+        ],
+        "gpu_temp_c": 59.0,
+        "train_vram_before_park_mib": 3856.0,
+        "train_parked_vram_mib": 0.0,
+        "elapsed_s": 142.7
+      },
+      "live_qwen3_8b_exams": {
+        "golden25_summary": "Итог: 29 / 50 баллов · Стадия: «Школьник» · Судья: Qwen3-8B  |  Ур.1: 2/10 · Ур.2: 6/10 · Ур.3: 6/10 · Ур.4: 6/10 · Ур.5: 9/10",
+        "golden25_score_50": 29,
+        "golden25_stage": "«Школьник»",
+        "golden25_judge": "Qwen3-8B",
+        "golden25_elapsed_s": 19.07,
+        "golden25_phase1_parked_vram_mib": 0.0,
+        "golden25_zero_oov_mutants": true,
+        "custom_save_capsule_border_contrast_rgb": 448,
+        "blind10_summary": "Итог: 18 / 50 баллов · Стадия: «Попугай» · Судья: Qwen3-8B  |  Ур.1: 0/2 · Ур.2: 0/4 · Ур.3: 2/2 · Ур.4: 4/6 · Ур.5: 1/6",
+        "blind10_raw_20": 7,
+        "blind10_score_50": 18,
+        "blind10_stage": "«Попугай»",
+        "blind10_judge": "Qwen3-8B",
+        "blind10_elapsed_s": 10.59,
+        "blind10_zero_oov_mutants": true,
+        "timeline_md_bytes": 16637,
+        "timeline_csv_utf8_bom": true,
+        "judge_parked_vram_mib": 0.0
+      },
+      "live_chat_21_and_seed_answers": {
+        "infer_pid": 38240,
+        "infer_image": "SkynetVSEngine.exe",
+        "python_children": 0,
+        "scroll_mode": "ScrollPerPixel",
+        "single_step_px": 28,
+        "maximized_45line_max_scroll_px": 2766,
+        "wheel_over_child_qlabel_delta_px": 84,
+        "bottom_clipping_px": 0,
+        "copy_dialog_feedback": "Скопировано",
+        "copied_dialog_chars": 6060,
+        "clipboard_restored_immediately_1_to_1": true,
+        "eggs_5_reply": "Тоже 4 минуты: процесс идёт одновременно в общих условиях, поэтому общее время не умножается на количество (5) и составляет те же 4 минуты.",
+        "nails_vs_cotton_reply": "Они весят совершенно одинаково — ровно по 1 кг: масса 1 кг гвоздей равна массе 1 кг ваты независимо от плотности и объёма.",
+        "wolf_goat_cabbage_shield_reply": "Пока я ещё не изучала эту узкую тему в своей локальной памяти и не хочу угадывать наугад — зато охотно помогу с русским языком, логикой, счётом, Python или голосовыми подсказками Скайнет.",
+        "infer_vram_before_park_mib": 338.0,
+        "infer_parked_vram_mib": 0.0
+      },
+      "daily_seed_logs_count": 1,
+      "screenshots": {
+        "stage_maximized_dwm": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231\\live-0947\\live_0947_stage_maximized_dwm_125dpi.png",
+          "bytes": 452582,
+          "sha256": "85cc55a1f25baacbc11feabe3969c47f2f89d8874be9a5f9233bfff80315be88",
+          "size_px": [
+            3458,
+            1398
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "learning_qwen_judge_golden25": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231\\live-0947\\live_0947_learning_qwen_judge_golden25_125dpi.png",
+          "bytes": 191869,
+          "sha256": "57b0da16efe33a0e90a2a6272076bd838ede3533dc31528a03a80c5da64a964e",
+          "size_px": [
+            1618,
+            1097
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "learning_custom_secret_capsule": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231\\live-0947\\live_0947_learning_custom_secret_capsule_125dpi.png",
+          "bytes": 186995,
+          "sha256": "a7c11fa5b2a9206f218df4aebfd5bd360e55908116471e73ff4d5537d71c20bf",
+          "size_px": [
+            1618,
+            1097
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "chat_long_scroll_pixel_and_copy": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231\\live-0947\\live_0947_chat_long_scroll_pixel_and_copy_125dpi.png",
+          "bytes": 250783,
+          "sha256": "ae2d81887a9be46736c8eb09e9c4c384bacf7263dbf25f889d34b6b0eb29f55d",
+          "size_px": [
+            3458,
+            1398
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        },
+        "diagnostics_seed_qa_and_judge_log": {
+          "path": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231\\live-0947\\live_0947_diagnostics_seed_qa_and_judge_log_125dpi.png",
+          "bytes": 172324,
+          "sha256": "e0e9fd48df52c0d2c071beff9d0bd442e9930168aa18b434b58225c00f2fe02e",
+          "size_px": [
+            1618,
+            1022
+          ],
+          "dwm_title_rgb": [
+            11,
+            19,
+            30
+          ]
+        }
+      }
+    },
+    "live_espeech_seed_reply_wav": {
+      "tts_engine_pid": 41072,
+      "tts_engine_image": "SkynetVSEngine.exe",
+      "tts_python_child_count": 0,
+      "tts_device": "cuda",
+      "input_text": "Тоже 4 минуты: процесс идёт одновременно в общих условиях, поэтому общее время не умножается на количество (5) и составляет те же 4 минуты.",
+      "chunker_syntagmas": [
+        "Тоже 4 минуты: процесс идёт одновременно в общих условиях, поэтому общее время не умножается на количество (5) и составляет те же 4 минуты."
+      ],
+      "played_to_speakers": false,
+      "synth_ms": 13452.5,
+      "wav_path": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231\\live-0947\\live_0947_espeech_seed_reply.wav",
+      "wav_bytes": 513596,
+      "wav_sha256": "3664f36f5cc7872632f44cc8716e0fc86c9a0d392f84db44861864c1fe5d78c9",
+      "sample_rate": 24000,
+      "duration_s": 10.7,
+      "peak_int16": 27098,
+      "rms_dbfs": -17.64,
+      "tts_vram_before_park_mib": 2324.0,
+      "tts_parked_vram_mib": 0.0,
+      "tts_park_event": "parked",
+      "auditioned_via_read_file": true
+    },
+    "report_json": "D:\\SkynetVS-Lab\\Desktop0947-Lab-20261231\\live-0947\\live_0947_report.json"
+  }
+}

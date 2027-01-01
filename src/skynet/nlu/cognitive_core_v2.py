@@ -185,6 +185,7 @@ class CognitiveReply:
     tok_per_sec: float = 0.0
     vram_mib: float = 0.0
     calc_used: bool = False
+    shield_triggered: bool = False
     cancelled: bool = False
     error: str = ""
 
@@ -2026,6 +2027,7 @@ class CognitiveDaemonProcess:
                         tok_per_sec=float(msg.get("tok_per_sec") or 0.0),
                         vram_mib=float(msg.get("vram_mib") or 0.0),
                         calc_used=bool(msg.get("calc_used", False)),
+                        shield_triggered=bool(msg.get("shield_triggered", False)),
                     )
                 elif evt == "cancelled":
                     return CognitiveReply(
@@ -2116,6 +2118,7 @@ class CognitiveCoreClientV2:
         self._own_seed_proc: CognitiveDaemonProcess | None = None
         self._own_seed_id: str = ""
         self._own_seed_mtime_ns: int = 0
+        self._closed: bool = False
         self._active_cancel_events: set[threading.Event] = set()
         with _ACTIVE_COGNITIVE_LOCK:
             _ACTIVE_COGNITIVE_CLIENTS.add(self)
@@ -2737,8 +2740,10 @@ class CognitiveCoreClientV2:
                     prof_for_log = self._profile_path
                 if prof_for_log is not None:
                     try:
-                        from .skynet_seed_v2 import record_seed_training_log
+                        from .skynet_seed_v2 import record_seed_training_log, sanitize_seed_log_message_v2
 
+                        q_dlp = sanitize_seed_log_message_v2(prompt)[:240].replace("«", '"').replace("»", '"')
+                        a_dlp = sanitize_seed_log_message_v2(reply.text)[:240].replace("«", '"').replace("»", '"')
                         record_seed_training_log(
                             prof_for_log,
                             "[SEED · ОТВЕТ]",
@@ -2746,10 +2751,146 @@ class CognitiveCoreClientV2:
                             f"predicted_intent={reply.predicted_intent or 'none'} "
                             f"ttft_ms={reply.ttft_ms:.1f} tok_per_sec={reply.tok_per_sec:.1f} "
                             f"tokens={reply.tokens} calc_used={bool(reply.calc_used)} "
-                            f"voice_gender={short_gender}",
+                            f"shield={bool(reply.shield_triggered)} voice_gender={short_gender} "
+                            f"q=«{q_dlp}» ans=«{a_dlp}»",
                         )
                     except Exception:
                         pass
+            return reply
+        finally:
+            with self._lock:
+                self._active_cancel_events.discard(local_cancel)
+
+    def select_exam_judge_backend(
+        self,
+        *,
+        gaming_active: bool | None = None,
+        free_vram_mib: float | None = None,
+        gpu_util_pct: float | None = None,
+    ) -> tuple[str | None, str, bool]:
+        """Select two-phase Teacher Judge backend without unnecessary cold swaps.
+
+        Returns `(backend_id, judge_display_name, was_already_warm)`:
+          - If `moe_35b` is already warm in VRAM -> `("moe_35b", "Qwen3.6-35B MoE", True)`
+          - Else if free VRAM permits and outside `heavy_3d` game / `Tier > 1` -> `("cuda_8b", "Qwen3-8B", was_8b_warm)`
+          - During `heavy_3d` game or `Tier <= 1` or `cpu_eco` -> `("cpu_1_7b", "Qwen3-1.7B CPU", was_cpu_warm)`
+          - If `llm_mode == "off"` or GGUF unavailable -> `(None, "Офлайн-рубрикатор", False)`
+        """
+        if self.mode == "off":
+            return (None, "Офлайн-рубрикатор", False)
+        is_gaming = (
+            bool(detect_gaming_foreground() or detect_running_game_process_v2())
+            if gaming_active is None
+            else bool(gaming_active)
+        )
+        game_level = self.gaming_load_level(
+            gaming_active=is_gaming,
+            free_vram_mib=free_vram_mib,
+            gpu_util_pct=gpu_util_pct,
+        )
+        with self._lock:
+            tier = self._hw_tier
+        moe_warm = bool(self._moe_35b.is_running() and self._moe_35b.vram_mib > 0.0)
+        cuda_8b_warm = bool(self._cuda_8b.is_running() and self._cuda_8b.vram_mib > 0.0)
+        cpu_warm = bool(self._cpu_1_7b.is_running())
+
+        if game_level == "heavy_3d" or tier <= 1 or self.mode == "cpu_eco":
+            if game_level == "heavy_3d":
+                if self._cuda_8b.is_running():
+                    self._cuda_8b.park()
+                if self._moe_35b.is_running():
+                    self._moe_35b.park()
+            if self._cpu_1_7b.available():
+                return ("cpu_1_7b", "Qwen3-1.7B CPU", cpu_warm)
+            return (None, "Офлайн-рубрикатор", False)
+
+        if moe_warm and self._moe_35b.available():
+            return ("moe_35b", "Qwen3.6-35B MoE", True)
+
+        if self._cuda_8b.available():
+            if cuda_8b_warm:
+                return ("cuda_8b", "Qwen3-8B", True)
+            free_mb = self._current_free_vram_mib(free_vram_mib)
+            if free_mb is None or free_mb >= MIN_FREE_VRAM_FOR_CUDA_8B_MIB:
+                return ("cuda_8b", "Qwen3-8B", False)
+            if self._cpu_1_7b.available():
+                return ("cpu_1_7b", "Qwen3-1.7B CPU", cpu_warm)
+
+        if self._moe_35b.available():
+            free_mb = self._current_free_vram_mib(free_vram_mib)
+            if free_mb is None or free_mb >= MIN_FREE_VRAM_FOR_MOE_35B_MIB:
+                return ("moe_35b", "Qwen3.6-35B MoE", False)
+
+        if self._cpu_1_7b.available():
+            return ("cpu_1_7b", "Qwen3-1.7B CPU", cpu_warm)
+        return (None, "Офлайн-рубрикатор", False)
+
+    def judge_exam_batch_prompt(
+        self,
+        *,
+        backend: str,
+        system_prompt: str,
+        user_prompt: str,
+        max_tokens: int = 640,
+        cancel_event: threading.Event | None = None,
+    ) -> CognitiveReply:
+        """Run one deterministic `temperature=0.0`, `thinking=False` (`/no_think`) Judge batch on `backend`."""
+        from .skynet_seed_v2 import park_all_active_seed_trainers_sync
+
+        if self._own_seed_proc is not None and self._own_seed_proc.is_running():
+            self._own_seed_proc.park()
+        park_all_active_seed_trainers_sync()
+
+        if backend == "moe_35b":
+            if self._cuda_8b.is_running():
+                self._cuda_8b.park()
+            if self._cpu_1_7b.is_running():
+                self._cpu_1_7b.park()
+            worker = self._moe_35b
+        elif backend == "cuda_8b":
+            if self._moe_35b.is_running():
+                self._moe_35b.park()
+            if self._cpu_1_7b.is_running():
+                self._cpu_1_7b.park()
+            worker = self._cuda_8b
+        elif backend == "cpu_1_7b":
+            if self._cuda_8b.is_running():
+                self._cuda_8b.park()
+            if self._moe_35b.is_running():
+                self._moe_35b.park()
+            worker = self._cpu_1_7b
+        else:
+            return CognitiveReply(ok=False, backend=backend, error="unsupported_judge_backend")
+
+        local_cancel = cancel_event or threading.Event()
+        with self._lock:
+            self._active_cancel_events.add(local_cancel)
+        try:
+            reply = worker.generate_stream(
+                prompt=user_prompt,
+                system_prompt=system_prompt,
+                history=(),
+                mode="chat",
+                thinking=False,
+                max_tokens=int(max_tokens),
+                temperature=0.0,
+                cancel_event=local_cancel,
+            )
+            if (not reply.ok) and (not reply.cancelled) and backend in ("cuda_8b", "moe_35b") and self._cpu_1_7b.available():
+                if backend == "moe_35b" and self._moe_35b.is_running():
+                    self._moe_35b.park()
+                if backend == "cuda_8b" and self._cuda_8b.is_running():
+                    self._cuda_8b.park()
+                reply = self._cpu_1_7b.generate_stream(
+                    prompt=user_prompt,
+                    system_prompt=system_prompt,
+                    history=(),
+                    mode="chat",
+                    thinking=False,
+                    max_tokens=int(max_tokens),
+                    temperature=0.0,
+                    cancel_event=local_cancel,
+                )
             return reply
         finally:
             with self._lock:
@@ -2785,12 +2926,31 @@ class CognitiveCoreClientV2:
         return True
 
     def close(self) -> None:
+        self._closed = True
+        with _ACTIVE_COGNITIVE_LOCK:
+            _ACTIVE_COGNITIVE_CLIENTS.discard(self)
         self.cancel_active()
         self._cuda_8b.close()
         self._moe_35b.close()
         self._cpu_1_7b.close()
         if self._own_seed_proc is not None:
             self._own_seed_proc.close()
+
+
+def find_active_cognitive_client_v2() -> CognitiveCoreClientV2 | None:
+    """Return an active non-closed registered `CognitiveCoreClientV2` instance if one exists."""
+    with _ACTIVE_COGNITIVE_LOCK:
+        clients = [
+            c for c in _ACTIVE_COGNITIVE_CLIENTS
+            if not getattr(c, "_closed", False) and not getattr(c._cuda_8b, "_closed", False)
+        ]
+    for c in reversed(clients):
+        try:
+            if c.mode != "off":
+                return c
+        except Exception:
+            continue
+    return clients[-1] if clients else None
 
 
 def get_active_cognitive_telemetry_v2() -> dict:

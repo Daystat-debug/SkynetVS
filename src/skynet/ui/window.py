@@ -117,6 +117,48 @@ def _format_ttfa_human(ms: float) -> str:
     return f"{val / 1000.0:.1f}".replace(".", ",") + " с"
 
 
+def ensure_win32_resizable_maximize_style(hwnd: int) -> int:
+    """Ensure Win32 `GWL_STYLE` includes `WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_THICKFRAME` and notify DWM frame."""
+    if sys.platform != "win32" or int(hwnd or 0) <= 0:
+        return 0
+    try:
+        from ctypes import wintypes
+
+        u32 = ctypes.WinDLL("user32", use_last_error=True)
+        u32.IsWindow.argtypes = (wintypes.HWND,)
+        u32.IsWindow.restype = wintypes.BOOL
+        u32.GetWindowLongW.argtypes = (wintypes.HWND, ctypes.c_int)
+        u32.GetWindowLongW.restype = ctypes.c_long
+        u32.SetWindowLongW.argtypes = (wintypes.HWND, ctypes.c_int, ctypes.c_long)
+        u32.SetWindowLongW.restype = ctypes.c_long
+        u32.SetWindowPos.argtypes = (
+            wintypes.HWND,
+            wintypes.HWND,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_int,
+            ctypes.c_uint,
+        )
+        u32.SetWindowPos.restype = wintypes.BOOL
+
+        h_wnd = wintypes.HWND(int(hwnd))
+        if not u32.IsWindow(h_wnd):
+            return 0
+        GWL_STYLE = -16
+        want_bits = 0x00010000 | 0x00020000 | 0x00040000  # WS_MAXIMIZEBOX | WS_MINIMIZEBOX | WS_THICKFRAME
+        cur_u = int(u32.GetWindowLongW(h_wnd, GWL_STYLE)) & 0xFFFFFFFF
+        if cur_u and (cur_u & want_bits) != want_bits:
+            new_u = (cur_u | want_bits) & 0xFFFFFFFF
+            new_signed = new_u - 0x100000000 if (new_u & 0x80000000) else new_u
+            u32.SetWindowLongW(h_wnd, GWL_STYLE, ctypes.c_long(new_signed))
+            # SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED = 0x0037
+            u32.SetWindowPos(h_wnd, None, 0, 0, 0, 0, 0x0037)
+        return int(u32.GetWindowLongW(h_wnd, GWL_STYLE)) & 0xFFFFFFFF
+    except Exception:
+        return 0
+
+
 def apply_win11_dwm_frame(widget: QWidget, *, smoke: bool = False) -> bool:
     """Apply seamless Windows 11 dark DWM titlebar/frame attributes safely (no-op on offscreen/smoke)."""
     if smoke or sys.platform != "win32":
@@ -130,6 +172,8 @@ def apply_win11_dwm_frame(widget: QWidget, *, smoke: bool = False) -> bool:
         return False
     if hwnd <= 0:
         return False
+    if widget.parentWidget() is None and not (widget.windowFlags() & Qt.FramelessWindowHint):
+        ensure_win32_resizable_maximize_style(hwnd)
     try:
         dwmapi = ctypes.windll.dwmapi
         fn = dwmapi.DwmSetWindowAttribute
@@ -1260,6 +1304,21 @@ class ExpandedWindow(QWidget):
 
     def __init__(self, parent=None, *, animated: bool = True):
         super().__init__(parent)
+        if parent is None:
+            self.setWindowFlags(
+                (
+                    self.windowFlags()
+                    | Qt.Window
+                    | Qt.WindowTitleHint
+                    | Qt.WindowSystemMenuHint
+                    | Qt.WindowMinimizeButtonHint
+                    | Qt.WindowMaximizeButtonHint
+                    | Qt.WindowMinMaxButtonsHint
+                    | Qt.WindowCloseButtonHint
+                )
+                & ~Qt.WindowContextHelpButtonHint
+            )
+        self.setMaximumSize(16777215, 16777215)
         self.setObjectName("SkynetExpandedWindow")
         self.setWindowTitle(f"SkynetVS {lab_release.VERSION}")
         self.setStyleSheet(DESKTOP_QSS)
@@ -1267,6 +1326,10 @@ class ExpandedWindow(QWidget):
         self._smoke_mode = False
         self._dwm_applied_hwnd: int = 0
         self._workarea = QRect(0, 0, 1536, 816)
+        self._initial_workarea_applied: bool = False
+        self._user_resized_custom: bool = False
+        self._in_workarea_apply: bool = False
+        self._default_workarea_size: QSize = QSize(1180, 660)
         self._current_page = "commands"
         self._last_secondary_page = "settings"
         self._stage_aura = "idle"
@@ -1598,6 +1661,8 @@ class ExpandedWindow(QWidget):
         return self.stage_orb_slot if self._current_page == "commands" else self.header_orb_slot
 
     def _is_low_height(self) -> bool:
+        if (self.testAttribute(Qt.WA_Resized) or self.isMaximized()) and self.height() >= 620:
+            return False
         return self._workarea.height() <= 600 or (
             self.testAttribute(Qt.WA_Resized) and 0 < self.height() <= 580
         )
@@ -2032,11 +2097,37 @@ class ExpandedWindow(QWidget):
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
-        if self._is_low_height() != self._last_low_height:
-            self._apply_height_adaptation()
+        if (
+            self._initial_workarea_applied
+            and not self._in_workarea_apply
+            and not self.isMaximized()
+            and not self.isFullScreen()
+            and not self.isMinimized()
+        ):
+            self._user_resized_custom = self.size() != self._default_workarea_size
+        self._apply_height_adaptation()
+        self._drawer_anim.stop()
+        self._position_drawer()
+        self._reposition_sections_popover()
         self._sync_stage_hud_layout()
         if self._current_page == "commands":
+            self._cmd_page_layout.activate()
             self._sync_spotlight_feed_geometry()
+            self._sync_orb_center_repaint()
+            self.update()
+
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.WindowStateChange:
+            self._apply_height_adaptation()
+            self._drawer_anim.stop()
+            self._position_drawer()
+            self._reposition_sections_popover()
+            self._sync_stage_hud_layout()
+            if self._current_page == "commands":
+                self._cmd_page_layout.activate()
+                self._sync_spotlight_feed_geometry()
+                self._sync_orb_center_repaint()
             self.update()
 
     def _on_drawer_btn_clicked(self, checked: bool) -> None:
@@ -2085,15 +2176,10 @@ class ExpandedWindow(QWidget):
         self.btn_settings.style().unpolish(self.btn_settings)
         self.btn_settings.style().polish(self.btn_settings)
 
-    def open_sections_popover(self) -> SectionsPopover:
-        """Open the floating rounded 2x3 SectionsPopover right-aligned under btn_sections."""
-        if self.sections_popover is None:
-            self.sections_popover = SectionsPopover(self, current_page=self._current_page)
-            self.sections_popover.section_selected.connect(self.select_page)
-            self.sections_popover.closed.connect(self._sync_header_nav_highlights)
-        else:
-            self.sections_popover.set_current_page(self._current_page)
+    def _reposition_sections_popover(self, *, force: bool = False) -> None:
         pop = self.sections_popover
+        if pop is None or (not force and not pop.isVisible()):
+            return
         pop.set_anchor_global_rect(QRect(self.btn_sections.mapToGlobal(QPoint(0, 0)), self.btn_sections.size()))
         pop.adjustSize()
         pw = max(360, pop.sizeHint().width())
@@ -2117,6 +2203,17 @@ class ExpandedWindow(QWidget):
                 if y + ph > avail.bottom() - 8:
                     y = max(avail.top() + 8, btn_br.y() - self.btn_sections.height() - ph - 12)
         pop.move(x, y)
+
+    def open_sections_popover(self) -> SectionsPopover:
+        """Open the floating rounded 2x3 SectionsPopover right-aligned under btn_sections."""
+        if self.sections_popover is None:
+            self.sections_popover = SectionsPopover(self, current_page=self._current_page)
+            self.sections_popover.section_selected.connect(self.select_page)
+            self.sections_popover.closed.connect(self._sync_header_nav_highlights)
+        else:
+            self.sections_popover.set_current_page(self._current_page)
+        pop = self.sections_popover
+        self._reposition_sections_popover(force=True)
         pop.show()
         pop.raise_()
         self._sync_header_nav_highlights()
@@ -3219,6 +3316,7 @@ class ExpandedWindow(QWidget):
         super().closeEvent(event)
 
     def set_workarea(self, rect: QRect) -> None:
+        prev_workarea = QRect(self._workarea)
         self._workarea = QRect(rect)
         pad = 10
         frame_dw = max(0, self.frameGeometry().width() - self.geometry().width())
@@ -3231,16 +3329,48 @@ class ExpandedWindow(QWidget):
         w = min(1180, max_client_w)
         h = min(660, max_client_h)
         self.setMinimumSize(min(620, w), min(420, h))
-        self.setMaximumSize(w, h)
-        self.resize(w, h)
-        total_w = w + frame_dw
-        total_h = h + frame_dh
-        x = rect.left() + max(pad, (rect.width() - total_w) // 2)
-        y = rect.top() + max(pad, (rect.height() - total_h) // 2)
-        self.move(x, y)
+        self.setMaximumSize(16777215, 16777215)
+        if self.parentWidget() is None and not (self.windowFlags() & Qt.WindowMaximizeButtonHint):
+            self.setWindowFlag(Qt.WindowMinimizeButtonHint, True)
+            self.setWindowFlag(Qt.WindowMaximizeButtonHint, True)
+
+        keep_custom = (
+            self._initial_workarea_applied
+            and (
+                self.isMaximized()
+                or self.isFullScreen()
+                or (
+                    self._user_resized_custom
+                    and (
+                        rect == prev_workarea
+                        or (self.width() <= max_client_w and self.height() <= max_client_h)
+                    )
+                )
+            )
+        )
+        self._default_workarea_size = QSize(w, h)
+        if not keep_custom:
+            self._in_workarea_apply = True
+            try:
+                if self._initial_workarea_applied and self._user_resized_custom:
+                    target_w = min(self.width(), max_client_w)
+                    target_h = min(self.height(), max_client_h)
+                else:
+                    target_w, target_h = w, h
+                    self._user_resized_custom = False
+                self.resize(target_w, target_h)
+                total_w = target_w + frame_dw
+                total_h = target_h + frame_dh
+                x = rect.left() + max(pad, (rect.width() - total_w) // 2)
+                y = rect.top() + max(pad, (rect.height() - total_h) // 2)
+                self.move(x, y)
+            finally:
+                self._in_workarea_apply = False
+        self._initial_workarea_applied = True
 
         self._apply_height_adaptation()
         self._position_drawer()
+        self._reposition_sections_popover()
         self.update()
 
     def mount_orb(self, orb_widget: QWidget) -> None:
